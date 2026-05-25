@@ -1,7 +1,7 @@
 export const LEVITICUS_CONTENT = `
 <div class="lang-en space-y-6">
   <div class="bg-[#fcfaf7] border border-[#b87333]/30 p-6 rounded">
-    <h2 class="text-2xl font-serif text-[#1a1a1a] mb-4">BOOK 3: LEVITICUS (The Law of the Nation) / லேவியராகமம்: தேசத்தின் பிரமாணம்</h2>
+    <h2 class="text-2xl font-serif text-[#1a1a1a] mb-4">BOOK 3: LEVITICUS (The Law of the Nation)</h2>
     <p class="text-sm font-serif text-[#1a1a1a]">Detailed Exegesis and Study Outline of Levitical Offerings, Consecration, and Holy Calendars.</p>
   </div>
 
@@ -38,53 +38,55 @@ export const LEVITICUS_CONTENT = `
     <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2">Detailed Chapter-by-Chapter Commentary</h3>
     
     <div>
-      <h4 class="font-bold text-[#b87333] font-serif">Introduction: The Paradigm of Leviticus</h4>
-      <p class="text-sm mt-1">Leviticus details redeemed humanity approaching and worshiping God. Its Hebrew title, <em>Vayiqara</em> ("And He called"), speaks directly from the tabernacle. Rather than the ANE "Great Symbiosis" where gods depend on humans for food, Israel operates on "Covenant Symbiosis" where Yahweh provides and requires holiness.</p>
-    </div>
-
-    <div>
       <h4 class="font-bold text-[#b87333] font-serif">Leviticus 1-5: The Five Central Offerings</h4>
-      <p class="text-sm mt-1">
-        <strong>Burnt Offering (olah):</strong> Represented perfect consecration. Completely consumed, leaving only ashes.
-        <strong>Meal Offering (minchah):</strong> Flour, oil, frankincense, salt. No leaven (fermentation/sin) or honey. "Salt of the covenant" cemented friendship.
-        <strong>Peace Offering (shalom):</strong> Communal banquet. Fat and kidneys burned to God; the worshiper was permitted to eat the meat.
-        <strong>Sin Offering (Ch. 4):</strong> For unintentional sins. Varies by rank. Skin, flesh, head, dung burned completely outside the camp, pointing to Christ suffering outside the gate.
-        <strong>Guilt Offering (Ch. 5):</strong> Restitution of principal plus a 20% penalty. Full reconciliation required both spiritual and economic repair.
-      </p>
+      <p class="text-sm mt-1"><strong>Leviticus 1 (Burnt Offering / Olah):</strong> Represents perfect consecration and absolute surrender to God's will. The entire blemishless animal was consumed by fire on the altar, leaving only ashes. It typifies Christ's total obedience to the Father even unto death.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 2 (Grain Offering / Minchah):</strong> The only bloodless offering. Consisted of fine flour, oil, frankincense, and salt. Absolute prohibition of leaven (symbolizing corruption/pride) and honey (which ferments). "Salt of the covenant" cemented friendship and preservation. Represents Christ's perfect, unblemished human character.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 3 (Peace Offering / Shalom):</strong> A communal banquet of reconciliation. The fat and internal organs belonged to God, but the worshippers and priests were allowed to eat the meat, expressing joyful fellowship with God and neighbors.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 4 (Sin Offering / Chatta'ath):</strong> Given for sins committed in ignorance. The blood was sprinkled in the holy place, while the body, skin, and dung were carried entirely outside the camp to be completely burned. Prophetically points to Christ suffering outside the city gates.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 5 (Guilt Offering / Asham):</strong> Addressed specific violations against God's holy things or against neighbors, including matters requiring economic repair. The offender had to make full restitution plus a severe 20% penalty, emphasizing that God requires absolute justice concerning damages.</p>
     </div>
 
     <div>
-      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 6-10: Priestly Duties, Consecration, and Strange Fire</h4>
-      <p class="text-sm mt-1">
-        <strong>Leviticus 6-7:</strong> Continual fire on the altar represents eternal justice. Priests awarded "wave breast" (love) and "heave shoulder" (strength).
-        <strong>Leviticus 8-9:</strong> Consecration of Aaron and his sons. Blood applied to ear, thumb, and great toe. On the eighth day, Shekinah glory came down and supernatural fire consumed the sacrifice.
-        <strong>Leviticus 10 (Nadab & Abihu):</strong> Slayed by divine fire for offering "strange fire." Priests forbidden mourning customs to maintain purity, and strictly prohibited from ritual intoxication (unlike pagan neighbors).
-      </p>
+      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 6-10: Priestly Consecration & Strange Fire</h4>
+      <p class="text-sm mt-1"><strong>Leviticus 6-7:</strong> The Law of the offerings details that a continual fire must be maintained on the altar to represent eternal vigilance and justice. Priests were awarded specific portions: the "wave breast" (representing love) and the "heave shoulder" (representing strength).</p>
+      <p class="text-sm mt-1"><strong>Leviticus 8-9:</strong> Moses officially consecrates Aaron and his sons. Sacrificial blood is applied to the right ear, right thumb, and right great toe, symbolizing the consecration of their hearing, serving, and walking. On the eighth day, God affirms their priesthood by sending supernatural fire to consume the sacrifice.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 10 (Nadab and Abihu):</strong> The terrifying sanctity of God's presence is demonstrated when Aaron's two eldest sons offer "strange fire" (unauthorized incense/worship) before the Lord. Divine fire consumes them instantly. God subsequently prohibits priests from drinking wine before entering the sanctuary, suggesting intoxication may have fueled their disrespect.</p>
     </div>
 
     <div>
       <h4 class="font-bold text-[#b87333] font-serif">Leviticus 11-15: Dietary and Hygiene Purity Laws</h4>
-      <p class="text-sm mt-1">
-        <strong>Leviticus 11:</strong> Clean and unclean animals. Divided hoofs/cud, fins/scales. Free of Egyptian medical fallacies, anticipating modern germ isolation.
-        <strong>Leviticus 12:</strong> Childbirth uncleanness and circumcision on the eighth day (ideal prothrombin peak).
-        <strong>Leviticus 13-14:</strong> Leprosy as a type of sin (insidious, numbing, corrupting). Cleansing ritual used hyssop, cedar, scarlet, and blood-sprinkled birds.
-        <strong>Leviticus 15:</strong> Genital discharges, secondary contamination, and ritual purification. Safe demystification of biological processes.
-      </p>
+      <p class="text-sm mt-1"><strong>Leviticus 11:</strong> The Kosher laws restricted Israel's diet to land animals that both divide the hoof and chew the cud, and marine life that possess fins and scales. These boundaries created immense social separation from surrounding pagan cultures and reflected sophisticated hygienic principles.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 12:</strong> Addresses the ceremonial uncleanness of childbirth. Circumcision of male infants is fixed precisely on the eighth day, mathematically the exact time a newborn's Vitamin K and prothrombin levels (blood clotting agents) reach their lifetime peak.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 13-14 (Leprosy):</strong> Leprosy operates as the Bible's supreme physical type of sin—it begins small, numbs the nerves, corrupts the flesh, spreads completely, and socially isolates the victim. The cleansing ritual required cedar wood, scarlet thread, hyssop, and two birds. One bird was killed, and the living bird was dipped in its blood and released into the open field, beautifully depicting the resurrected Christ carrying our sins away.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 15:</strong> Laws concerning bodily discharges. It demystified biological functions, removing sexual acts from the realm of cultic fertility worship common in Canaan, and instituted basic quarantine and washing principles.</p>
     </div>
 
     <div>
-      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 16-27: Yom Kippur, Feasts, and Jubilee</h4>
-      <p class="text-sm mt-1">
-        <strong>Leviticus 16 (Yom Kippur):</strong> National fast day. High Priest enters behind veil to sprinkle blood. The Scapegoat (Azazel) carries sins to the wilderness.
-        <strong>Leviticus 17:</strong> Absolute prohibition of eating blood. Sacrifice restricted to single sanctuary to prevent Mendes goat-demon worship.
-        <strong>Leviticus 18-20 (Moral and Sexual Code):</strong> Extreme separation from Canaanite incests and Molech child sacrifice. Gleaning laws for the poor, loving neighbor as oneself, and forbidding mixed fibers.
-        <strong>Leviticus 21-22:</strong> High priestly visual purity. Blemishless sacrifices.
-        <strong>Leviticus 23:</strong> The Prophetic Feasts Calendar. Passover (Nisan 14), Unleavened Bread, Firstfruits (Sunday resurrection), Weeks/Pentecost (leavened bread - Church), Trumpets (Yom Teruah), Atonement, Tabernacles.
-        <strong>Leviticus 24:</strong> Maintenance of menorah lamps, showbread replacement, stoning of the blasphemer.
-        <strong>Leviticus 25:</strong> Sabbatical years and Jubilee. Redemption rights via the kinsman-redeemer (Goel).
-        <strong>Leviticus 26:</strong> Blessings of rain/peace vs. curses of global diaspora, bronze sky, and 7-fold multiplier.
-        <strong>Leviticus 27:</strong> Dedicated property valuation rules and tithing.
-      </p>
+      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 16-17: Yom Kippur and Complete Atonement</h4>
+      <p class="text-sm mt-1"><strong>Leviticus 16 (Yom Kippur / Day of Atonement):</strong> The holiest day of the Jewish year. The High Priest laid aside his glorious garments, donned simple white linen, and entered behind the veil. Two goats formed one mechanism of atonement: one was sacrificed to satisfy God's justice, and the High Priest confessed the nation's sins over the head of the living "Scapegoat" (Azazel), which was led far away into the desert wilderness, never to return. This typifies Christ completely removing our transgressions as far as the east is from the west.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 17:</strong> God establishes a strict prohibition against consuming animal blood "for the life of the flesh is in the blood." Blood is solely assigned to the altar to make an atonement for the soul.</p>
+    </div>
+
+    <div>
+      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 18-22: The Ethical and Moral Holiness Code</h4>
+      <p class="text-sm mt-1"><strong>Leviticus 18-20:</strong> An aggressive severing from the wicked sexual practices of Egypt and Canaan. It strictly outlaws all forms of incest, bestiality, homosexuality, and the horrific Canaanite practice of sacrificing infants to the fire-god Molech. Social justice laws are introduced: farmers must leave the corners of their fields unharvested to feed the poor, false weights are outlawed, and the supreme command is given: "Thou shalt love thy neighbour as thyself."</p>
+      <p class="text-sm mt-1"><strong>Leviticus 21-22:</strong> Details stringent requirements for the priests. They must not defile themselves with mourning for the dead except close kin, must maintain supreme marital purity, and cannot have any physical blemishes, representing the unblemished perfection required to approach the Almighty.</p>
+    </div>
+
+    <div>
+      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 23: The Prophetic Feasts (Moedim)</h4>
+      <p class="text-sm mt-1">This chapter lays out God's divine prophetic calendar outlining the redemptive history of humanity. </p>
+      <p class="text-sm mt-1"><em>Spring Feasts (Christ's First Coming):</em> Passover (Crucifixion), Unleavened Bread (Sinless burial), and Firstfruits (Resurrection on the Sunday after Passover).</p>
+      <p class="text-sm mt-1"><em>Summer Feast:</em> Pentecost or Weeks, held 50 days later. Uniquely required two loaves baked *with* leaven, prophesying the birth of the Church uniting both Jews and Gentiles who still harbor the nature of sin.</p>
+      <p class="text-sm mt-1"><em>Fall Feasts (Christ's Second Coming):</em> Trumpets (Rapture/Regathering), Day of Atonement (Israel's national repentance), and Tabernacles (The celebratory Millennial reign).</p>
+    </div>
+
+    <div>
+      <h4 class="font-bold text-[#b87333] font-serif">Leviticus 24-27: Jubilee, Vows, and Consequences</h4>
+      <p class="text-sm mt-1"><strong>Leviticus 24:</strong> The rules for the Menorah oil and showbread. The chapter introduces the grim penalty of stoning for a half-Israelite who blasphemed God's name, establishing Lex Talionis (eye for an eye) as an equitable principle for judges, not for personal revenge.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 25:</strong> Introduces the Sabbatical Year (land must rest every 7th year) and the glorious Year of Jubilee (every 50th year) where all debts are canceled, Jewish slaves are freed, and ancestral land is returned to the original families. Also introduces the legal concept of the Kinsman-Redeemer (Goel).</p>
+      <p class="text-sm mt-1"><strong>Leviticus 26:</strong> A terrifying prophetic chapter composed of blessings for obedience and a progressive set of curses for disobedience. God warns that if Israel rebels, He will multiply their punishments "seven times," culminating in their cities becoming desolate and the nation being violently exiled into the global diaspora so the land can finally enjoy its denied Sabbaths.</p>
+      <p class="text-sm mt-1"><strong>Leviticus 27:</strong> Final rules regarding voluntary vows, dedicating persons, houses, or land to the Lord, and the principles of tithing.</p>
     </div>
   </div>
 </div>
@@ -95,37 +97,15 @@ export const LEVITICUS_CONTENT = `
     <p class="text-sm font-serif text-[#1a1a1a]">பலியிடுதல், பிரதிஷ்டை, பண்டிகைகள், மற்றும் தூய்மைச் சட்டங்கள் குறித்த விரிவான விளக்கங்கள்.</p>
   </div>
 
-  <div class="space-y-4">
-    <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2">1. பலிகள் (அதிகாரங்கள் 1-7)</h3>
-    <ul class="list-disc pl-5 space-y-2">
-      <li><strong>தகனபலி:</strong> முற்றிலுமாக எரிக்கப்படும். முழுமையான அர்ப்பணிப்பின் அடையாளம்.</li>
-      <li><strong>போஜனபலி:</strong> மெல்லிய மாவு, எண்ணெய், சாம்பிராணி, உப்பு. புளித்தமாவோ தேனோ சேர்க்கக்கூடாது.</li>
-      <li><strong>சமாதானபலி:</strong> பலியிடுபவர் உண்ணக்கூடிய ஒரே பலி. கொழுப்பு தேவனுக்குச் சொந்தம்.</li>
-      <li><strong>பாவநிவாரணபலி:</strong> அறியாமல் செய்த பாவத்திற்காக. கழிவுகள் முற்றிலும் பாளயத்திற்கு வெளியே எரிக்கப்படும்.</li>
-      <li><strong>குற்றநிவாரணபலி:</strong> மீறல்களுக்கு நஷ்டஈடோடு 20% அபராதம் சேர்த்துச் செலுத்த வேண்டும்.</li>
-    </ul>
-
-    <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2 mt-6">2. ஆசாரியத்துவமும் தூய்மையும் (அதிகாரங்கள் 8-15)</h3>
-    <ul class="list-disc pl-5 space-y-2">
-      <li><strong>ஆசாரியப் பிரதிஷ்டை:</strong> ஆசாரியர்களின் வலதுகாது நுனி, வலதுகை பெருவிரல், வலதுகால் பெருவிரலில் இரத்தம் பூசப்பட்டது.</li>
-      <li><strong>நாதாப் மற்றும் அபியூ:</strong> அந்நிய அக்கினியைக் கொண்டுவந்ததால் கர்த்தரின் சந்நிதியில் அக்கினியால் பட்சிக்கப்பட்டனர்.</li>
-      <li><strong>உணவுச் சட்டங்கள்:</strong> குளம்புள்ள அசைபோடும் மிருகங்களும், செட்டைகளும் செதில்களும் உள்ள மீன்களும் மட்டுமே சுத்தமானவை.</li>
-      <li><strong>குஷ்டரோகம்:</strong> பாவத்தின் அடையாளம். இரத்தத்தில் தோய்க்கப்பட்ட குருவியையும் லீவி ஓடுநீரையும் கொண்ட சுத்திகரிப்பு.</li>
-    </ul>
-
-    <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2 mt-6">3. பாவநிவர்த்தியும் பண்டிகைகளும் (அதிகாரங்கள் 16-27)</h3>
-    <ul class="list-disc pl-5 space-y-2">
-      <li><strong>யோம் கிப்பூர் (Day of Atonement):</strong> 7-ஆம் மாதம் 10-ஆம் தேதி. தேசிய உபவாசம். போக்காடு (அசாசேல்) மூலம் பாவங்கள் வனாந்தரத்திற்குத் துரத்தப்படும்.</li>
-      <li><strong>பண்டிகைகள் (அதி. 23):</strong> பஸ்கா, புளிப்பில்லாத அப்பப் பண்டிகை, முதற்பலன், வாரங்களின் பண்டிகை (பெந்தெகொஸ்தே), எக்காளப் பண்டிகை, பாவநிவாரண நாள், கூடாரப் பண்டிகை (சுக்கோத்).</li>
-      <li><strong>வருஷங்கள் (அதி. 25):</strong> ஏழாம் வருஷ நிலத்தின் ஓய்வு, 50-வது வருஷ யூபிலி அடிமை விடுதலை. கோவேல் மீட்பு உரிமை.</li>
-    </ul>
-  </div>
-
   <div class="border-t border-[#1a1a1a]/10 pt-6 space-y-4">
-    <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2">பரிசுத்த ஆராதனை மற்றும் உடன்படிக்கை சட்டங்கள்</h3>
-    <p><strong>ஐந்து பலிகள் (அதி. 1-7):</strong> மனிதன் பரிசுத்த தேவனை அணுகும் வழிமுறையை விளக்கும் சடங்குகள். போஜனபலியில் 'நாம்' பெருமையின் அடையாளமான புளிப்பு மாவையும், நொதித்தலுக்குரிய தேனையும் புறக்கணிக்க வேண்டும்.</p>
-    <p><strong>ஆசாரிய பிரதிஷ்டை & குஷ்டரோகம் (அதி. 8-15):</strong> ஆரோனும் அவன் குமாரரும் இரத்தத்தினாலும் எண்ணெயினாலும் பரிசுத்தப்படுத்தப்பட்டனர். சரீர சுகாதார விதிகள் மற்றும் பாவநிவாரண குஷ்டரோகச் சுத்திகரிப்பு.</p>
-    <p><strong>யோம் கிப்பூர் & தீர்க்கதரிசனப் பண்டிகைகள் (அதி. 16-27):</strong> இஸ்ரவேலின் மார்க்க நாட்காட்டி முழுவதும் மீட்பரின் முதலாம் மற்றும் இரண்டாம் வருகைகளின் நிழலாக அமைந்தது. கோவேல் மீட்பு உரிமை இயேசு கிறிஸ்துவின் மீட்பின் முழு உருவமாகும்.</p>
+    <h3 class="text-xl font-serif text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-2">தொகுதி வாரியான விரிவான விளக்கங்கள்</h3>
+    <p><strong>லேவியராகமம் 1-5 (ஐந்து வகையான பலிகள்):</strong> தகனபலி முற்றிலும் எரிக்கப்பட்டு தேவனுக்கான முழு அர்ப்பணிப்பைக் காட்டுகிறது. போஜனபலி (உணவு) புளிப்பில்லாத அப்பங்களால் படைக்கப்பட்டு பாவமற்ற நல்வாழ்வைக் குறிக்கிறது. சமாதான பலியிலே ஆசாரியனும், பலியிடுபவனும் தேவனுமாக சேர்ந்து உண்பார்கள். பாவநிவாரண பலியிலும், குற்றநிவாரண பலியிலும் அறியாமல் செய்த பாவங்கள் மற்றும் மீறல்களுக்கான இரத்தம் சிந்தப்படுதல் மற்றும் 20% அபராதம் செலுத்தப்படுதல் பற்றி கூறப்பட்டுள்ளது.</p>
+    <p><strong>லேவியராகமம் 6-10 (ஆசாரியர்களின் பிரதிஷ்டை):</strong> ஆரோன் மற்றும் அவன் மகன்கள் ஆசாரியர்களாக அபிஷேகம் செய்யப்பட்டனர். அவர்களின் வலது காது, கை மற்றும் காலின் கட்டை விரலில் இரத்தம் பூசப்பட்டது. நாதாப், அபியூ ஆகியோர் கர்த்தர் கட்டளையிடாத அந்நிய அக்கினியை செலுத்தியபடியால், தேவ சமூகத்திலிருந்து வந்த அக்கினியால் பட்சிக்கப்பட்டனர்.</p>
+    <p><strong>லேவியராகமம் 11-15 (உணவு மற்றும் தூய்மைச் சட்டங்கள்):</strong> அசைபோடும், இரண்டாகப் பிளந்த குளம்புள்ள மிருகங்களும், செதில்கள் உள்ள மீன்களும் மட்டுமே உண்ணத் தகுதியானவை. குழந்தை பெற்ற தாய்மார்களின் தூய்மைச் சட்டங்கள், எட்டாம் நாளில் விருத்தசேதனம், மற்றும் குஷ்டரோகம் (பாவத்தின் அடையாளம்) சுத்திகரிக்கப்படும் வழிமுறைகள் (இரண்டு குருவிகளைப் பயன்படுத்துதல்) விளக்கப்பட்டுள்ளன.</p>
+    <p><strong>லேவியராகமம் 16-17 (பாவநிவாரண நாள் - யோம் கிப்பூர்):</strong> வருடத்தின் மிக முக்கியமான நாள் (யோம் கிப்பூர்). பிரதான ஆசாரியன் மட்டுமே மகா பரிசுத்த ஸ்தலத்திற்குள் நுழைவான். ஒரு வெள்ளாடு பலியிடப்படும்; மற்றொரு வெள்ளாடு (அசாசேல் / போக்காடு) இஸ்ரவேலின் பாவங்களைச் சுமந்து வனாந்தரத்திற்குத் துரத்தப்படும். இரத்தத்திலே ஜீவன் இருப்பதால், அதை உண்பதற்கு கடுமையான தடை விதிக்கப்பட்டது.</p>
+    <p><strong>லேவியராகமம் 18-22 (பரிசுத்த கட்டளைகள்):</strong> கானானியரின் பாலியல் முறைகேடுகள், மோளேகிற்கு குழந்தைகளைத் தீக்கடக்கச் செய்தல் ஆகியவை வன்மையாகத் தடை செய்யப்பட்டன. அறுவடையில் விவசாய நிலத்தின் மூலைகளை ஏழைகளுக்காக விட்டுவிட வேண்டும் என்றும், "உன்னைப் போல் உன் அயலானையும் நேசி" என்ற உயர்ந்த கட்டளையும் வழங்கப்பட்டது.</p>
+    <p><strong>லேவியராகமம் 23 (ஏழு பண்டிகைகள்):</strong> ஏழாம் மாதத்தில் அமைந்த இந்த பண்டிகைகள் இயேசுவின் முதலாம் மற்றும் இரண்டாம் வருகைகளின் தீர்க்கதரிசன வரைபடமாகும். பஸ்கா (Passover), புளிப்பில்லாத அப்பம், முதற்பலன் (உயிர்த்தெழுதல்), பெந்தெகொஸ்தே, எக்காளப் பண்டிகை, பாவநிவாரண நாள், மற்றும் கூடாரப் பண்டிகை ஆகியன விளக்கப்பட்டுள்ளன.</p>
+    <p><strong>லேவியராகமம் 24-27 (யூபிலி மற்றும் சாபங்கள்):</strong> 50வது வருடம் யூபிலி ஆண்டாகக் கொண்டாடப்படும்—அடிமைகள் விடுவிக்கப்பட்டு நிலங்கள் ஆரம்ப உரிமையாளரிடமே திருப்பித் தரப்படும். கீழ்ப்படிந்தால் ஆசீர்வாதமும், கீழ்ப்படியாவிட்டால் ஏழு மடங்கு கோரமான தண்டனைகளும் (வேற்று நாட்டு சிறையிருப்பு உட்பட) வரும் எனத் தேவன் எச்சரிக்கிறார்.</p>
   </div>
 </div>
-`;
+`

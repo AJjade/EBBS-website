@@ -19,6 +19,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
   const [selectedBook, setSelectedBook] = useState<string>('All');
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [languageMode, setLanguageMode] = useState<'en' | 'ta' | 'dual'>('en');
+  const [audienceMode, setAudienceMode] = useState<'kids' | 'all'>('all');
   
   // Editor States
   const [isEditing, setIsEditing] = useState(false);
@@ -482,7 +483,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
 
             {/* Bilingual Language Selector */}
-            <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#1a1a1a]/10" id="bilingual-language-view-switcher">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#1a1a1a]/10" id="bilingual-language-view-switcher">
               <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Language Mode / மொழி:</span>
               <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
                 <button
@@ -521,8 +522,41 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
               </div>
             </div>
 
+            {/* Academic Audience Selector */}
+            <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#1a1a1a]/10" id="audience-channel-view-switcher">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Commentary Level / பிரிவு:</span>
+              <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
+                <button
+                  type="button"
+                  id="tab-audience-kids"
+                  onClick={() => setAudienceMode('kids')}
+                  className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                    audienceMode === 'kids'
+                      ? 'bg-[#b87333] text-white'
+                      : 'text-[#1a1a1a] hover:bg-black/5'
+                  }`}
+                  title="Study outlines suitable for kids (K2)"
+                >
+                  Outline (for Kids)
+                </button>
+                <button
+                  type="button"
+                  id="tab-audience-all"
+                  onClick={() => setAudienceMode('all')}
+                  className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                    audienceMode === 'all'
+                      ? 'bg-[#1a1a1a] text-white'
+                      : 'text-[#1a1a1a] hover:bg-black/5'
+                  }`}
+                  title="Show both outline and exegesis"
+                >
+                  Full Notes
+                </button>
+              </div>
+            </div>
+
             {/* Exegesis content body */}
-            <article className={`flex-1 text-[#333] leading-relaxed font-serif text-base space-y-4 max-h-[500px] overflow-y-auto pr-3 view-${languageMode}`} id="scriptural-body-pane">
+            <article className={`flex-1 text-[#333] leading-relaxed font-serif text-base space-y-4 max-h-[500px] overflow-y-auto pr-3 view-${languageMode} channel-${audienceMode}`} id="scriptural-body-pane">
               <div 
                 dangerouslySetInnerHTML={{ __html: selectedPost.content }} 
                 className="exegesis-rendered-content editorial-dropcap"
