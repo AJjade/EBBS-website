@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profiles for students and admins",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique Firebase Auth identifier for the user" },
+        "email": { "type": "string", "format": "email", "description": "User email address" },
+        "role": { "type": "string", "enum": ["student", "admin"], "description": "Role of the user in the system" },
+        "name": { "type": "string", "description": "Display name of the user" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user account was created" }
+      },
+      "required": ["uid", "email", "role", "name", "createdAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Rich-text commentary or note about a specific book or chapter of the Bible",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the post" },
+        "title": { "type": "string", "description": "Title of the commentary post" },
+        "bibleBook": { "type": "string", "description": "Bible Book (e.g. Genesis, Exodus, John)" },
+        "bibleChapter": { "type": "integer", "description": "Chapter number of the book" },
+        "content": { "type": "string", "description": "Rich text HTML content of the commentary" },
+        "tags": { "type": "array", "description": "Category tags for organizing commentary" },
+        "authorId": { "type": "string", "description": "Firebase Auth UID of the admin author" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the note was posted" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the note was last updated" }
+      },
+      "required": ["id", "title", "bibleBook", "bibleChapter", "content", "tags", "authorId", "createdAt", "updatedAt"]
+    },
+    "Resource": {
+      "title": "Resource",
+      "description": "Media assets and study materials (YouTube urls or local media references)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the resource" },
+        "title": { "type": "string", "description": "Title of the media lesson or item" },
+        "type": { "type": "string", "enum": ["youtube", "local_image", "local_video", "document"], "description": "Resource type" },
+        "url": { "type": "string", "description": "YouTube link or hosted file asset URL" },
+        "description": { "type": "string", "description": "Brief description of the instructional content" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the resource was catalogued" }
+      },
+      "required": ["id", "title", "type", "url", "description", "createdAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Private exam or assessment results mapped securely by Registration / Serial number",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document ID matching the Registration Number exactly" },
+        "registrationNumber": { "type": "string", "description": "The student's serial/registration number used for discrete lookups" },
+        "studentName": { "type": "string", "description": "Student's full name" },
+        "quizTitle": { "type": "string", "description": "The title of the exam/quiz" },
+        "score": { "type": "integer", "description": "The numeric marks obtained" },
+        "totalMarks": { "type": "integer", "description": "The historical maximum score possible" },
+        "remarks": { "type": "string", "description": "Instructor comments or performance remarks" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Date of grading" }
+      },
+      "required": ["id", "registrationNumber", "studentName", "quizTitle", "score", "totalMarks", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Course broadcast bulletins and upcoming test schedules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique announcement identifier" },
+        "title": { "type": "string", "description": "Announcement heading" },
+        "content": { "type": "string", "description": "Bulletin message details" },
+        "type": { "type": "string", "enum": ["info", "test_date", "holiday", "urgent"], "description": "Importance or category" },
+        "eventDate": { "type": "string", "format": "date-time", "description": "Optional date of specific upcoming event/test" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When published" }
+      },
+      "required": ["id", "title", "content", "type", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "User registry"
+    },
+    "posts": {
+      "schema": "Post",
+      "description": "Book-by-book Bible study notes"
+    },
+    "resources": {
+      "schema": "Resource",
+      "description": "Media and learning assets"
+    },
+    "quiz_results": {
+      "schema": "QuizResult",
+      "description": "Quiz results indexed secure-by-ID by registration number"
+    },
+    "announcements": {
+      "schema": "Announcement",
+      "description": "Bulletin updates and test schedules"
+    }
+  }
+}
