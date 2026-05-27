@@ -104,9 +104,12 @@ export const convertVisualToHtml = (text: string): string => {
 };
 
 const BIBLE_BOOKS_ORDER = [
-  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 
-  'Psalms', 'Proverbs', 'Isaiah', 'Daniel', 
-  'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'Hebrews', 'Revelation'
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', 
+  '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 
+  'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 
+  'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi',
+  'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', 
+  '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation'
 ];
 
 interface CommentarySystemProps {
@@ -350,9 +353,12 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
   // Bible Books list for filtering and editing
   const booksList = [
-    'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 
-    'Psalms', 'Proverbs', 'Isaiah', 'Daniel', 
-    'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'Hebrews', 'Revelation'
+    'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', 
+    '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 
+    'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 
+    'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi',
+    'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', 
+    '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation'
   ];
 
   const getCurrentActiveEditContent = () => {
@@ -413,24 +419,19 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           />
         </div>
 
-        {/* Book Select Filter (Tabs) */}
+        {/* Book Select Filter (Dropdown) */}
         <div className="mb-6">
           <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#5a5a40] block mb-2">Filter Archive Book</label>
-          <div className="flex flex-wrap gap-2">
-            {['All', 'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy'].map(book => (
-              <button
-                key={book}
-                onClick={() => setSelectedBook(book)}
-                className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest border transition-colors cursor-pointer ${
-                  selectedBook === book 
-                    ? 'border-[#b87333] bg-[#b87333]/10 text-[#b87333]' 
-                    : 'border-[#1a1a1a]/10 bg-white text-[#1a1a1a]/60 hover:bg-[#1a1a1a]/5 hover:text-[#1a1a1a]'
-                }`}
-              >
-                {book}
-              </button>
+          <select
+            value={selectedBook}
+            onChange={(e) => setSelectedBook(e.target.value)}
+            className="w-full px-3 py-2.5 bg-white border border-[#1a1a1a]/10 text-xs font-bold uppercase tracking-widest text-[#1a1a1a] cursor-pointer focus:outline-none focus:border-[#b87333]"
+          >
+            <option value="All">All Books</option>
+            {booksList.map(book => (
+              <option key={book} value={book}>{book}</option>
             ))}
-          </div>
+          </select>
         </div>
 
         {/* Commentary List */}

@@ -85,7 +85,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       <div className="text-center mb-6">
         <h1 className="font-serif italic text-3xl font-bold text-[#1a1a1a]">Official Examination Registry</h1>
         <p className="text-xs font-serif text-[#5a5a40] max-w-xl mx-auto mt-2">
-          Genesis · Exodus · Leviticus · Numbers · Deuteronomy
+          Full Canon: 66 Books (Genesis through Revelation)
         </p>
       </div>
 
