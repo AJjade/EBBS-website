@@ -136,92 +136,73 @@ const SEED_POSTS: Post[] = TORAH_SEED_POSTS;
 
 const SEED_RESOURCES: Resource[] = [
   {
-    id: 'res-1',
-    title: 'How to Study the Bible: Hermeneutical Principles',
-    type: 'youtube',
-    url: 'https://www.youtube.com/embed/g3m7R0gWpS8', // Placeholder video on bible study basics
-    description: 'A deep dive into historical-grammatical exegesis, literary genres, and cultural backgrounds for advanced readers.',
-    createdAt: new Date('2026-05-02T11:00:00Z').toISOString()
-  },
-  {
-    id: 'res-2',
-    title: 'Mapping the Exodus Routes',
-    type: 'document',
-    url: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=800',
-    description: 'High-resolution map outlining the traditional crossing routes of the Red Sea and Mount Sinai stops.',
-    createdAt: new Date('2026-05-18T09:15:00Z').toISOString()
-  },
-  {
-    id: 'res-3',
-    title: 'Overview of the Books of the Law',
-    type: 'youtube',
-    url: 'https://www.youtube.com/embed/hBQQi6W9Xyw',
-    description: 'An structured structural review of the Torah: Genesis, Exodus, Leviticus, Numbers, Deutronomy.',
-    createdAt: new Date('2026-05-20T16:00:00Z').toISOString()
+    id: 'res-5',
+    title: 'Teaching Video: Part 2',
+    description: 'Bible Study Teaching Video Part 2',
+    url: 'https://www.youtube.com/embed/nnjjIt4XVcw',
+    createdAt: '2026-05-26T11:40:56.564Z',
+    type: 'youtube'
   },
   {
     id: 'res-4',
-    title: 'Teaching Video: Part 1',
     type: 'youtube',
     url: 'https://www.youtube.com/embed/k8o4iHI0oLg',
-    description: 'Bible Study Teaching Video Part 1',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'res-5',
-    title: 'Teaching Video: Part 2',
-    type: 'youtube',
-    url: 'https://www.youtube.com/embed/nnjjIt4XVcw',
-    description: 'Bible Study Teaching Video Part 2',
-    createdAt: new Date().toISOString()
+    createdAt: '2026-05-26T11:40:56.564Z',
+    title: 'Teaching Video: Part 1',
+    description: 'Bible Study Teaching Video Part 1'
   }
 ];
 
 const SEED_RESULTS: QuizResult[] = [
   {
-    id: 'STUDENT-2026-001',
-    registrationNumber: 'STUDENT-2026-001',
-    studentName: 'Judah Arul',
-    quizTitle: 'Pentateuch & Torah Midterm',
-    score: 95,
-    totalMarks: 100,
-    remarks: 'Outstanding performance! Strong command of Hebrew terms and structural flow in Genesis. Keep up the brilliant scholarship.',
-    createdAt: new Date('2026-05-22T08:00:00Z').toISOString()
+    quizTitle: 'May 2026 Quiz',
+    score: 96,
+    remarks: 'B',
+    id: 'B_715208',
+    answersOverride: {},
+    registrationNumber: '715208',
+    studentName: 'Mrs. Rupa Vittal Rao',
+    createdAt: '2026-05-26T16:59:51.034Z',
+    totalMarks: 100
   },
   {
-    id: 'STUDENT-2026-002',
-    registrationNumber: 'STUDENT-2026-002',
-    studentName: 'Sarah Jenkins',
-    quizTitle: 'Pentateuch & Torah Midterm',
-    score: 82,
     totalMarks: 100,
+    createdAt: '2026-05-22T09:30:00.000Z',
+    registrationNumber: 'STUDENT-2026-002',
+    id: 'STUDENT-2026-002',
     remarks: 'Good grasp of the covenantal themes. Review the wilderness itinerary in Numbers for final exams.',
-    createdAt: new Date('2026-05-22T09:30:00Z').toISOString()
+    score: 82,
+    studentName: 'Sarah Jenkins',
+    quizTitle: 'Pentateuch & Torah Midterm'
+  },
+  {
+    id: 'STUDENT-2026-001',
+    score: 95,
+    remarks: 'Outstanding performance! Strong command of Hebrew terms and structural flow in Genesis. Keep up the brilliant scholarship.',
+    studentName: 'Judah Arul',
+    quizTitle: 'Pentateuch & Torah Midterm',
+    totalMarks: 100,
+    createdAt: '2026-05-22T08:00:00.000Z',
+    registrationNumber: 'STUDENT-2026-001'
   }
 ];
 
 const SEED_ANNOUNCEMENTS: Announcement[] = [
   {
-    id: 'ann-1',
-    title: 'Gospel of John Special Seminar Series',
-    content: 'Join us starting next Tuesday for a 4-week analytical exploration of the Logos theology in John 1. Administered by the Hebrew and Greek scripture panels.',
-    type: 'info',
-    createdAt: new Date('2026-05-24T18:00:00Z').toISOString()
-  },
-  {
-    id: 'ann-2',
-    title: 'Torah Comprehension Comprehensive Test',
-    content: 'All students enrolled in the Biblical Foundations pathway must complete the Pentateuch comprehensive quiz. Ensure your registration serial is valid before starting.',
+    title: 'Torah Exam for Adults',
+    eventDate: '2026-06-13T08:30:00.000Z',
+    createdAt: '2026-05-26T17:14:44.661Z',
     type: 'test_date',
-    eventDate: new Date('2026-06-12T14:00:00Z').toISOString(),
-    createdAt: new Date('2026-05-23T12:00:00Z').toISOString()
+    content: 'All students enrolled in the Biblical Foundations pathway must complete the Pentateuch comprehensive quiz. Ensure your registration serial is valid before starting.',
+    id: 'ann-1779815684661'
   },
   {
-    id: 'ann-3',
-    title: 'URGENT: Registration Number Requirements',
-    content: 'Students are requested to safe-keep their private student serial registration codes (e.g. STUDENT-2026-001). Registration codes are strictly required for retrieving confidential assessment grades.',
-    type: 'urgent',
-    createdAt: new Date('2026-05-25T10:00:00Z').toISOString()
+    title: 'Torah Exam for Kids',
+    eventDate: '2026-06-12T11:00:00.000Z',
+    type: 'test_date',
+    createdAt: '2026-05-23T12:00:00.000Z',
+    content: 'All students enrolled in the Biblical Foundations pathway must complete the Pentateuch comprehensive quiz. Ensure your registration serial is valid before starting.',
+    id: 'ann-2'
   }
 ];
 
