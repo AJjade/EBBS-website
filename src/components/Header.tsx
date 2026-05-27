@@ -14,9 +14,10 @@ interface HeaderProps {
   setCurrentUser: React.Dispatch<React.SetStateAction<SimulatedUserState | null>>;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onLoginClick: () => void;
 }
 
-export default function Header({ currentUser, setCurrentUser, activeTab, setActiveTab }: HeaderProps) {
+export default function Header({ currentUser, setCurrentUser, activeTab, setActiveTab, onLoginClick }: HeaderProps) {
   const simulated = isSimulated();
 
 
@@ -168,6 +169,18 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
             {/* Right Side System Badges & Authorized Administrative Actions */}
             <div className="flex items-center space-x-3" id="header-right-actions">
               
+              {!currentUser && (
+                <button
+                  onClick={onLoginClick}
+                  id="header-btn-login"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333]/15 hover:bg-[#b87333] border border-[#b87333]/30 text-[#b87333] hover:text-white text-[10px] font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer rounded-sm"
+                  title="Academy Administrator Sign-In"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Admin Login</span>
+                </button>
+              )}
+
               {/* Database Sync Status Badge (Only shown to Admin) */}
               {currentUser?.role === 'admin' && (
                 <div 

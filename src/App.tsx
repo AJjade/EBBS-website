@@ -97,6 +97,7 @@ export default function App() {
          setCurrentUser={setCurrentUser} 
          activeTab={activeTab} 
          setActiveTab={setActiveTab} 
+         onLoginClick={() => isSimulated() ? setShowLoginModal(true) : handleLogin()}
       />
 
 
@@ -114,17 +115,17 @@ export default function App() {
             <p className="mt-0.5 font-serif text-[#b87333] text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
             <p className="mt-1.5 font-serif text-[#5a5a40] text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>
-          <div className="relative group flex items-center min-h-[24px]">
-            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold transition-all duration-300 group-hover:opacity-0 group-hover:pointer-events-none">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-[#5a5a40]/60">
               <span>Cloud Ingress: SSL</span>
-              <span>Auth: google federated node</span>
+              <span>Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}</span>
             </div>
             
             {!currentUser && (
               <button
                 onClick={() => isSimulated() ? setShowLoginModal(true) : handleLogin()}
                 id="footer-btn-login"
-                className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-[#1a1a1a] cursor-pointer bg-[#fcfaf7] border border-[#b87333]/30 px-3 py-1"
+                className="flex items-center justify-center text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-[#1a1a1a] cursor-pointer bg-transparent border border-[#b87333]/30 hover:border-[#b87333] px-3 py-1.5 transition-all duration-300"
                 title="Sign in with your administrator account"
               >
                 <LogIn className="h-3.5 w-3.5 mr-1.5" />

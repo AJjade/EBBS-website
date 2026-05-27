@@ -62,29 +62,57 @@ let useSimulation = true;
 const configFiles = (import.meta as any).glob('../firebase-applet-config.json', { eager: true });
 const hasConfig = Object.keys(configFiles).length > 0;
 
+let firebaseConfig: any = null;
+
 if (hasConfig) {
   try {
     const configModule: any = Object.values(configFiles)[0];
-    const firebaseConfig = configModule.default || configModule;
-    if (firebaseConfig && firebaseConfig.apiKey) {
-      firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-      db = initializeFirestore(firebaseApp, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
-        })
-      }, firebaseConfig.firestoreDatabaseId || undefined);
-      auth = getAuth(firebaseApp);
-      useSimulation = false;
-      console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
-      // Guarantee that the local simulation force flag is cleared so everyone remains in Cloud Mode
-      localStorage.removeItem('bible_study_force_simulation');
-    }
+    firebaseConfig = configModule.default || configModule;
+  } catch (err) {
+    console.warn("Failed to read firebase-applet-config.json:", err);
+  }
+}
+
+// Fallback to environment variables if config file not loaded (e.g., when deployed to Vercel via GitHub)
+if (!firebaseConfig) {
+  const env = (import.meta as any).env || {};
+  const envApiKey = env.VITE_FIREBASE_API_KEY;
+  const envProjectId = env.VITE_FIREBASE_PROJECT_ID;
+  const envAppId = env.VITE_FIREBASE_APP_ID;
+  
+  if (envApiKey && envProjectId && envAppId) {
+    firebaseConfig = {
+      apiKey: envApiKey,
+      projectId: envProjectId,
+      appId: envAppId,
+      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || `${envProjectId}.firebaseapp.com`,
+      firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || undefined,
+      storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || `${envProjectId}.firebasestorage.app`,
+      messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || undefined,
+    };
+    console.log("Firebase config loaded from environment variables successfully.");
+  }
+}
+
+if (firebaseConfig && firebaseConfig.apiKey) {
+  try {
+    firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+    db = initializeFirestore(firebaseApp, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager()
+      })
+    }, firebaseConfig.firestoreDatabaseId || undefined);
+    auth = getAuth(firebaseApp);
+    useSimulation = false;
+    console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
+    // Guarantee that the local simulation force flag is cleared so everyone remains in Cloud Mode
+    localStorage.removeItem('bible_study_force_simulation');
   } catch (err) {
     console.warn("Failed to initialize Firebase SDK, falling back to Local Simulator Mode.", err);
     useSimulation = true;
   }
 } else {
-  console.log("No firebase-applet-config.json found. Operating in Local Simulator Mode.");
+  console.log("No firebase-applet-config.json or matching environment variables found. Operating in Local Simulator Mode.");
 }
 
 // Global state for Simulated Auth
