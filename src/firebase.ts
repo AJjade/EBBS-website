@@ -73,24 +73,37 @@ if (hasConfig) {
   }
 }
 
-// Fallback to environment variables if config file not loaded (e.g., when deployed to Vercel via GitHub)
-if (!firebaseConfig) {
-  const env = (import.meta as any).env || {};
-  const envApiKey = env.VITE_FIREBASE_API_KEY;
-  const envProjectId = env.VITE_FIREBASE_PROJECT_ID;
-  const envAppId = env.VITE_FIREBASE_APP_ID;
-  
-  if (envApiKey && envProjectId && envAppId) {
-    firebaseConfig = {
-      apiKey: envApiKey,
-      projectId: envProjectId,
-      appId: envAppId,
-      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || `${envProjectId}.firebaseapp.com`,
-      firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || undefined,
-      storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || `${envProjectId}.firebasestorage.app`,
-      messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || undefined,
-    };
-    console.log("Firebase config loaded from environment variables successfully.");
+// Detect environment variables (for Vercel or manual configuration)
+const env = (import.meta as any).env || {};
+const envApiKey = env.VITE_FIREBASE_API_KEY;
+const envProjectId = env.VITE_FIREBASE_PROJECT_ID;
+const envAppId = env.VITE_FIREBASE_APP_ID;
+
+// Environmental variables always override the hardcoded applet configuration file if provided
+if (envApiKey && envProjectId && envAppId) {
+  firebaseConfig = {
+    apiKey: envApiKey,
+    projectId: envProjectId,
+    appId: envAppId,
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || `${envProjectId}.firebaseapp.com`,
+    firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || undefined,
+    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || `${envProjectId}.firebasestorage.app`,
+    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || undefined,
+  };
+  console.log("Firebase config loaded and prioritized from environment variables successfully.");
+}
+
+// Adjust Database ID dynamically for host environment (prevents breaks on Vercel/external hosting)
+if (firebaseConfig && firebaseConfig.firestoreDatabaseId) {
+  const isAIStudioPreview = typeof window !== 'undefined' && window.location && 
+    (window.location.hostname.includes('asia-southeast1.run.app') || 
+     window.location.hostname.includes('aistudio.google') ||
+     window.location.hostname.includes('webcontainer-api.io') ||
+     window.location.hostname.includes('stackblitz'));
+     
+  if (!isAIStudioPreview && !env.VITE_FIREBASE_FIRESTORE_DATABASE_ID) {
+    console.log("External production/hosting deployment detected. Automatically routing to the standard (default) database ID.");
+    firebaseConfig.firestoreDatabaseId = undefined;
   }
 }
 
@@ -110,7 +123,7 @@ if (firebaseConfig && firebaseConfig.apiKey) {
       console.log("Operating in Forced Simulation Mode by administrator preference.");
     } else {
       useSimulation = false;
-      console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
+      console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId || "(default)");
     }
   } catch (err) {
     console.warn("Failed to initialize Firebase SDK, falling back to Local Simulator Mode.", err);
