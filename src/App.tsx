@@ -110,7 +110,7 @@ export default function App() {
       <footer className="bg-transparent border-t border-[#1a1a1a]/15 py-8 mt-16" id="app-footer">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-[#5a5a40] gap-6">
           <div className="text-center sm:text-left">
-            <p className="font-serif font-bold text-[#1a1a1a] text-sm">El-Bethel Bible Study</p>
+            <p className="font-serif font-bold text-[#1a1a1a] text-sm">El-Bethel Apostolic Ministries</p>
             <p className="mt-0.5 font-serif text-[#b87333] text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
             <p className="mt-1.5 font-serif text-[#5a5a40] text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>

@@ -1,4 +1,4 @@
-# Security Specification: El-Bethel Bible Study
+# Security Specification: El-Bethel Apostolic Ministries
 
 ## 1. Data Invariants
 - `users`: Only created by auth process. Update limited to profile fields.

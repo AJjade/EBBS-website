@@ -14,13 +14,24 @@ body {
 }
 
 /* Custom drop-cap decoration */
-.editorial-dropcap::first-letter {
+.editorial-dropcap-english::first-letter {
   font-family: "Playfair Display", ui-serif, Georgia, serif;
-  font-size: 3.5rem;
+  font-size: 2.25rem;
   float: left;
-  margin-top: 0.5rem;
-  margin-right: 0.75rem;
-  line-height: 1;
+  margin-top: 0.12rem;
+  margin-right: 0.5rem;
+  line-height: 0.85;
+  font-weight: 700;
+  color: #b87333;
+}
+
+.editorial-dropcap-tamil::first-letter {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.85rem;
+  float: left;
+  margin-top: 0.15rem;
+  margin-right: 0.55rem;
+  line-height: 0.9;
   font-weight: 700;
   color: #b87333;
 }
@@ -102,16 +113,16 @@ body {
   display: none !important;
 }
 
-/* Responsive header hero mask for smooth edges */
+/* Responsive header hero mask for smooth edges with centered bible focus */
 .header-hero-mask {
-  mask-image: linear-gradient(to right, transparent 5%, rgba(0, 0, 0, 1) 50%);
-  -webkit-mask-image: linear-gradient(to right, transparent 5%, rgba(0, 0, 0, 1) 50%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 32%, rgba(0, 0, 0, 0) 78%);
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 32%, rgba(0, 0, 0, 0) 78%);
 }
 
 @media (min-width: 768px) {
   .header-hero-mask {
-    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 1) 40%);
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 1) 40%);
+    mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0) 82%);
+    -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0) 82%);
   }
 }
 

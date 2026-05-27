@@ -645,7 +645,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 <article className="prose max-w-none text-slate-705">
                   <h1 className="font-serif text-2xl font-bold text-[#1a1a1a] border-b border-[#1a1a1a]/5 pb-2 mb-3">{editTitle || "Untitled Commentary"}</h1>
                   <span className="inline-block text-[#b87333] tracking-widest text-[10px] font-mono mb-4 uppercase font-bold">{editBook} {editChapter}</span>
-                  <div dangerouslySetInnerHTML={{ __html: getCurrentActiveEditContent() || '<p class="text-stone-400 italic">No notes typed yet...</p>' }} className="exegesis-rendered-content editorial-dropcap text-[#1a1a1a]" />
+                  <div dangerouslySetInnerHTML={{ __html: getCurrentActiveEditContent() || '<p class="text-stone-400 italic">No notes typed yet...</p>' }} className={`exegesis-rendered-content ${languageMode === 'ta' ? 'editorial-dropcap-tamil' : 'editorial-dropcap-english'} text-[#1a1a1a]`} />
                 </article>
               </div>
             ) : editorMode === 'visual' ? (
@@ -955,7 +955,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                           ? (selectedPost.outlineKids || '<p class="italic text-stone-400">Kids outline not available in English.</p>')
                           : (selectedPost.content || '<p class="italic text-stone-400">Content not available.</p>')
                       }} 
-                      className="exegesis-rendered-content editorial-dropcap"
+                      className="exegesis-rendered-content editorial-dropcap-english"
                     />
                   </div>
                   {/* Tamil Column */}
@@ -967,7 +967,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                           ? (selectedPost.outlineKidsTamil || '<p class="italic text-stone-400 font-sans">குழந்தைகளுக்கான விளக்கம் தமிழில் இன்னும் சேர்க்கப்படவில்லை (Kids outline not available in Tamil).</p>')
                           : (selectedPost.contentTamil || '<p class="italic text-stone-400 font-sans">தமிழ் உரை விளக்கம் இன்னும் சேர்க்கப்படவில்லை (Content not available in Tamil).</p>')
                       }} 
-                      className="exegesis-rendered-content editorial-dropcap"
+                      className="exegesis-rendered-content editorial-dropcap-tamil"
                     />
                   </div>
                 </div>
@@ -982,7 +982,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                           ? (selectedPost.outlineKids || '<p class="italic text-stone-400">Kids outline not available in English.</p>')
                           : (selectedPost.content || '<p class="italic text-stone-400">Content not available.</p>'))
                   }} 
-                  className="exegesis-rendered-content editorial-dropcap"
+                  className={`exegesis-rendered-content ${languageMode === 'ta' ? 'editorial-dropcap-tamil' : 'editorial-dropcap-english'}`}
                 />
               )}
             </article>

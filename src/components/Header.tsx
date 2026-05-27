@@ -7,7 +7,7 @@ import React from 'react';
 import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck } from 'lucide-react';
 import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser } from '../firebase';
 // @ts-ignore
-import ebbsHero from '../ebbs-hero.png';
+import ebbcHero2 from '../ebbc-hero2.png';
 
 interface HeaderProps {
   currentUser: SimulatedUserState | null;
@@ -73,9 +73,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
             {/* Typography brand layout matching the requested style */}
             <div className="flex flex-col">
-              <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f7f5f0] to-[#ded9cf] leading-none">EBBS</h1>
-              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.25em] text-[#b87333]/90 mt-1 font-sans">
-                El-Bethel Bible Study
+              <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f7f5f0] to-[#ded9cf] leading-none">EBAM</h1>
+              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.2em] text-[#b87333]/90 mt-1 font-sans">
+                El-Bethel Apostolic Ministries
               </p>
             </div>
           </div>
@@ -91,27 +91,30 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
         {/* Right Section: Artistic high-fidelity photorealistic rendering of open Scripture Volume with elegant Olive branch layers */}
         <div 
-          className="absolute right-0 bottom-0 top-0 h-full w-full md:w-[65%] pointer-events-none overflow-hidden z-0 select-none header-hero-mask"
+          className="absolute inset-0 w-full pointer-events-none overflow-hidden z-0 select-none header-hero-mask"
         >
-          {/* Warm background radial spotlight glow */}
-          <div className="absolute right-[5%] md:right-[15%] top-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-[#b87333]/20 blur-3xl z-10 pointer-events-none"></div>
+          {/* Warm background radial spotlight glow (gorgeously centered) */}
+          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] rounded-full bg-[#b87333]/30 blur-3xl z-10 pointer-events-none"></div>
 
-          {/* Genuine, high-fidelity classic open Holy Scripture volume image (beautifully right-aligned and highly visible on mobile) */}
+          {/* Genuine, high-fidelity classic open Holy Scripture volume image (beautifully centered and blended) */}
           <img 
-            src={ebbsHero} 
+            src={ebbcHero2} 
             alt="Open Scripture Volume" 
-            className="w-full h-full object-cover object-right opacity-65 sm:opacity-80 md:opacity-90 scale-105 transition-all duration-500"
+            className="w-full h-full object-cover object-center opacity-[0.38] md:opacity-[0.72] scale-105 md:scale-100 transition-all duration-700 mix-blend-lighten"
             referrerPolicy="no-referrer"
           />
 
-          {/* Elegant Leftward Ambient Shadow Gradient Cover to guarantee text legibility on all devices */}
-          <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#121211] via-[#121211]/90 via-[#1f1f1d]/70 to-transparent w-full md:w-[65%] z-20"></div>
+          {/* Elegant Leftward Ambient Shadow Gradient Cover to guarantee text legibility on all devices - DESKTOP ONLY */}
+          <div className="hidden md:block absolute inset-y-0 left-0 bg-gradient-to-r from-[#121211] via-[#121211]/95 via-[#1f1f1d]/75 to-transparent w-[50%] z-20"></div>
+
+          {/* Soft ambient center wash overlay on mobile to keep centered text ultra-legible */}
+          <div className="md:hidden absolute inset-0 bg-gradient-to-r from-[#121211]/90 via-[#121211]/45 to-[#121211]/90 z-20"></div>
 
           {/* Top/Bottom ambient vignette frame overlays for seamless blending */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#121211] via-transparent to-[#0a0a0a] z-20"></div>
 
           {/* Right edge smooth blend back to the background color - DESKTOP ONLY */}
-          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#0a0a0a] via-[#0a0a0a]/30 to-transparent w-[15%] z-20"></div>
+          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#0a0a0a] via-[#0a0a0a]/80 to-transparent w-[15%] z-20"></div>
 
         </div>
       </div>
@@ -131,7 +134,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 <BookOpen className="h-4.5 w-4.5" />
               </div>
               <div className="flex flex-col">
-                <span className="font-serif text-sm font-bold tracking-tight text-white leading-none">EBBS</span>
+                <span className="font-serif text-sm font-bold tracking-tight text-white leading-none">EBAM</span>
                 <span className="text-[7.5px] uppercase tracking-wider text-[#b87333] font-bold font-sans mt-0.5">Exegesis Series</span>
               </div>
             </div>

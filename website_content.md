@@ -1,4 +1,4 @@
-# El-Bethel Bible Study
+# El-Bethel Apostolic Ministries
 
 Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.
 
