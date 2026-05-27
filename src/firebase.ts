@@ -6,6 +6,9 @@
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { 
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   getFirestore, 
   doc, 
   getDoc, 
@@ -65,7 +68,11 @@ if (hasConfig) {
     const firebaseConfig = configModule.default || configModule;
     if (firebaseConfig && firebaseConfig.apiKey) {
       firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-      db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId || undefined);
+      db = initializeFirestore(firebaseApp, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      }, firebaseConfig.firestoreDatabaseId || undefined);
       auth = getAuth(firebaseApp);
       useSimulation = false;
       console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);

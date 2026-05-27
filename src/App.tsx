@@ -111,7 +111,8 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-[#5a5a40] gap-6">
           <div className="text-center sm:text-left">
             <p className="font-serif font-bold text-[#1a1a1a] text-sm">El-Bethel Bible Study</p>
-            <p className="mt-1 font-serif text-[#5a5a40] text-[11px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
+            <p className="mt-0.5 font-serif text-[#b87333] text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
+            <p className="mt-1.5 font-serif text-[#5a5a40] text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>
           <div className="relative group flex items-center min-h-[24px]">
             <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold transition-all duration-300 group-hover:opacity-0 group-hover:pointer-events-none">

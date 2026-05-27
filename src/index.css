@@ -102,3 +102,17 @@ body {
   display: none !important;
 }
 
+/* Responsive header hero mask for smooth edges */
+.header-hero-mask {
+  mask-image: linear-gradient(to right, transparent 5%, rgba(0, 0, 0, 1) 50%);
+  -webkit-mask-image: linear-gradient(to right, transparent 5%, rgba(0, 0, 0, 1) 50%);
+}
+
+@media (min-width: 768px) {
+  .header-hero-mask {
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 1) 40%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 1) 40%);
+  }
+}
+
+
