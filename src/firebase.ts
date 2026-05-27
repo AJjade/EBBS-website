@@ -95,8 +95,10 @@ if (envApiKey && envProjectId && envAppId) {
 
 // Adjust Database ID dynamically for host environment (prevents breaks on Vercel/external hosting)
 if (firebaseConfig) {
-  // Allow an explicitly provided database ID to persist, or default if missing
-  if (firebaseConfig.projectId === "el-bethel-bible-study" || !firebaseConfig.projectId.includes("ai-studio")) {
+  if (firebaseConfig.projectId === "el-bethel-bible-study") {
+    // The user's specific database is actually named this, not (default)!
+    firebaseConfig.firestoreDatabaseId = env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "ai-studio-483f3256-2fec-4a78-8c13-4df54fa7ba53";
+  } else if (!firebaseConfig.projectId.includes("ai-studio")) {
     if (!firebaseConfig.firestoreDatabaseId) {
       firebaseConfig.firestoreDatabaseId = undefined;
     }
