@@ -19,6 +19,9 @@ export interface Post {
   bibleBook: string;
   bibleChapter: number;
   content: string; // HTML-rich editor text or Markdown
+  contentTamil?: string;
+  outlineKids?: string;
+  outlineKidsTamil?: string;
   tags: string[];
   authorId: string;
   createdAt: any;
@@ -41,7 +44,8 @@ export interface QuizResult {
   quizTitle: string;
   score: number;
   totalMarks: number;
-  remarks: string;
+  remarks: string; // Can be used to store group 'A' or 'B'
+  answersOverride?: Record<number, string>;
   createdAt: any;
 }
 

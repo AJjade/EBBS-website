@@ -9,13 +9,48 @@ import CommentarySystem from './components/CommentarySystem';
 import MediaLibrary from './components/MediaLibrary';
 import ResultLookup from './components/ResultLookup';
 import AnnouncementBulletin from './components/AnnouncementBulletin';
-import { subscribeToAuth, SimulatedUserState, isSimulated } from './firebase';
-import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert } from 'lucide-react';
+import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser } from './firebase';
+import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<SimulatedUserState | null>(null);
   const [activeTab, setActiveTab] = useState<string>('commentary');
   const [authReady, setAuthReady] = useState(false);
+
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const handleLogin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!isSimulated()) {
+      try {
+        const user = await loginWithGoogle();
+        setCurrentUser(user);
+      } catch (err) {
+        console.error(err);
+      }
+      return;
+    }
+
+    if (loginEmail === 'aruljudah17@gmail.com' && loginPassword === 'Onemoment150905') {
+      const user: SimulatedUserState = {
+        uid: 'simulated-admin-1',
+        email: 'aruljudah17@gmail.com',
+        name: 'J Arul Judah (Admin)',
+        role: 'admin'
+      };
+      setSimulatedUser(user);
+      setCurrentUser(user);
+      setShowLoginModal(false);
+      setLoginError('');
+      setLoginEmail('');
+      setLoginPassword('');
+    } else {
+      setLoginError('Invalid administrator credentials.');
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeToAuth((user) => {
@@ -55,7 +90,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fcfaf7] flex flex-col font-sans text-[#1a1a1a] select-none antialiased" id="app-root-container">
+    <div className="min-h-screen bg-[#fcfaf7] flex flex-col font-sans text-[#1a1a1a] antialiased" id="app-root-container">
       {/* 1. Header with brand and Authentication status */}
       <Header 
          currentUser={currentUser} 
@@ -64,15 +99,7 @@ export default function App() {
          setActiveTab={setActiveTab} 
       />
 
-      {/* 2. Banner Notification for Simulated Testing */}
-      {isSimulated() && (
-        <div id="simulation-banner" className="bg-[#fbf5ee] border-b border-[#1a1a1a]/10 py-2 px-4 text-center">
-          <p className="text-[10px] sm:text-xs text-[#b87333] font-mono inline-flex items-center space-x-2 flex-wrap justify-center">
-            <span className="bg-[#b87333] text-white px-1.5 py-[1px] font-bold uppercase text-[9px] tracking-wider shrink-0">Simulator Active</span>
-            <span className="font-serif italic font-medium">Toggle administrative access or mock student logins via the top-right profile badge menu.</span>
-          </p>
-        </div>
-      )}
+
 
       {/* 3. Primary Workspace Area */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8" id="app-workspace">
@@ -83,12 +110,26 @@ export default function App() {
       <footer className="bg-transparent border-t border-[#1a1a1a]/15 py-8 mt-16" id="app-footer">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-[#5a5a40] gap-6">
           <div className="text-center sm:text-left">
-            <p className="font-serif font-bold text-[#1a1a1a] text-sm">Veritas Theological Seminary & Academy</p>
+            <p className="font-serif font-bold text-[#1a1a1a] text-sm">El-Bethel Bible Study</p>
             <p className="mt-1 font-serif text-[#5a5a40] text-[11px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>
-          <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold">
-            <span>Cloud Ingress: SSL</span>
-            <span>Auth: google federated node</span>
+          <div className="relative group flex items-center min-h-[24px]">
+            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold transition-all duration-300 group-hover:opacity-0 group-hover:pointer-events-none">
+              <span>Cloud Ingress: SSL</span>
+              <span>Auth: google federated node</span>
+            </div>
+            
+            {!currentUser && (
+              <button
+                onClick={() => isSimulated() ? setShowLoginModal(true) : handleLogin()}
+                id="footer-btn-login"
+                className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-[#1a1a1a] cursor-pointer bg-[#fcfaf7] border border-[#b87333]/30 px-3 py-1"
+                title="Sign in with your administrator account"
+              >
+                <LogIn className="h-3.5 w-3.5 mr-1.5" />
+                <span>Admin Login</span>
+              </button>
+            )}
           </div>
         </div>
       </footer>
@@ -116,6 +157,50 @@ export default function App() {
           </button>
         ))}
       </div>
+
+      {/* 6. Admin Login Modal */}
+      {showLoginModal && (
+        <div className="fixed inset-0 bg-[#1a1a1a]/80 flex items-center justify-center z-[100] backdrop-blur-sm">
+          <div className="bg-[#fcfaf7] border border-[#1a1a1a]/10 max-w-sm w-full mx-4 shadow-2xl relative">
+            <div className="p-6">
+              <h3 className="font-serif text-2xl font-bold italic tracking-tighter text-[#1a1a1a] mb-1">Academy Login</h3>
+              <p className="text-[10px] font-mono tracking-wider text-[#5a5a40] uppercase font-bold mb-6">Restricted Administrator Access</p>
+              
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Email Identifier</label>
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={e => setLoginEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#b87333] focus:outline-none placeholder-[#1a1a1a]/30"
+                    placeholder="Enter email..."
+                  />
+                </div>
+                <div>
+                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Passphrase</label>
+                  <input
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={e => setLoginPassword(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#b87333] focus:outline-none placeholder-[#1a1a1a]/30"
+                    placeholder="Enter password..."
+                  />
+                </div>
+                
+                {loginError && <p className="text-[10px] text-red-600 font-bold uppercase tracking-wider">{loginError}</p>}
+                
+                <div className="pt-4 flex justify-end space-x-3 border-t border-[#1a1a1a]/10 mt-6">
+                  <button type="button" onClick={() => setShowLoginModal(false)} className="text-[9px] font-bold uppercase tracking-widest text-[#1a1a1a] hover:opacity-50 transition px-2">Cancel</button>
+                  <button type="submit" className="bg-[#1a1a1a] text-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors">Authenticate</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

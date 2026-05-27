@@ -56,19 +56,22 @@ let auth: any = null;
 let useSimulation = true;
 
 // Attemp to load firebase-applet-config.json safely
-const configFiles = (import.meta as any).glob('./firebase-applet-config.json', { eager: true });
+const configFiles = (import.meta as any).glob('../firebase-applet-config.json', { eager: true });
 const hasConfig = Object.keys(configFiles).length > 0;
 
-if (hasConfig) {
+if (localStorage.getItem('bible_study_force_simulation') === 'true') {
+  useSimulation = true;
+  console.log("Forced Local Simulator Mode via LocalStorage override.");
+} else if (hasConfig) {
   try {
     const configModule: any = Object.values(configFiles)[0];
     const firebaseConfig = configModule.default || configModule;
     if (firebaseConfig && firebaseConfig.apiKey) {
       firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-      db = getFirestore(firebaseApp);
+      db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId || undefined);
       auth = getAuth(firebaseApp);
       useSimulation = false;
-      console.log("Firebase initialized successfully in Cloud Mode.");
+      console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
     }
   } catch (err) {
     console.warn("Failed to initialize Firebase SDK, falling back to Local Simulator Mode.", err);
@@ -116,6 +119,22 @@ const SEED_RESOURCES: Resource[] = [
     url: 'https://www.youtube.com/embed/hBQQi6W9Xyw',
     description: 'An structured structural review of the Torah: Genesis, Exodus, Leviticus, Numbers, Deutronomy.',
     createdAt: new Date('2026-05-20T16:00:00Z').toISOString()
+  },
+  {
+    id: 'res-4',
+    title: 'Teaching Video: Part 1',
+    type: 'youtube',
+    url: 'https://www.youtube.com/embed/k8o4iHI0oLg',
+    description: 'Bible Study Teaching Video Part 1',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'res-5',
+    title: 'Teaching Video: Part 2',
+    type: 'youtube',
+    url: 'https://www.youtube.com/embed/nnjjIt4XVcw',
+    description: 'Bible Study Teaching Video Part 2',
+    createdAt: new Date().toISOString()
   }
 ];
 
@@ -281,7 +300,7 @@ export async function loginWithGoogle(): Promise<SimulatedUserState | null> {
     const user: SimulatedUserState = {
       uid: 'simulated-admin-1',
       email: 'aruljudah17@gmail.com',
-      name: 'Dr. Arul Judah (Admin)',
+      name: 'J Arul Judah (Admin)',
       role: 'admin'
     };
     simulatedUser = user;
@@ -330,6 +349,17 @@ export async function getPosts(): Promise<Post[]> {
           updatedAt: d.updatedAt?.toDate?.() ? d.updatedAt.toDate().toISOString() : d.updatedAt,
         } as Post);
       });
+      if (list.length === 0) {
+        console.log("Seeding empty posts in Firestore...");
+        for (const post of SEED_POSTS) {
+          try {
+            await savePost(post);
+          } catch (err) {
+            console.warn("Could not seed individual post (expected for non-admins):", err);
+          }
+        }
+        return SEED_POSTS;
+      }
       return list;
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, path);
@@ -357,9 +387,10 @@ export async function savePost(post: Post): Promise<void> {
     const path = `posts/${post.id}`;
     try {
       const rightNow = new Date();
+      const createdAtDate = post.createdAt ? new Date(post.createdAt) : rightNow;
       const payload = {
         ...post,
-        createdAt: post.createdAt ? Timestamp.fromDate(new Date(post.createdAt)) : Timestamp.fromDate(rightNow),
+        createdAt: Timestamp.fromDate(createdAtDate),
         updatedAt: Timestamp.fromDate(rightNow)
       };
       await setDoc(doc(db, 'posts', post.id), payload);
@@ -416,6 +447,17 @@ export async function getResources(): Promise<Resource[]> {
           createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt,
         } as Resource);
       });
+      if (list.length === 0) {
+        console.log("Seeding empty resources in Firestore...");
+        for (const res of SEED_RESOURCES) {
+          try {
+            await saveResource(res);
+          } catch (err) {
+            console.warn("Could not seed individual resource (expected for non-admins):", err);
+          }
+        }
+        return SEED_RESOURCES;
+      }
       return list;
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, path);
@@ -430,9 +472,10 @@ export async function saveResource(resource: Resource): Promise<void> {
   if (!useSimulation && db) {
     const path = `resources/${resource.id}`;
     try {
+      const createdAtDate = resource.createdAt ? new Date(resource.createdAt) : new Date();
       const payload = {
         ...resource,
-        createdAt: Timestamp.fromDate(new Date())
+        createdAt: Timestamp.fromDate(createdAtDate)
       };
       await setDoc(doc(db, 'resources', resource.id), payload);
     } catch (e) {
@@ -440,10 +483,18 @@ export async function saveResource(resource: Resource): Promise<void> {
     }
   } else {
     const list = getSimData<Resource>('resources', SEED_RESOURCES);
-    list.push({
-      ...resource,
-      createdAt: new Date().toISOString()
-    });
+    const existingIndex = list.findIndex(r => r.id === resource.id);
+    if (existingIndex >= 0) {
+      list[existingIndex] = {
+        ...resource,
+        createdAt: list[existingIndex].createdAt
+      };
+    } else {
+      list.push({
+        ...resource,
+        createdAt: new Date().toISOString()
+      });
+    }
     saveSimData<Resource>('resources', list);
   }
 }
@@ -479,6 +530,17 @@ export async function getAnnouncements(): Promise<Announcement[]> {
           eventDate: d.eventDate?.toDate?.() ? d.eventDate.toDate().toISOString() : d.eventDate,
         } as Announcement);
       });
+      if (list.length === 0) {
+        console.log("Seeding empty announcements in Firestore...");
+        for (const ann of SEED_ANNOUNCEMENTS) {
+          try {
+            await saveAnnouncement(ann);
+          } catch (err) {
+            console.warn("Could not seed individual announcement (expected for non-admins):", err);
+          }
+        }
+        return SEED_ANNOUNCEMENTS;
+      }
       return list;
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, path);
@@ -493,9 +555,10 @@ export async function saveAnnouncement(announcement: Announcement): Promise<void
   if (!useSimulation && db) {
     const path = `announcements/${announcement.id}`;
     try {
+      const createdAtDate = announcement.createdAt ? new Date(announcement.createdAt) : new Date();
       const payload = {
         ...announcement,
-        createdAt: Timestamp.fromDate(new Date()),
+        createdAt: Timestamp.fromDate(createdAtDate),
         eventDate: announcement.eventDate ? Timestamp.fromDate(new Date(announcement.eventDate)) : null
       };
       await setDoc(doc(db, 'announcements', announcement.id), payload);
@@ -504,11 +567,21 @@ export async function saveAnnouncement(announcement: Announcement): Promise<void
     }
   } else {
     const list = getSimData<Announcement>('announcements', SEED_ANNOUNCEMENTS);
-    list.push({
-      ...announcement,
-      createdAt: new Date().toISOString(),
-      eventDate: announcement.eventDate ? new Date(announcement.eventDate).toISOString() : undefined
-    });
+    const existingIndex = list.findIndex(a => a.id === announcement.id);
+    const eventTime = announcement.eventDate ? new Date(announcement.eventDate).toISOString() : undefined;
+    if (existingIndex >= 0) {
+      list[existingIndex] = {
+        ...announcement,
+        createdAt: list[existingIndex].createdAt || new Date().toISOString(),
+        eventDate: eventTime
+      };
+    } else {
+      list.push({
+        ...announcement,
+        createdAt: new Date().toISOString(),
+        eventDate: eventTime
+      });
+    }
     saveSimData<Announcement>('announcements', list);
   }
 }
@@ -571,6 +644,17 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
           createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt,
         } as QuizResult);
       });
+      if (list.length === 0) {
+        console.log("Seeding empty quiz results in Firestore...");
+        for (const res of SEED_RESULTS) {
+          try {
+            await saveQuizResult(res);
+          } catch (err) {
+            console.warn("Could not seed individual quiz result (expected for non-admins):", err);
+          }
+        }
+        return SEED_RESULTS;
+      }
       return list;
     } catch (e) {
       handleFirestoreError(e, OperationType.LIST, path);
@@ -582,28 +666,27 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
 }
 
 export async function saveQuizResult(result: QuizResult): Promise<void> {
-  const sanitizedReg = result.registrationNumber.trim();
+  const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
   if (!useSimulation && db) {
-    const path = `quiz_results/${sanitizedReg}`;
+    const path = `quiz_results/${sanitizedId}`;
     try {
+      const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
       const payload = {
         ...result,
-        id: sanitizedReg,
-        registrationNumber: sanitizedReg,
-        createdAt: Timestamp.fromDate(new Date())
+        id: sanitizedId,
+        createdAt: Timestamp.fromDate(createdAtDate)
       };
-      await setDoc(doc(db, 'quiz_results', sanitizedReg), payload);
+      await setDoc(doc(db, 'quiz_results', sanitizedId), payload);
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
     }
   } else {
     const list = getSimData<QuizResult>('quiz_results', SEED_RESULTS);
-    const existingIndex = list.findIndex(r => r.registrationNumber.toUpperCase() === sanitizedReg.toUpperCase());
+    const existingIndex = list.findIndex(r => r.id === sanitizedId);
     const newResult = {
       ...result,
-      id: sanitizedReg,
-      registrationNumber: sanitizedReg,
-      createdAt: new Date().toISOString()
+      id: sanitizedId,
+      createdAt: result.createdAt || new Date().toISOString()
     };
     if (existingIndex >= 0) {
       list[existingIndex] = newResult;

@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Megaphone, Shield, Plus, Trash2, Calendar, AlertTriangle, Clock, CheckSquare } from 'lucide-react';
+import { Megaphone, Shield, Plus, Trash2, Calendar, AlertTriangle, Clock, CheckSquare, Bold, Italic, Heading, Quote, List, Eye, EyeOff, Edit2 } from 'lucide-react';
 import { Announcement } from '../types';
 import { getAnnouncements, saveAnnouncement, removeAnnouncement, SimulatedUserState } from '../firebase';
 
@@ -17,13 +17,32 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
   const [loading, setLoading] = useState(true);
 
   // Administrative compiler states
-  const [isAdding, setIsAdding] = useState(false);
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
+  const [editorPreview, setEditorPreview] = useState(false);
   const [newType, setNewType] = useState<'info' | 'test_date' | 'holiday' | 'urgent'>('info');
   const [newEventDate, setNewEventDate] = useState('');
 
   const isAdmin = currentUser?.role === 'admin';
+
+  const injectStyleForNotice = (tagOpen: string, tagClose: string) => {
+    const textarea = document.getElementById('markup-notice-editor') as HTMLTextAreaElement;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = textarea.value;
+    const selected = text.substring(start, end);
+    const replacement = tagOpen + selected + tagClose;
+
+    setNewContent(text.substring(0, start) + replacement + text.substring(end));
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + tagOpen.length, start + tagOpen.length + selected.length);
+    }, 50);
+  };
 
   const fetchBulletins = async () => {
     setLoading(true);
@@ -49,12 +68,14 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
     }
 
     const item: Announcement = {
-      id: 'ann-' + Date.now(),
+      id: editingNoticeId || ('ann-' + Date.now()),
       title: newTitle,
       content: newContent,
       type: newType,
       eventDate: newEventDate ? new Date(newEventDate).toISOString() : undefined,
-      createdAt: new Date().toISOString()
+      createdAt: editingNoticeId 
+        ? bulletins.find(b => b.id === editingNoticeId)?.createdAt || new Date().toISOString()
+        : new Date().toISOString()
     };
 
     try {
@@ -62,12 +83,28 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
       setNewTitle('');
       setNewContent('');
       setNewEventDate('');
-      setIsAdding(false);
+      setEditingNoticeId(null);
       await fetchBulletins();
-      alert('Bulletin notice published successfully to the Board.');
+      alert(`Bulletin notice ${editingNoticeId ? 'updated' : 'published'} successfully.`);
     } catch (err) {
       alert('Error publishing bulletin structure.');
     }
+  };
+
+  const cancelEdit = () => {
+    setEditingNoticeId(null);
+    setNewTitle('');
+    setNewContent('');
+    setNewEventDate('');
+    setNewType('info');
+  };
+
+  const handleEdit = (item: Announcement) => {
+    setEditingNoticeId(item.id);
+    setNewTitle(item.title);
+    setNewType(item.type as any);
+    setNewContent(item.content);
+    setNewEventDate(item.eventDate ? new Date(new Date(item.eventDate).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
   };
 
   const handleDelete = async (id: string) => {
@@ -130,9 +167,15 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
             <p className="text-xs font-serif text-[#5a5a40] mt-0.5">Upcoming examination calendars, board announcements, and scholastic dispatches.</p>
           </div>
           
-          {isAdmin && (
+          {isAdmin && !editingNoticeId && (
             <button
-              onClick={() => setIsAdding(!isAdding)}
+              onClick={() => {
+                setEditingNoticeId(null);
+                setNewTitle('');
+                setNewContent('');
+                setNewEventDate('');
+                setNewType('info');
+              }}
               id="notice-editor-trigger"
               className="px-3.5 py-1.5 bg-[#1a1a1a] text-white hover:bg-[#b87333] text-[10px] font-bold uppercase tracking-widest transition duration-150 cursor-pointer"
             >
@@ -176,20 +219,32 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
                         Posted: {new Date(bulletin.createdAt).toLocaleDateString()}
                       </span>
                       {isAdmin && (
-                        <button
-                          onClick={() => handleDelete(bulletin.id)}
-                          id={`btn-delete-ann-${bulletin.id}`}
-                          className="p-1.5 text-stone-400 hover:text-red-700 transition cursor-pointer"
-                          title="Expunge public notice"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center">
+                          <button
+                            onClick={() => handleEdit(bulletin)}
+                            className="p-1.5 text-[#b87333] hover:text-[#1a1a1a] transition cursor-pointer"
+                            title="Edit this notice"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(bulletin.id)}
+                            id={`btn-delete-ann-${bulletin.id}`}
+                            className="p-1.5 text-stone-400 hover:text-red-700 transition cursor-pointer"
+                            title="Expunge public notice"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
 
                   <h3 className="font-serif text-md font-bold text-[#1a1a1a] mt-3">{bulletin.title}</h3>
-                  <p className="text-xs text-[#1a1a1a]/85 leading-relaxed mt-2 whitespace-pre-line font-serif pt-2 border-t border-[#1a1a1a]/10">{bulletin.content}</p>
+                  <div 
+                    dangerouslySetInnerHTML={{ __html: bulletin.content }} 
+                    className="exegesis-rendered-content text-xs text-[#1a1a1a]/85 leading-relaxed mt-2 font-serif pt-2 border-t border-[#1a1a1a]/10" 
+                  />
 
                   {bulletin.eventDate && (
                     <div className="mt-4 pt-3 border-t border-[#1a1a1a]/10 flex items-center space-x-2 text-[10px] font-mono font-bold text-[#b87333] uppercase tracking-wide" id="event-date-flag">
@@ -210,9 +265,18 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
         {isAdmin ? (
           <div className="bg-[#fcfaf7] border border-[#1a1a1a]/10 p-5 flex flex-col justify-between" id="compiler-desk">
             <form onSubmit={handlePost} className="space-y-4 text-left" id="compiler-form">
-              <div className="border-b border-[#1a1a1a]/10 pb-2 flex items-center space-x-1.5 font-serif">
-                <Shield className="h-4 w-4 text-[#b87333]" />
-                <h3 className="text-sm font-serif font-bold text-[#1a1a1a]">Publish Admin Notice</h3>
+              <div className="border-b border-[#1a1a1a]/10 pb-2 flex items-center justify-between font-serif">
+                <div className="flex items-center space-x-1.5">
+                  <Shield className="h-4 w-4 text-[#b87333]" />
+                  <h3 className="text-sm font-serif font-bold text-[#1a1a1a]">
+                    {editingNoticeId ? 'Edit Admin Notice' : 'Publish Admin Notice'}
+                  </h3>
+                </div>
+                {editingNoticeId && (
+                  <button type="button" onClick={cancelEdit} className="text-[10px] text-red-600 font-bold uppercase hover:underline">
+                    Cancel Edit
+                  </button>
+                )}
               </div>
 
               <div>
@@ -254,14 +318,79 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
               </div>
 
               <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Details & Syllabus Brief</label>
-                <textarea
-                  required
-                  placeholder="Insert the complete newsletter details, class schedule notices, or syllabus outlines here..."
-                  value={newContent}
-                  onChange={(e) => setNewContent(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/10 text-xs text-[#1a1a1a] focus:outline-none h-32"
-                />
+                <div className="flex justify-between items-center mb-1.5">
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Details & Syllabus Brief</label>
+                  <button
+                    type="button"
+                    onClick={() => setEditorPreview(!editorPreview)}
+                    className="text-[8px] px-2 py-0.5 border border-[#1a1a1a]/20 hover:bg-[#1a1a1a] hover:text-white uppercase tracking-wider font-bold transition flex items-center space-x-1 cursor-pointer"
+                  >
+                    {editorPreview ? <EyeOff className="h-2.5 w-2.5 mr-1" /> : <Eye className="h-2.5 w-2.5 mr-1" />}
+                    <span>{editorPreview ? 'Edit Markup' : 'Live Preview'}</span>
+                  </button>
+                </div>
+
+                {editorPreview ? (
+                  <div className="w-full p-4 border border-[#1a1a1a]/10 bg-[#fcfaf7] text-xs max-h-[220px] min-h-[140px] overflow-y-auto text-left" id="notice-editor-preview">
+                    <span className="text-[8px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-2 border-b border-[#1a1a1a]/5 pb-1">Notice Live Preview</span>
+                    <div 
+                      dangerouslySetInnerHTML={{ __html: newContent || '<p class="text-stone-400 italic">No notes typed yet...</p>' }} 
+                      className="exegesis-rendered-content text-xs text-[#1a1a1a] leading-relaxed select-text" 
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col" id="notice-editor-container">
+                    <div className="flex items-center space-x-1 p-1 bg-[#f5f5f0] border border-b-0 border-[#1a1a1a]/10">
+                      <button
+                        type="button"
+                        onClick={() => injectStyleForNotice('<strong>', '</strong>')}
+                        className="p-1 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        title="Bold"
+                      >
+                        <Bold className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => injectStyleForNotice('<em>', '</em>')}
+                        className="p-1 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        title="Italic"
+                      >
+                        <Italic className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => injectStyleForNotice('<h3>', '</h3>')}
+                        className="p-1 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        title="Heading 3"
+                      >
+                        <Heading className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => injectStyleForNotice('<blockquote>\n  "', '"\n</blockquote>')}
+                        className="p-1 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        title="Quote Block"
+                      >
+                        <Quote className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => injectStyleForNotice('<ul>\n  <li>', '</li>\n</ul>')}
+                        className="p-1 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        title="Unordered List"
+                      >
+                        <List className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <textarea
+                      id="markup-notice-editor"
+                      placeholder="Insert HTML or select text sections above to quick-style... (e.g. <strong>B</strong> or <em>I</em>)"
+                      value={newContent}
+                      onChange={(e) => setNewContent(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/10 text-xs font-mono focus:outline-none h-32 focus:border-[#b87333]"
+                    />
+                  </div>
+                )}
               </div>
 
               <button
@@ -269,7 +398,7 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
                 id="sumbit-notice-btn"
                 className="w-full py-2 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-widest cursor-pointer transition duration-150"
               >
-                Publish Notice Broadcast
+                {editingNoticeId ? 'Save Changes' : 'Publish Notice Broadcast'}
               </button>
             </form>
           </div>

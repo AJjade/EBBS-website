@@ -8,6 +8,107 @@ import { Search, Plus, Filter, Edit, Trash2, BookOpen, Tag, Calendar, User, Eye,
 import { Post } from '../types';
 import { getPosts, savePost, removePost, SimulatedUserState } from '../firebase';
 
+// Converts raw HTML containing editorial markup to a clean, easy-to-type visual representation with zero code.
+export const convertHtmlToVisual = (html: string): string => {
+  if (!html) return '';
+  let text = html;
+
+  // Unify standard tags first
+  // Blockquote: replace with custom quote tag
+  text = text.replace(/<blockquote[^>]*?>\s*(?:"|&ldquo;|“)?(.*?)(?:"|&rdquo;|”)?\s*<\/blockquote>/gis, '[QUOTE]\n$1\n[/QUOTE]');
+  
+  // Headings
+  text = text.replace(/<h2[^>]*?>\s*(.*?)\s*<\/h2>/gis, '[HEADING]\n$1\n[/HEADING]');
+  text = text.replace(/<h3[^>]*?>\s*(.*?)\s*<\/h3>/gis, '[SUBHEADING]\n$1\n[/SUBHEADING]');
+  
+  // Bold & Italic
+  text = text.replace(/<strong[^>]*?>\s*(.*?)\s*<\/strong>/gis, '**$1**');
+  text = text.replace(/<b[^>]*?>\s*(.*?)\s*<\/b>/gis, '**$1**');
+  text = text.replace(/<em[^>]*?>\s*(.*?)\s*<\/em>/gis, '*$1*');
+  text = text.replace(/<i[^>]*?>\s*(.*?)\s*<\/i>/gis, '*$1*');
+
+  // Bullet Lists (e.g. <ul><li>...</li></ul>)
+  text = text.replace(/<ul[^>]*?>([\s\S]*?)<\/ul>/gi, (match, body) => {
+    const items = body.replace(/<li[^>]*?>\s*(.*?)\s*<\/li>/gis, '- $1\n');
+    return '\n' + items.trim() + '\n';
+  });
+
+  // Paragraph tags: replace </p> with double newlines
+  text = text.replace(/<\/p>\s*<p[^>]*?>/gi, '\n\n');
+  text = text.replace(/<p[^>]*?>/gi, '');
+  text = text.replace(/<\/p>/gi, '');
+
+  // Line breaks
+  text = text.replace(/<br\s*\/?>/gi, '\n');
+
+  // Strip any remaining unknown raw HTML tags to prevent clutter
+  text = text.replace(/<\/?[^>]+(>|$)/g, "");
+
+  // Trim and clean spaces
+  text = text.trim();
+  
+  return text;
+};
+
+// Formats **bold** and *italic* within blocks into correct secure HTML presentation
+const parseInlineVisual = (str: string): string => {
+  let output = str;
+  output = output.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  output = output.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  return output;
+};
+
+// Converts user's simple visual typing back to correct styled database-ready HTML on the fly.
+export const convertVisualToHtml = (text: string): string => {
+  if (!text) return '';
+  
+  // Split the raw text by double newlines or single newlines with spaces to parse block by block
+  const blocks = text.split(/\n\s*\n+/);
+  
+  return blocks.map(block => {
+    const trimmed = block.trim();
+    if (!trimmed) return '';
+
+    // Quote Block [QUOTE] ... [/QUOTE]
+    if (trimmed.startsWith('[QUOTE]') && trimmed.endsWith('[/QUOTE]')) {
+      const interior = trimmed.substring(7, trimmed.length - 8).trim();
+      const formated = parseInlineVisual(interior);
+      return `<blockquote class="border-l-4 border-[#b87333] pl-4 italic my-4 text-[#1a1a1a]/80 font-serif">\n  "${formated}"\n</blockquote>`;
+    }
+
+    // Heading [HEADING] ... [/HEADING]
+    if (trimmed.startsWith('[HEADING]') && trimmed.endsWith('[/HEADING]')) {
+      const interior = trimmed.substring(9, trimmed.length - 10).trim();
+      return `<h2 class="font-serif text-xl font-bold text-[#1a1a1a] mt-6 mb-3">${parseInlineVisual(interior)}</h2>`;
+    }
+
+    // Subheading [SUBHEADING] ... [/SUBHEADING]
+    if (trimmed.startsWith('[SUBHEADING]') && trimmed.endsWith('[/SUBHEADING]')) {
+      const interior = trimmed.substring(12, trimmed.length - 13).trim();
+      return `<h3 class="font-serif text-lg font-bold text-[#b87333] mt-4 mb-2">${parseInlineVisual(interior)}</h3>`;
+    }
+
+    // Unordered Bullet List block (starts with - or *)
+    const lines = trimmed.split('\n');
+    if (lines.length > 0 && lines.every(line => line.trim().startsWith('-') || line.trim().startsWith('*'))) {
+      const items = lines.map(line => {
+        const itemText = line.trim().replace(/^[-*]\s*/, '');
+        return `<li class="mb-1.5 list-disc ml-5 text-xs text-[#1a1a1a]/85 leading-relaxed font-serif">${parseInlineVisual(itemText)}</li>`;
+      }).join('\n');
+      return `<ul class="my-3 space-y-1">\n${items}\n</ul>`;
+    }
+
+    // Regular Paragraph
+    return `<p class="mb-4">${parseInlineVisual(trimmed)}</p>`;
+  }).filter(Boolean).join('\n');
+};
+
+const BIBLE_BOOKS_ORDER = [
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 
+  'Psalms', 'Proverbs', 'Isaiah', 'Daniel', 
+  'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'Hebrews', 'Revelation'
+];
+
 interface CommentarySystemProps {
   currentUser: SimulatedUserState | null;
 }
@@ -20,6 +121,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [languageMode, setLanguageMode] = useState<'en' | 'ta' | 'dual'>('en');
   const [audienceMode, setAudienceMode] = useState<'kids' | 'all'>('all');
+  const [mobileView, setMobileView] = useState<'list' | 'reader'>('list');
   
   // Editor States
   const [isEditing, setIsEditing] = useState(false);
@@ -27,19 +129,43 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
   const [editTitle, setEditTitle] = useState('');
   const [editBook, setEditBook] = useState('Genesis');
   const [editChapter, setEditChapter] = useState(1);
+  
+  // Storage for the 4 variants
   const [editContent, setEditContent] = useState('');
+  const [editContentTamil, setEditContentTamil] = useState('');
+  const [editOutlineKids, setEditOutlineKids] = useState('');
+  const [editOutlineKidsTamil, setEditOutlineKidsTamil] = useState('');
+  
+  // Editor View controls
+  const [activeEditorTarget, setActiveEditorTarget] = useState<'en_full' | 'ta_full' | 'en_kids' | 'ta_kids'>('en_full');
+  const [visualContent, setVisualContent] = useState('');
+  const [editorMode, setEditorMode] = useState<'visual' | 'html'>('visual');
   const [editTags, setEditTags] = useState('');
   const [editorPreview, setEditorPreview] = useState(false);
 
   const isAdmin = currentUser?.role === 'admin';
 
+  const sortPostsByBibleOrder = (postsList: Post[]): Post[] => {
+    return [...postsList].sort((a, b) => {
+      const idxA = BIBLE_BOOKS_ORDER.indexOf(a.bibleBook);
+      const idxB = BIBLE_BOOKS_ORDER.indexOf(b.bibleBook);
+      const orderA = idxA === -1 ? 999 : idxA;
+      const orderB = idxB === -1 ? 999 : idxB;
+      if (orderA !== orderB) {
+        return orderA - orderB;
+      }
+      return a.bibleChapter - b.bibleChapter;
+    });
+  };
+
   const fetchPostList = async () => {
     setLoading(true);
     try {
       const dbPosts = await getPosts();
-      setPosts(dbPosts);
-      if (dbPosts.length > 0 && !selectedPost) {
-        setSelectedPost(dbPosts[0]);
+      const sorted = sortPostsByBibleOrder(dbPosts);
+      setPosts(sorted);
+      if (sorted.length > 0 && !selectedPost) {
+        setSelectedPost(sorted[0]);
       }
     } catch (err) {
       console.error(err);
@@ -47,6 +173,27 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
       setLoading(false);
     }
   };
+
+  const filteredPosts = sortPostsByBibleOrder(
+    posts.filter(post => {
+      const matchesSearch = 
+        post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.bibleBook.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+      
+      const matchesBook = selectedBook === 'All' || post.bibleBook === selectedBook;
+
+      return matchesSearch && matchesBook;
+    })
+  );
+
+  // Auto-select first result when filtering
+  useEffect(() => {
+    if (filteredPosts.length > 0 && (!selectedPost || !filteredPosts.some(p => p.id === selectedPost.id))) {
+      setSelectedPost(filteredPosts[0]);
+    }
+  }, [selectedBook, searchTerm, posts]);
 
   useEffect(() => {
     fetchPostList();
@@ -57,10 +204,18 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     setEditTitle('');
     setEditBook('Genesis');
     setEditChapter(1);
-    setEditContent(`<h2>Context of the Scripture</h2>\n<p>Use this space to outline the historical, literary, and theological setting...</p>\n\n<blockquote>\n  "Write or cite specific scripture verses inside a beautiful quote block like this."\n</blockquote>\n\n<h3>Theological Exegesis</h3>\n<p>Discuss the deep meanings, Greek/Hebrew word searches (e.g., Logoi, Hesed), and covenantal cross-references here. Select text above and tap <strong>B</strong> or <strong>I</strong> to inject styles!</p>`);
+    const initialHtml = `<h2>Context of the Scripture</h2>\n<p>Use this space to outline the historical, literary, and theological setting...</p>\n\n<blockquote>\n  "Write or cite specific scripture verses inside a beautiful quote block like this."\n</blockquote>\n\n<h3>Theological Exegesis</h3>\n<p>Discuss the deep meanings, Greek/Hebrew word searches (e.g., Logoi, Hesed), and covenantal cross-references here. Select text above and tap <strong>B</strong> or <strong>I</strong> to inject styles!</p>`;
+    setEditContent(initialHtml);
+    setEditContentTamil('');
+    setEditOutlineKids('');
+    setEditOutlineKidsTamil('');
+    setVisualContent(convertHtmlToVisual(initialHtml));
     setEditTags('Scripture, Exegesis');
     setIsEditing(true);
     setEditorPreview(false);
+    setEditorMode('visual');
+    setActiveEditorTarget('en_full');
+    setMobileView('reader');
   };
 
   const handleEdit = (post: Post) => {
@@ -69,9 +224,16 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     setEditBook(post.bibleBook);
     setEditChapter(post.bibleChapter);
     setEditContent(post.content);
+    setEditContentTamil(post.contentTamil || '');
+    setEditOutlineKids(post.outlineKids || '');
+    setEditOutlineKidsTamil(post.outlineKidsTamil || '');
+    setVisualContent(convertHtmlToVisual(post.content));
     setEditTags(post.tags.join(', '));
     setIsEditing(true);
     setEditorPreview(false);
+    setEditorMode('visual');
+    setActiveEditorTarget('en_full');
+    setMobileView('reader');
   };
 
   const handleDelete = async (postId: string) => {
@@ -106,6 +268,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
       bibleBook: editBook,
       bibleChapter: Number(editChapter),
       content: editContent,
+      contentTamil: editContentTamil,
+      outlineKids: editOutlineKids,
+      outlineKidsTamil: editOutlineKidsTamil,
       tags: tagsArray,
       authorId: currentUser?.uid || 'simulated-admin-1',
       createdAt: editId ? posts.find(p => p.id === editId)?.createdAt : new Date().toISOString(),
@@ -124,20 +289,62 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
   // Editor Toolbar Injections (WYSIWYG Helpers)
   const injectStyle = (tagOpen: string, tagClose: string) => {
-    const textarea = document.getElementById('markup-editor') as HTMLTextAreaElement;
+    const isVisual = editorMode === 'visual';
+    
+    // Dynamically map HTML markup tags to clean visual editor tags if we are in visual mode
+    let actualOpen = tagOpen;
+    let actualClose = tagClose;
+    
+    if (isVisual) {
+      if (tagOpen.includes('strong')) {
+        actualOpen = '**';
+        actualClose = '**';
+      } else if (tagOpen.includes('em')) {
+        actualOpen = '*';
+        actualClose = '*';
+      } else if (tagOpen.includes('h2')) {
+        actualOpen = '[HEADING]\n';
+        actualClose = '\n[/HEADING]';
+      } else if (tagOpen.includes('h3') || tagOpen.includes('h2')) {
+        actualOpen = '[SUBHEADING]\n';
+        actualClose = '\n[/SUBHEADING]';
+      } else if (tagOpen.includes('blockquote')) {
+        actualOpen = '[QUOTE]\n';
+        actualClose = '\n[/QUOTE]';
+      } else if (tagOpen.includes('ul')) {
+        actualOpen = '- ';
+        actualClose = '';
+      }
+    }
+
+    const textareaId = isVisual ? 'visual-editor' : 'markup-editor';
+    const textarea = document.getElementById(textareaId) as HTMLTextAreaElement;
     if (!textarea) return;
 
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
     const text = textarea.value;
     const selected = text.substring(start, end);
-    const replacement = tagOpen + selected + tagClose;
+    const replacement = actualOpen + selected + actualClose;
+    const updatedValue = text.substring(0, start) + replacement + text.substring(end);
 
-    setEditContent(text.substring(0, start) + replacement + text.substring(end));
+    if (isVisual) {
+      setVisualContent(updatedValue);
+      const htmlVersion = convertVisualToHtml(updatedValue);
+      if (activeEditorTarget === 'en_full') setEditContent(htmlVersion);
+      else if (activeEditorTarget === 'ta_full') setEditContentTamil(htmlVersion);
+      else if (activeEditorTarget === 'en_kids') setEditOutlineKids(htmlVersion);
+      else if (activeEditorTarget === 'ta_kids') setEditOutlineKidsTamil(htmlVersion);
+    } else {
+      if (activeEditorTarget === 'en_full') setEditContent(updatedValue);
+      else if (activeEditorTarget === 'ta_full') setEditContentTamil(updatedValue);
+      else if (activeEditorTarget === 'en_kids') setEditOutlineKids(updatedValue);
+      else if (activeEditorTarget === 'ta_kids') setEditOutlineKidsTamil(updatedValue);
+    }
     
     setTimeout(() => {
       textarea.focus();
-      textarea.setSelectionRange(start + tagOpen.length, start + tagOpen.length + selected.length);
+      textarea.setSelectionRange(start + actualOpen.length, start + actualOpen.length + selected.length);
     }, 50);
   };
 
@@ -148,28 +355,38 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'Hebrews', 'Revelation'
   ];
 
-  const filteredPosts = posts.filter(post => {
-    const matchesSearch = 
-      post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      post.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      post.bibleBook.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    const matchesBook = selectedBook === 'All' || post.bibleBook === selectedBook;
+  const getCurrentActiveEditContent = () => {
+    if (activeEditorTarget === 'en_full') return editContent;
+    if (activeEditorTarget === 'ta_full') return editContentTamil;
+    if (activeEditorTarget === 'en_kids') return editOutlineKids;
+    if (activeEditorTarget === 'ta_kids') return editOutlineKidsTamil;
+    return editContent;
+  };
 
-    return matchesSearch && matchesBook;
-  });
+  const handleActiveTargetChange = (target: typeof activeEditorTarget) => {
+    setActiveEditorTarget(target);
+    // Refresh visual state to match newly selected target
+    let newContent = '';
+    if (target === 'en_full') newContent = editContent;
+    if (target === 'ta_full') newContent = editContentTamil;
+    if (target === 'en_kids') newContent = editOutlineKids;
+    if (target === 'ta_kids') newContent = editOutlineKidsTamil;
+    
+    setVisualContent(convertHtmlToVisual(newContent));
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 min-h-[calc(100vh-10rem)]" id="commentary-hub">
       
       {/* Sidebar Navigation (Left 4 Columns) */}
-      <div className="lg:col-span-4 bg-[#fcfaf7] border border-[#1a1a1a]/10 p-6 flex flex-col" id="commentary-sidebar">
+      <div className={`lg:col-span-4 bg-[#fcfaf7] border border-[#1a1a1a]/10 p-6 flex flex-col ${
+        mobileView === 'list' ? 'block' : 'hidden lg:flex'
+      }`} id="commentary-sidebar">
         
         {/* Header & Controls */}
         <div className="flex justify-between items-center mb-6 pb-2 border-b border-[#1a1a1a]/10">
           <h2 className="font-serif italic text-lg font-bold text-[#1a1a1a] flex items-center space-x-2">
-            <span>Commentary Index</span>
+            <span>Bible Commentary</span>
           </h2>
           {isAdmin && (
             <button
@@ -196,20 +413,24 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           />
         </div>
 
-        {/* Book Select Filter */}
+        {/* Book Select Filter (Tabs) */}
         <div className="mb-6">
-          <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#5a5a40] block mb-1.5">Filter Archive Book</label>
-          <select
-            id="book-filter-dropdown"
-            value={selectedBook}
-            onChange={(e) => setSelectedBook(e.target.value)}
-            className="w-full text-[11px] py-2 px-3 border border-[#1a1a1a]/10 bg-white font-bold uppercase tracking-widest text-[#1a1a1a]/85 focus:outline-none focus:border-[#b87333]"
-          >
-            <option value="All">All Books (Genesis - Revelation)</option>
-            {booksList.map(book => (
-              <option key={book} value={book}>{book}</option>
+          <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#5a5a40] block mb-2">Filter Archive Book</label>
+          <div className="flex flex-wrap gap-2">
+            {['All', 'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy'].map(book => (
+              <button
+                key={book}
+                onClick={() => setSelectedBook(book)}
+                className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest border transition-colors cursor-pointer ${
+                  selectedBook === book 
+                    ? 'border-[#b87333] bg-[#b87333]/10 text-[#b87333]' 
+                    : 'border-[#1a1a1a]/10 bg-white text-[#1a1a1a]/60 hover:bg-[#1a1a1a]/5 hover:text-[#1a1a1a]'
+                }`}
+              >
+                {book}
+              </button>
             ))}
-          </select>
+          </div>
         </div>
 
         {/* Commentary List */}
@@ -229,6 +450,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 onClick={() => {
                   setSelectedPost(post);
                   setIsEditing(false);
+                  setMobileView('reader');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className={`p-4 border text-left cursor-pointer transition-all ${
                   selectedPost?.id === post.id && !isEditing
@@ -260,11 +483,24 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
       </div>
 
       {/* Exegesis Commentary Workspace (Right 8 Columns) */}
-      <div className="lg:col-span-8 flex flex-col" id="commentary-content-area">
+      <div className={`lg:col-span-8 flex flex-col ${
+        mobileView === 'reader' ? 'block' : 'hidden lg:flex'
+      }`} id="commentary-content-area">
         
         {isEditing && isAdmin ? (
           /* ADMIN POST COMPOSER TOOL */
           <form onSubmit={handleSave} className="bg-white border border-[#1a1a1a]/10 p-6 flex flex-col flex-1" id="commentary-writer-form">
+            {/* Mobile Navigation Back Button */}
+            <div className="lg:hidden mb-4 pb-2 border-b border-[#1a1a1a]/10">
+              <button
+                type="button"
+                onClick={() => setMobileView('list')}
+                className="px-3 py-1.5 border border-[#1a1a1a] text-[#1a1a1a] text-[10px] font-bold uppercase tracking-widest hover:bg-[#1a1a1a] hover:text-white transition duration-150 flex items-center space-x-1"
+              >
+                <span>← Back to Chapters</span>
+              </button>
+            </div>
+
             <div className="flex justify-between items-center pb-4 border-b border-[#1a1a1a]/10 mb-6">
               <div>
                 <h3 className="font-serif text-lg font-bold italic text-[#1a1a1a]">
@@ -337,67 +573,209 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
               />
             </div>
 
+            <div className="mb-4">
+              <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-2 border-b border-[#1a1a1a]/5 pb-1">Editing Target Field</label>
+              <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10 max-w-fit">
+                {[
+                  { id: 'en_full', label: 'English - Full Notes' },
+                  { id: 'ta_full', label: 'Tamil - Full Notes' },
+                  { id: 'en_kids', label: 'English - Kids Outline' },
+                  { id: 'ta_kids', label: 'Tamil - Kids Outline' }
+                ].map(target => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => handleActiveTargetChange(target.id as any)}
+                    className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                      activeEditorTarget === target.id
+                        ? 'bg-[#1a1a1a] text-white'
+                        : 'text-[#1a1a1a] hover:bg-black/5'
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between mb-4 border-b border-[#1a1a1a]/5 pb-3">
+              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Writing Experience / தட்டச்சு முறை:</span>
+              <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentVisual = convertHtmlToVisual(getCurrentActiveEditContent());
+                    setVisualContent(currentVisual);
+                    setEditorMode('visual');
+                  }}
+                  className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                    editorMode === 'visual'
+                      ? 'bg-[#1a1a1a] text-white'
+                      : 'text-[#1a1a1a] hover:bg-black/5'
+                  }`}
+                  title="Plain text mode without any HTML code - standard spacing styles automatically applied"
+                >
+                  ✍️ Just Type (No Code)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentHtml = convertVisualToHtml(visualContent);
+                    if (activeEditorTarget === 'en_full') setEditContent(currentHtml);
+                    else if (activeEditorTarget === 'ta_full') setEditContentTamil(currentHtml);
+                    else if (activeEditorTarget === 'en_kids') setEditOutlineKids(currentHtml);
+                    else if (activeEditorTarget === 'ta_kids') setEditOutlineKidsTamil(currentHtml);
+                    setEditorMode('html');
+                  }}
+                  className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                    editorMode === 'html'
+                      ? 'bg-[#1a1a1a] text-white'
+                      : 'text-[#1a1a1a] hover:bg-black/5'
+                  }`}
+                  title="Advanced mode utilizing HTML elements"
+                >
+                  💻 HTML Markup Code
+                </button>
+              </div>
+            </div>
+
             {editorPreview ? (
               /* Live Preview rendering */
-              <div className="flex-1 min-h-[250px] p-5 border border-[#1a1a1a]/10 bg-[#fcfaf7] max-h-[450px] overflow-y-auto mb-4" id="split-markup-preview">
+              <div className="flex-1 min-h-[300px] p-5 border border-[#1a1a1a]/10 bg-[#fcfaf7] max-h-[450px] overflow-y-auto mb-4 text-left" id="split-markup-preview">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-3 border-b border-[#1a1a1a]/10 pb-1">Syllabus Article Preview</span>
-                <article className="prose max-w-none text-slate-700">
-                  <h1 className="font-serif text-2xl font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">{editTitle}</h1>
+                <article className="prose max-w-none text-slate-705">
+                  <h1 className="font-serif text-2xl font-bold text-[#1a1a1a] border-b border-[#1a1a1a]/5 pb-2 mb-3">{editTitle || "Untitled Commentary"}</h1>
                   <span className="inline-block text-[#b87333] tracking-widest text-[10px] font-mono mb-4 uppercase font-bold">{editBook} {editChapter}</span>
-                  <div dangerouslySetInnerHTML={{ __html: editContent }} className="exegesis-rendered-content editorial-dropcap" />
+                  <div dangerouslySetInnerHTML={{ __html: getCurrentActiveEditContent() || '<p class="text-stone-400 italic">No notes typed yet...</p>' }} className="exegesis-rendered-content editorial-dropcap text-[#1a1a1a]" />
                 </article>
               </div>
+            ) : editorMode === 'visual' ? (
+              /* Simplified Visual Typing Editor (NO CODE) */
+              <div className="flex-1 flex flex-col mb-4" id="visual-interactive-panel">
+                <div className="flex justify-between items-center p-2 bg-[#f5f5f0] border border-b-0 border-[#1a1a1a]/10">
+                  <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('**', '**')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 transition font-bold"
+                      title="Bold Accent (**text**)"
+                    >
+                      <Bold className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('*', '*')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 transition italic"
+                      title="Italic Emphasis (*text*)"
+                    >
+                      <Italic className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('[HEADING]\n', '\n[/HEADING]')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 transition font-serif"
+                      title="Insert Structural Heading ([HEADING])"
+                    >
+                      <Heading className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('[QUOTE]\n', '\n[/QUOTE]')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 transition font-serif"
+                      title="Insert Citation/Quote Quote ([QUOTE])"
+                    >
+                      <Quote className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('- ', '')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 transition"
+                      title="Insert Bullet List"
+                    >
+                      <List className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <span className="text-[8px] font-mono tracking-wider text-[#b87333] uppercase font-bold">✍️ Visual Typing Active</span>
+                </div>
+                <textarea
+                  id="visual-editor"
+                  required
+                  placeholder="Just type your commentary draft here. Every blank line automatically formats into a beautiful serif paragraph. Use the helper buttons above to format headings, bullet points, or citations..."
+                  value={visualContent}
+                  onChange={(e) => {
+                    setVisualContent(e.target.value);
+                    const htmlVersion = convertVisualToHtml(e.target.value);
+                    if (activeEditorTarget === 'en_full') setEditContent(htmlVersion);
+                    else if (activeEditorTarget === 'ta_full') setEditContentTamil(htmlVersion);
+                    else if (activeEditorTarget === 'en_kids') setEditOutlineKids(htmlVersion);
+                    else if (activeEditorTarget === 'ta_kids') setEditOutlineKidsTamil(htmlVersion);
+                  }}
+                  className="w-full flex-1 p-4 border border-[#1a1a1a]/10 text-xs bg-[#fcfaf7] font-serif leading-relaxed text-[#1a1a1a] focus:bg-white focus:outline-none min-h-[250px] max-h-[450px]"
+                />
+                <div className="mt-1.5 text-left text-[9px] text-[#5a5a40] font-sans flex items-center space-x-1.5 opacity-80 bg-[#f5f5f0]/30 p-1.5 border border-[#1a1a1a]/5">
+                  <span>💡</span>
+                  <span><strong>Formatting:</strong> Hit <strong>Enter twice</strong> to make a paragraph. Wrap with <code>**bold**</code> for strong highlights or <code>*italic*</code> for emphasis.</span>
+                </div>
+              </div>
             ) : (
-              /* HTML Content editor with inject toolbars */
+              /* Experienced HTML Markup Editor */
               <div className="flex-1 flex flex-col mb-4" id="markup-interactive-panel">
-                <div className="flex items-center space-x-1 p-1 bg-[#f5f5f0] border border-b-0 border-[#1a1a1a]/10">
-                  <button
-                    type="button"
-                    onClick={() => injectStyle('<strong>', '</strong>')}
-                    className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
-                    title="Bold"
-                  >
-                    <Bold className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => injectStyle('<em>', '</em>')}
-                    className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
-                    title="Italic"
-                  >
-                    <Italic className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => injectStyle('<h2>', '</h2>')}
-                    className="p-1.5 hover:bg-slate-200 text-slate-755 cursor-pointer"
-                    title="Header 2"
-                  >
-                    <Heading className="h-4 w-4 text-xs font-bold" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => injectStyle('<blockquote>\n  "', '"\n</blockquote>')}
-                    className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
-                    title="Quote Block"
-                  >
-                    <Quote className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => injectStyle('<ul>\n  <li>', '</li>\n</ul>')}
-                    className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
-                    title="Unordered List"
-                  >
-                    <List className="h-4 w-4" />
-                  </button>
+                <div className="flex justify-between items-center p-2 bg-[#f5f5f0] border border-b-0 border-[#1a1a1a]/10">
+                  <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('<strong>', '</strong>')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
+                      title="Bold (<strong>)"
+                    >
+                      <Bold className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('<em>', '</em>')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
+                      title="Italic (<em>)"
+                    >
+                      <Italic className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('<h2>', '</h2>')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
+                      title="Heading 2 (<h2>)"
+                    >
+                      <Heading className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('<blockquote>\n  "', '"\n</blockquote>')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
+                      title="Quote Block (<blockquote>)"
+                    >
+                      <Quote className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => injectStyle('<ul>\n  <li>', '</li>\n</ul>')}
+                      className="p-1.5 hover:bg-slate-200 text-slate-750 cursor-pointer"
+                      title="Unordered List (<ul>)"
+                    >
+                      <List className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <span className="text-[8px] font-mono tracking-wider text-stone-500 uppercase font-bold">💻 HTML Code Markup Active</span>
                 </div>
                 <textarea
                   id="markup-editor"
                   required
                   placeholder="Insert HTML and select word sections above to quick-format theological observations..."
-                  value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
+                  value={getCurrentActiveEditContent()}
+                  onChange={(e) => {
+                    if (activeEditorTarget === 'en_full') setEditContent(e.target.value);
+                    else if (activeEditorTarget === 'ta_full') setEditContentTamil(e.target.value);
+                    else if (activeEditorTarget === 'en_kids') setEditOutlineKids(e.target.value);
+                    else if (activeEditorTarget === 'ta_kids') setEditOutlineKidsTamil(e.target.value);
+                  }}
                   className="w-full flex-1 p-4 border border-[#1a1a1a]/10 text-xs bg-[#fcfaf7] font-mono focus:bg-white focus:outline-none min-h-[250px] max-h-[450px]"
                 />
               </div>
@@ -423,6 +801,16 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
         ) : selectedPost ? (
           /* STANDARD TEXT OBSERVER & SCHOLARLY VIEW */
           <div className="bg-transparent border border-[#1a1a1a]/10 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden" id={`commentary-viewer-${selectedPost.id}`}>
+            {/* Mobile Navigation Back Button */}
+            <div className="lg:hidden mb-6 pb-4 border-b border-[#1a1a1a]/10">
+              <button
+                type="button"
+                onClick={() => setMobileView('list')}
+                className="px-3 py-1.5 border border-[#1a1a1a]/30 text-[#1a1a1a] text-[10px] font-bold uppercase tracking-widest hover:bg-[#1a1a1a] hover:text-white transition duration-150 flex items-center space-x-1"
+              >
+                <span>← Back to Chapters</span>
+              </button>
+            </div>
             
             {/* Post Title bar */}
             <div className="flex flex-col md:flex-row justify-between items-start pb-6 border-b border-[#1a1a1a]/10 gap-4" id="lexicon-meta-card">
@@ -557,10 +945,47 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
             {/* Exegesis content body */}
             <article className={`flex-1 text-[#333] leading-relaxed font-serif text-base space-y-4 max-h-[500px] overflow-y-auto pr-3 view-${languageMode} channel-${audienceMode}`} id="scriptural-body-pane">
-              <div 
-                dangerouslySetInnerHTML={{ __html: selectedPost.content }} 
-                className="exegesis-rendered-content editorial-dropcap"
-              />
+              {languageMode === 'dual' ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* English Column */}
+                  <div>
+                    <h3 className="font-bold text-[#b87333] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">English Exegesis</h3>
+                    <div 
+                      dangerouslySetInnerHTML={{ 
+                        __html: audienceMode === 'kids' 
+                          ? (selectedPost.outlineKids || '<p class="italic text-stone-400">Kids outline not available in English.</p>')
+                          : (selectedPost.content || '<p class="italic text-stone-400">Content not available.</p>')
+                      }} 
+                      className="exegesis-rendered-content editorial-dropcap"
+                    />
+                  </div>
+                  {/* Tamil Column */}
+                  <div>
+                    <h3 className="font-bold text-[#b87333] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">Tamil Exegesis (தமிழ்)</h3>
+                    <div 
+                      dangerouslySetInnerHTML={{ 
+                        __html: audienceMode === 'kids' 
+                          ? (selectedPost.outlineKidsTamil || '<p class="italic text-stone-400 font-sans">குழந்தைகளுக்கான விளக்கம் தமிழில் இன்னும் சேர்க்கப்படவில்லை (Kids outline not available in Tamil).</p>')
+                          : (selectedPost.contentTamil || '<p class="italic text-stone-400 font-sans">தமிழ் உரை விளக்கம் இன்னும் சேர்க்கப்படவில்லை (Content not available in Tamil).</p>')
+                      }} 
+                      className="exegesis-rendered-content editorial-dropcap"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div 
+                  dangerouslySetInnerHTML={{ 
+                    __html: languageMode === 'ta' 
+                      ? (audienceMode === 'kids' 
+                          ? (selectedPost.outlineKidsTamil || '<p class="italic text-stone-400 font-sans">குழந்தைகளுக்கான விளக்கம் தமிழில் இன்னும் சேர்க்கப்படவில்லை (Kids outline not available in Tamil).</p>')
+                          : (selectedPost.contentTamil || '<p class="italic text-stone-400 font-sans">தமிழ் உரை விளக்கம் இன்னும் சேர்க்கப்படவில்லை (Content not available in Tamil).</p>'))
+                      : (audienceMode === 'kids' 
+                          ? (selectedPost.outlineKids || '<p class="italic text-stone-400">Kids outline not available in English.</p>')
+                          : (selectedPost.content || '<p class="italic text-stone-400">Content not available.</p>'))
+                  }} 
+                  className="exegesis-rendered-content editorial-dropcap"
+                />
+              )}
             </article>
 
             {/* Dynamic Academic Footnote Panel */}

@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { PlayCircle, Shield, Image, Film, FileText, Plus, Trash2, Youtube, ExternalLink, Calendar, HelpCircle } from 'lucide-react';
+import { PlayCircle, Shield, Image, Film, FileText, Plus, Trash2, Youtube, ExternalLink, Calendar, HelpCircle, Edit2, Save, X } from 'lucide-react';
 import { Resource } from '../types';
 import { getResources, saveResource, removeResource, SimulatedUserState } from '../firebase';
 
@@ -24,6 +24,11 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
   const [newType, setNewType] = useState<'youtube' | 'local_image' | 'local_video' | 'document'>('youtube');
   const [newUrl, setNewUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  
+  // Edit interface states
+  const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editUrl, setEditUrl] = useState('');
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -116,6 +121,22 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
     }
   };
 
+  const handleUpdate = async (res: Resource) => {
+    const updatedResource = {
+      ...res,
+      title: editTitle,
+      url: res.type === 'youtube' ? getEmbedUrl(editUrl) : editUrl
+    };
+    try {
+      await saveResource(updatedResource);
+      setEditingMediaId(null);
+      await fetchResources();
+      setSelectedMedia(updatedResource);
+    } catch (err) {
+      alert('Error updating resource.');
+    }
+  };
+
   const filteredResources = resources.filter(res => {
     if (activeFilter === 'all') return true;
     if (activeFilter === 'youtube') return res.type === 'youtube';
@@ -141,7 +162,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
       <div className="lg:col-span-8 flex flex-col space-y-6" id="media-stage-area">
         
         {selectedMedia ? (
-          <div className="bg-transparent border border-[#1a1a1a]/10 p-6 flex flex-col flex-1" id="media-viewer-stage">
+          <div className="bg-[#fcfaf7] border border-[#1a1a1a]/15 p-4 flex flex-col flex-1" id="media-viewer-stage">
             
             {/* Visual Screen Box */}
             <div className="bg-[#1a1a1a] overflow-hidden aspect-video relative flex items-center justify-center border border-[#1a1a1a]/10 mb-4" id="visual-frame-container">
@@ -369,23 +390,82 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
                     {getIcon(res.type)}
                   </div>
                   <div>
-                    <h5 className="font-serif italic font-medium text-xs text-[#1a1a1a] line-clamp-1">{res.title}</h5>
-                    <p className="text-[8px] text-[#5a5a40] mt-1 font-bold uppercase tracking-wider">{res.type === 'youtube' ? 'Video Lesson' : res.type.replace('local_', '')}</p>
+                    {editingMediaId === res.id ? (
+                      <div className="flex flex-col gap-2">
+                        <input
+                           type="text"
+                           value={editTitle}
+                           onChange={(e) => setEditTitle(e.target.value)}
+                           className="w-full px-2 py-1 bg-white border border-[#1a1a1a]/20 text-xs text-[#1a1a1a]"
+                        />
+                        <input
+                           type="text"
+                           value={editUrl}
+                           onChange={(e) => setEditUrl(e.target.value)}
+                           className="w-full px-2 py-1 bg-white border border-[#1a1a1a]/20 text-xs text-[#1a1a1a] font-mono"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <h5 className="font-serif italic font-medium text-xs text-[#1a1a1a] line-clamp-1">{res.title}</h5>
+                        <p className="text-[8px] text-[#5a5a40] mt-1 font-bold uppercase tracking-wider">{res.type === 'youtube' ? 'Video Lesson' : res.type.replace('local_', '')}</p>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 {isAdmin && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(res.id);
-                    }}
-                    id={`btn-delete-res-${res.id}`}
-                    className="p-1 text-slate-400 hover:text-red-700 transition cursor-pointer"
-                    title="Delete Resource asset"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex flex-col gap-1">
+                    {editingMediaId === res.id ? (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleUpdate(res);
+                          }}
+                          className="p-1 text-green-600 hover:text-green-800 transition cursor-pointer"
+                          title="Save Changes"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingMediaId(null);
+                          }}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                          title="Cancel"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingMediaId(res.id);
+                            setEditTitle(res.title);
+                            setEditUrl(res.url);
+                          }}
+                          className="p-1 text-slate-400 hover:text-indigo-700 transition cursor-pointer"
+                          title="Edit Resource"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(res.id);
+                          }}
+                          className="p-1 text-slate-400 hover:text-red-700 transition cursor-pointer"
+                          title="Delete Resource asset"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
             ))

@@ -3,435 +3,711 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { Search, GraduationCap, Award, Shield, Plus, Trash2, Calendar, FileCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import { QuizResult } from '../types';
-import { getQuizResultByReg, getAllQuizResults, saveQuizResult, removeQuizResult, SimulatedUserState } from '../firebase';
+import React, { useState, useEffect } from 'react';
+import { GraduationCap, Search, CheckCircle2, AlertCircle, ChevronDown, BookOpen, Users, Award, FileCheck, Check, X } from 'lucide-react';
+import { getResources, saveResource, removeResource, SimulatedUserState, getAllQuizResults, saveQuizResult } from '../firebase';
+import {
+  AK_A,
+  AK_B,
+  BOOKS_A,
+  BOOKS_B,
+  PASS_MARK,
+  QS_A,
+  QS_B,
+  STUDENTS_A,
+  STUDENTS_B
+} from '../data/quizData';
 
 interface ResultLookupProps {
   currentUser: SimulatedUserState | null;
 }
 
 export default function ResultLookup({ currentUser }: ResultLookupProps) {
-  // Student Lookup Desk States
-  const [lookupReg, setLookupReg] = useState('');
-  const [lookedResult, setLookedResult] = useState<QuizResult | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [lookupLoading, setLookupLoading] = useState(false);
-
-  // Admin Ledger States
-  const [allResults, setAllResults] = useState<QuizResult[]>([]);
-  const [adminLoading, setAdminLoading] = useState(false);
-
-  // Admin Creator Panel
-  const [isAdding, setIsAdding] = useState(false);
-  const [newReg, setNewReg] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newTitle, setNewTitle] = useState('Torah & Pentateuch Midterm');
-  const [newScore, setNewScore] = useState(85);
-  const [newTotal, setNewTotal] = useState(100);
-  const [newRemarks, setNewRemarks] = useState('');
-
-  const isAdmin = currentUser?.role === 'admin';
-
-  const fetchAdminResultsRoster = async () => {
-    if (!isAdmin) return;
-    setAdminLoading(true);
-    try {
-      const list = await getAllQuizResults();
-      setAllResults(list);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setAdminLoading(false);
-    }
-  };
+  const [currentGroup, setCurrentGroup] = useState<number>(1);
+  const [lookupValue, setLookupValue] = useState<string>('');
+  const [searchTriggered, setSearchTriggered] = useState<boolean>(false);
+  const [viewingTeacherDashboard, setViewingTeacherDashboard] = useState<boolean>(false);
+  const [expandedSection, setExpandedSection] = useState(false);
+  const [firebaseResults, setFirebaseResults] = useState<QuizResult[]>([]);
 
   useEffect(() => {
-    if (isAdmin) {
-      fetchAdminResultsRoster();
+    async function fetchOverrides() {
+      const data = await getAllQuizResults();
+      setFirebaseResults(data);
     }
-  }, [isAdmin]);
+    fetchOverrides();
+  }, []);
 
-  const handleLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!lookupReg.trim()) return;
-    setLookupLoading(true);
-    setHasSearched(false);
-    setLookedResult(null);
-
-    try {
-      const match = await getQuizResultByReg(lookupReg.trim());
-      if (match) {
-        setLookedResult(match);
-      }
-      setHasSearched(true);
-    } catch (err) {
-      console.error(err);
-      alert('Error fetching test results. Database offline or permissions locked.');
-    } finally {
-      setLookupLoading(false);
+  const handleLookup = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!lookupValue.trim()) return;
+    
+    if (lookupValue.trim() === 'Onemoment150905') {
+       if (currentUser && currentUser.role === 'admin') {
+           setViewingTeacherDashboard(true);
+           setSearchTriggered(true);
+       } else {
+           alert("Unauthorized Access. Admin privileges required.");
+           setViewingTeacherDashboard(false);
+           setSearchTriggered(false);
+       }
+       return;
     }
+    
+    setViewingTeacherDashboard(false);
+    setSearchTriggered(true);
   };
 
-  const handleCreateResult = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newReg.trim() || !newName.trim() || !newTitle.trim()) {
-      alert('All fields are mandatory to chronicle student marks.');
-      return;
-    }
+  const getStudent = () => {
+    const val = parseInt(lookupValue.trim(), 10);
+    if (isNaN(val)) return null;
+    const baseStudent = currentGroup === 1 ? STUDENTS_A[val] : STUDENTS_B[val];
+    if (!baseStudent) return null;
 
-    const res: QuizResult = {
-      id: newReg.trim().toUpperCase(),
-      registrationNumber: newReg.trim().toUpperCase(),
-      studentName: newName.trim(),
-      quizTitle: newTitle.trim(),
-      score: Number(newScore),
-      totalMarks: Number(newTotal),
-      remarks: newRemarks,
-      createdAt: new Date().toISOString()
-    };
-
-    try {
-      await saveQuizResult(res);
-      setNewReg('');
-      setNewName('');
-      setNewRemarks('');
-      setIsAdding(false);
-      await fetchAdminResultsRoster();
-      alert('Student score sheet committed securely to the roster!');
-    } catch (err) {
-      alert('Permission check failed. Ensure Admin credentials are valid.');
+    const fbDocId = `${currentGroup === 1 ? 'A' : 'B'}_${baseStudent.id}`;
+    const fbResult = firebaseResults.find(r => r.id === fbDocId);
+    let answers = [...baseStudent.answers];
+    if (fbResult?.answersOverride) {
+       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+          answers[Number(q)] = ans as string;
+       });
     }
+    return { ...baseStudent, answers };
   };
 
-  const handleDeleteResult = async (regNum: string) => {
-    if (confirm(`Expunge results registered under ${regNum} entirely? This cannot be undone.`)) {
-      try {
-        await removeQuizResult(regNum);
-        await fetchAdminResultsRoster();
-        if (lookedResult?.registrationNumber === regNum) {
-          setLookedResult(null);
-          setHasSearched(false);
-        }
-      } catch (err) {
-        alert('Permission lookup failure.');
-      }
-    }
-  };
-
-  const calculateGrade = (score: number, total: number) => {
-    const percent = (score / total) * 100;
-    if (percent >= 90) return 'A (Excellent)';
-    if (percent >= 80) return 'B (Very Good)';
-    if (percent >= 70) return 'C (Proficient)';
-    if (percent >= 60) return 'D (Passing)';
-    return 'F (Unsatisfactory)';
-  };
+  const student = getStudent();
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 min-h-[calc(100vh-10rem)]" id="result-lookup-panel">
-      
-      {/* 1. Student Private Retrieve Desk (Left/Center area - spans 6 columns if Admin, 12 if student) */}
-      <div className={`${isAdmin ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col space-y-6`} id="lookup-panel-student">
-        
-        {/* Lookup Card Box */}
-        <div className="bg-transparent border border-[#1a1a1a]/10 p-6 flex flex-col justify-center text-center max-w-2xl mx-auto w-full" id="lookup-selector-card">
-          <div className="mx-auto bg-[#f5f5f0] border border-[#1a1a1a]/10 p-2.5 flex items-center justify-center text-[#b87333] w-12 h-12 mb-4">
-            <GraduationCap className="h-6 w-6" />
-          </div>
+    <div className="flex flex-col space-y-6 items-center max-w-5xl mx-auto w-full pb-16">
 
-          <h2 className="font-serif italic text-xl font-bold text-[#1a1a1a]">Secure Transcript Search Desk</h2>
-          <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1">
-            Student records are highly confidential. Please enter your issued serial number to verify transcript and score marks.
-          </p>
-
-          <form onSubmit={handleLookup} className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 mt-6 max-w-md mx-auto w-full" id="lookup-form">
-            <input
-              type="text"
-              id="student-serial-input"
-              required
-              placeholder="e.g. STUDENT-2026-001"
-              value={lookupReg}
-              onChange={(e) => setLookupReg(e.target.value)}
-              className="px-4 py-2 bg-white border border-[#1a1a1a]/10 text-xs text-[#1a1a1a] focus:outline-none focus:border-[#b87333] flex-1 uppercase font-mono font-bold text-center tracking-widest"
-            />
-            <button
-              type="submit"
-              id="get-gradesheet-btn"
-              disabled={lookupLoading}
-              className="px-5 py-2.5 bg-[#1a1a1a] text-[#fcfaf7] hover:bg-[#b87333] text-[10px] font-bold uppercase tracking-widest cursor-pointer transition duration-150 flex items-center justify-center space-x-1.5"
-            >
-              {lookupLoading ? (
-                <span className="font-mono text-[9px]">Verifying...</span>
-              ) : (
-                <>
-                  <Search className="h-3.5 w-3.5" />
-                  <span>Retrieve Grades</span>
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Quick Helper code in simulation node */}
-          <div className="mt-5 pt-3 border-t border-[#1a1a1a]/10 text-[9px] text-[#5a5a40] font-mono" id="simulated-cheat-codes">
-            <span className="font-bold uppercase tracking-wider">Simulation Registry: </span>
-            <span className="cursor-pointer underline text-[#b87333] font-bold ml-1 hover:opacity-75" onClick={() => setLookupReg('STUDENT-2026-001')}>STUDENT-2026-001</span>
-            <span className="cursor-pointer underline text-[#b87333] font-bold ml-2 hover:opacity-75" onClick={() => setLookupReg('STUDENT-2026-002')}>STUDENT-2026-002</span>
-          </div>
-        </div>
-
-        {/* Lookup Output Sheet */}
-        {lookupLoading ? null : lookedResult ? (
-          /* DIGITAL DIPLOMA GRADINGSHEET */
-          <div className="bg-[#fcfbf9] border border-[#1a1a1a]/15 p-8 max-w-2xl mx-auto w-full relative overflow-hidden" id="certificate-look-out">
-            {/* Watermark design background */}
-            <div className="absolute right-[-40px] top-[-30px] opacity-[0.02] select-none pointer-events-none text-[#1a1a1a]">
-              <GraduationCap className="w-80 h-80" />
-            </div>
-
-            <div className="flex justify-between items-start pb-4 border-b border-[#1a1a1a]/10 mb-6" id="cert-header">
-              <div>
-                <span className="text-[9px] font-bold text-[#b87333] uppercase tracking-[0.2em] block">Veritas Seminary Examination Board</span>
-                <h3 className="font-serif italic text-lg font-bold text-[#1a1a1a] mt-1">Official Student Score Report</h3>
-              </div>
-              <div className="border border-[#b87333]/30 bg-[#fbf5ee] text-[#b87333] px-3 py-1 text-[9px] font-mono font-bold tracking-wider uppercase flex items-center space-x-1">
-                <CheckCircle2 className="h-3 w-3 text-[#b87333]" />
-                <span>Score Verified</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 text-left" id="cert-details">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Student Scholar</p>
-                <p className="text-sm font-bold text-[#1a1a1a] mt-0.5 font-serif">{lookedResult.studentName}</p>
-              </div>
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Registration Code</p>
-                <p className="text-xs font-mono font-bold text-[#1a1a1a] mt-0.5 uppercase tracking-widest">{lookedResult.registrationNumber}</p>
-              </div>
-              <div className="md:col-span-2">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Course / Exam Context</p>
-                <p className="text-xs text-[#1a1a1a] mt-0.5 font-serif font-bold italic">{lookedResult.quizTitle}</p>
-              </div>
-            </div>
-
-            {/* Assessment Score Grid */}
-            <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center" id="scorecard-evaluation">
-              <div className="border-b md:border-b-0 md:border-r border-[#1a1a1a]/10 pb-3 md:pb-0">
-                <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Marks Earned</span>
-                <span className="text-2xl font-serif font-bold text-[#1a1a1a] mt-1 block">
-                  {lookedResult.score} <span className="text-xs text-[#5a5a40]/60">/ {lookedResult.totalMarks}</span>
-                </span>
-              </div>
-              <div className="border-b md:border-b-0 md:border-r border-[#1a1a1a]/10 pb-3 md:pb-0">
-                <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Percentage</span>
-                <span className="text-2xl font-serif font-bold text-[#1a1a1a] mt-1 block">
-                  {Math.round((lookedResult.score / lookedResult.totalMarks) * 100)}%
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Assigned Grade</span>
-                <span className="text-2xl font-serif font-bold text-[#b87333] mt-1 block uppercase italic">
-                  {calculateGrade(lookedResult.score, lookedResult.totalMarks).split(' ')[0]}
-                </span>
-              </div>
-            </div>
-
-            {/* Instructor Notes */}
-            <div className="text-left bg-white p-4 border border-[#1a1a1a]/10" id="instructor-remarks-panel">
-              <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-[#b87333] mb-2 flex items-center space-x-1.5 border-b border-[#1a1a1a]/10 pb-1">
-                <Award className="h-3.5 w-3.5 text-[#b87333]" />
-                <span>Theological Evaluation Remarks</span>
-              </span>
-              <p className="text-xs text-[#1a1a1a] leading-relaxed font-serif italic pr-1">
-                "{lookedResult.remarks || "No supplementary remarks filed by the grader panel for this assessment sequence."}"
-              </p>
-            </div>
-
-            {/* Footing */}
-            <div className="mt-6 pt-4 border-t border-[#1a1a1a]/10 flex justify-between items-center text-[9px] text-[#5a5a40] font-mono" id="cert-footing">
-              <span>Date Processed: {new Date(lookedResult.createdAt).toLocaleDateString()}</span>
-              <span>Record Reference: {lookedResult.id}</span>
-            </div>
-
-          </div>
-        ) : hasSearched ? (
-          <div className="bg-transparent border border-[#1a1a1a]/10 p-8 text-center max-w-2xl mx-auto w-full" id="no-result-found">
-            <AlertCircle className="h-8 w-8 text-[#b87333] mx-auto mb-2" />
-            <span className="text-[10px] font-mono font-bold text-[#b87333] tracking-widest uppercase block">Registry Exception</span>
-            <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1">
-              Could not locate marks cataloged under <strong className="font-mono text-[#1a1a1a]">"{lookupReg}"</strong>. Ensure correct capitalization and spelling or contact administration.
-            </p>
-          </div>
-        ) : null}
-
+      {/* Header Panel */}
+      <div className="text-center mb-6">
+        <h1 className="font-serif italic text-3xl font-bold text-[#1a1a1a]">Official Examination Registry</h1>
+        <p className="text-xs font-serif text-[#5a5a40] max-w-xl mx-auto mt-2">
+          Genesis · Exodus · Leviticus · Numbers · Deuteronomy
+        </p>
       </div>
 
-      {/* 2. Admin Class Ledger Tab (Right area - spans 6 columns, only shown if is Admin) */}
-      {isAdmin && (
-        <div className="lg:col-span-6 bg-[#fcfaf7] border border-[#1a1a1a]/10 p-6 flex flex-col h-full" id="lookup-panel-admin">
-          
-          <div className="flex justify-between items-center border-b border-[#1a1a1a]/10 pb-3 mb-6">
-            <h3 className="font-serif italic text-md font-bold text-[#1a1a1a]">
-              <span>Grades Ledger</span>
-            </h3>
+      {/* Lookup Card Box */}
+      <div className="bg-transparent border border-[#1a1a1a]/10 p-6 sm:p-8 flex flex-col justify-center text-center max-w-2xl mx-auto w-full">
+        <div className="mx-auto bg-[#f5f5f0] border border-[#1a1a1a]/10 p-2.5 flex items-center justify-center text-[#b87333] w-12 h-12 mb-4">
+          <GraduationCap className="h-6 w-6" />
+        </div>
 
-            <button
-              onClick={() => setIsAdding(!isAdding)}
-              id="admin-results-creator-trigger"
-              className="px-3 py-1.5 border border-[#1a1a1a] text-[#1a1a1a] text-[10px] font-bold uppercase tracking-widest hover:bg-[#1a1a1a] hover:text-white transition duration-150 cursor-pointer"
-            >
-              <Plus className="h-3 w-3 mr-1" />
-              <span>Record Grade</span>
-            </button>
+        <h2 className="font-serif italic text-xl font-bold text-[#1a1a1a]">Secure Transcript Search Desk</h2>
+        <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1 leading-relaxed">
+          Student records are highly confidential. Please enter your issued identity number to verify transcript and score marks.
+        </p>
+
+        {/* Group Selector */}
+        <div className="flex justify-center mt-6 border-b border-[#1a1a1a]/10 max-w-sm mx-auto">
+          <button
+            onClick={() => { setCurrentGroup(1); setSearchTriggered(false); }}
+            className={`flex-1 pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${
+              currentGroup === 1 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a]'
+            }`}
+          >
+            Group A (Kids)
+          </button>
+          <button
+            onClick={() => { setCurrentGroup(2); setSearchTriggered(false); }}
+            className={`flex-1 pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${
+              currentGroup === 2 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a]'
+            }`}
+          >
+            Group B (Adults)
+          </button>
+        </div>
+
+        <form onSubmit={handleLookup} className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 mt-6 max-w-md mx-auto w-full">
+          <div className="flex-1 relative">
+            <input
+              type="text"
+              required
+              placeholder={currentGroup === 1 ? 'Serial No (e.g. 20)' : 'Reg No (e.g. 266473)'}
+              value={lookupValue}
+              onChange={(e) => setLookupValue(e.target.value)}
+              className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#b87333] font-mono font-bold text-center tracking-widest"
+            />
           </div>
+          <button
+            type="submit"
+            className="px-5 py-2.5 bg-[#1a1a1a] text-[#fcfaf7] hover:bg-[#b87333] text-[10px] font-bold uppercase tracking-widest cursor-pointer transition flex items-center justify-center space-x-1.5"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Retrieve</span>
+          </button>
+        </form>
+      </div>
 
-          {isAdding && (
-            /* ADMIN RECORD SCORE WORKSPACE */
-            <form onSubmit={handleCreateResult} className="bg-[#f5f5f0] border border-[#1a1a1a]/15 p-4 space-y-4 mb-6 text-left" id="grades-recorder-form">
-              <h4 className="text-[10px] font-bold uppercase tracking-widest text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-1 flex items-center space-x-1.5">
-                <FileCheck className="h-3.5 w-3.5 text-[#b87333]" />
-                <span>Submit Student Grade Record</span>
-              </h4>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Serial ID</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="STUDENT-2026-004"
-                    value={newReg}
-                    onChange={(e) => setNewReg(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-[#1a1a1a]/10 text-xs text-[#1a1a1a] uppercase font-mono font-bold tracking-wider focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Scholar Name</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Barnabas Cole"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-[#1a1a1a]/10 text-xs focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Exam / Study Context</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Torah & Pentateuch Midterm"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-white border border-[#1a1a1a]/10 text-xs focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Marks Obtained</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={1000}
-                    required
-                    value={newScore}
-                    onChange={(e) => setNewScore(Number(e.target.value))}
-                    className="w-full px-3 py-1.5 bg-white border border-[#1a1a1a]/10 text-xs text-[#1a1a1a]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Total Marks</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={1000}
-                    required
-                    value={newTotal}
-                    onChange={(e) => setNewTotal(Number(e.target.value))}
-                    className="w-full px-3 py-1.5 bg-white border border-[#1a1a1a]/10 text-xs text-[#1a1a1a]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Scholastic Evaluation Remarks</label>
-                <textarea
-                  placeholder="Provide scholastic praise or advisory pointers for reference..."
-                  value={newRemarks}
-                  onChange={(e) => setNewRemarks(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/10 text-xs focus:outline-none h-14"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-1 border-t border-[#1a1a1a]/10">
-                <button
-                  type="button"
-                  onClick={() => setIsAdding(false)}
-                  className="px-3 py-1.5 border border-[#1a1a1a]/20 text-[#1a1a1a]/70 text-[9px] font-bold uppercase tracking-wider hover:bg-[#fcfaf7] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  id="submit-record-btn"
-                  className="px-3.5 py-1.5 bg-[#1a1a1a] text-white hover:bg-[#b87333] text-[9px] font-bold uppercase tracking-wider cursor-pointer"
-                >
-                  Post Grade
-                </button>
-              </div>
-            </form>
+      {/* Results Area */}
+      {searchTriggered && (
+        <div className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
+          {viewingTeacherDashboard ? (
+            <TeacherDashboard />
+          ) : !student ? (
+            <div className="bg-transparent border border-[#1a1a1a]/10 p-8 text-center w-full">
+              <AlertCircle className="h-8 w-8 text-[#b87333] mx-auto mb-2" />
+              <span className="text-[10px] font-mono font-bold text-[#b87333] tracking-widest uppercase block">Registry Exception</span>
+              <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1">
+                Could not locate marks cataloged under <strong className="font-mono text-[#1a1a1a]">"{lookupValue}"</strong>.
+                {currentGroup === 1 ? ' Valid Group A numbers: 9, 20, 37, 61, 65, 68, 87.' : ' Please check your registration number.'}
+              </p>
+            </div>
+          ) : (
+            <ScoreCard 
+               student={student} 
+               AK={currentGroup === 1 ? AK_A : AK_B} 
+               BOOKS={currentGroup === 1 ? BOOKS_A : BOOKS_B} 
+               QS={currentGroup === 1 ? QS_A : QS_B} 
+               grp={currentGroup === 1 ? 'A' : 'B'}
+               expandedSection={expandedSection}
+               setExpandedSection={setExpandedSection}
+            />
           )}
-
-          {/* TABLE OF CLASS MARKS */}
-          <div className="overflow-x-auto flex-1 min-h-[300px]" id="class-roster-table-container">
-            {adminLoading ? (
-              <div className="text-center py-12 text-xs text-[#1a1a1a]/50 font-mono">Opening ledger files...</div>
-            ) : allResults.length === 0 ? (
-              <div className="text-center py-20 text-xs text-[#1a1a1a]/50 italic font-serif">Ledger database does not contain student profiles yet.</div>
-            ) : (
-              <table className="w-full text-xs text-left" id="ledger-data-table">
-                <thead>
-                  <tr className="border-b border-[#1a1a1a]/15 text-[#5a5a40] font-bold text-[9px] uppercase tracking-wider bg-[#f5f5f0]/80">
-                    <th className="p-3">Serial ID</th>
-                    <th className="p-3">Scholar</th>
-                    <th className="p-3">Marks</th>
-                    <th className="p-3">Exam Date</th>
-                    <th className="p-3 text-center">Expunge</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#1a1a1a]/5">
-                  {allResults.map(res => (
-                    <tr key={res.id} id={`ledger-row-${res.id}`} className="hover:bg-[#f5f5f0]/30 transition">
-                      <td className="p-3 font-mono font-bold text-[#1a1a1a] uppercase tracking-wider">{res.registrationNumber}</td>
-                      <td className="p-3 font-serif italic text-[#1a1a1a]/85 font-medium">{res.studentName}</td>
-                      <td className="p-3 font-bold text-[#1a1a1a]/95">{res.score} / {res.totalMarks}</td>
-                      <td className="p-3 text-[#5a5a40]/80 font-mono text-[10px]">{new Date(res.createdAt).toLocaleDateString()}</td>
-                      <td className="p-3 text-center">
-                        <button
-                          onClick={() => handleDeleteResult(res.registrationNumber)}
-                          id={`btn-delete-record-${res.registrationNumber}`}
-                          className="p-1 hover:text-red-700 text-stone-400 transition cursor-pointer"
-                          title="Purge student score sheet"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
         </div>
       )}
 
+      {/* Footer Note */}
+      <div className="w-full max-w-md mx-auto text-center pt-8 border-t border-[#1a1a1a]/10 mt-8">
+        <p className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#5a5a40]">Bible Quiz · May 2026 · Soli Deo Gloria</p>
+      </div>
     </div>
   );
 }
+
+function pct(c: number, t: number) {
+  return Math.round((c / t) * 100);
+}
+
+function getGradeLabel(score: number): string {
+  const p = pct(score, 100);
+  if (p >= 95) return 'A+';
+  if (p >= 85) return 'A';
+  if (p >= 75) return 'B+';
+  if (p >= 65) return 'B';
+  if (p >= 55) return 'C';
+  if (p >= PASS_MARK) return 'D';
+  return 'F';
+}
+
+function getPerfWord(p: number): string {
+  if (p >= 90) return 'Outstanding';
+  if (p >= 75) return 'Good';
+  if (p >= 55) return 'Satisfactory';
+  if (p >= PASS_MARK) return 'Pass';
+  return 'Below Pass Mark';
+}
+
+function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSection }: any) {
+  let correct = 0;
+  let wrong: number[] = [];
+  for (let i = 0; i < 100; i++) {
+    if (student.answers[i] === AK[i]) correct++;
+    else wrong.push(i + 1);
+  }
+
+  const p = pct(correct, 100);
+  const gl = getGradeLabel(correct);
+  const passed = correct >= PASS_MARK;
+  const margin = Math.abs(correct - PASS_MARK);
+
+  return (
+    <div className="w-full flex flex-col space-y-6">
+      
+      {/* 1. Official Certificate Header */}
+      <div className="bg-[#fcfbf9] border border-[#1a1a1a]/15 p-8 w-full relative overflow-hidden">
+        <div className="absolute right-[-40px] top-[-30px] opacity-[0.02] pointer-events-none text-[#1a1a1a]">
+          <Award className="w-80 h-80" />
+        </div>
+
+        <div className="flex justify-between items-start pb-4 border-b border-[#1a1a1a]/10 mb-6">
+          <div>
+            <span className="text-[9px] font-bold text-[#b87333] uppercase tracking-[0.2em] block">Veritas Seminary Examination Board</span>
+            <h3 className="font-serif italic text-xl font-bold text-[#1a1a1a] mt-1.5">Official Student Score Report</h3>
+          </div>
+          <div className="border border-[#b87333]/30 bg-[#fbf5ee] text-[#b87333] px-3 py-1 text-[9px] font-mono font-bold tracking-wider uppercase flex items-center space-x-1">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#b87333]" />
+            <span>Score Verified</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 text-left">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Student Scholar</p>
+            <p className="text-xl font-bold text-[#1a1a1a] mt-1 font-serif">{student.name}</p>
+            <span className={`inline-block text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 mt-2 border ${grp === 'A' ? 'border-[#b87333]/30 text-[#b87333] bg-[#fbf5ee]' : 'border-[#1a1a1a]/20 text-[#1a1a1a] bg-[#f5f5f0]'}`}>
+              {grp === 'A' ? 'GROUP A · ORIGINAL' : 'GROUP B · NEW MEMBERS'}
+            </span>
+          </div>
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">{grp === 'A' ? 'Serial No.' : 'Reg. No.'}</p>
+            <p className="text-xl font-mono font-bold text-[#1a1a1a] mt-1">{student.id}</p>
+          </div>
+        </div>
+
+        {/* Pass/Fail Banner */}
+        <div className={`p-4 flex items-center justify-between border mb-8 ${passed ? 'bg-[#eaf7ea]/50 border-[#8fcf8f]/50 text-[#1a5e1a]' : 'bg-[#fbf0f0]/50 border-[#e8baba]/50 text-[#8a1f1f]'}`}>
+          <div className="flex items-center space-x-2">
+            {passed ? <CheckCircle2 className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+            <span className="font-bold text-sm tracking-wide uppercase">{passed ? 'Passed Examination' : 'Did Not Pass'}</span>
+          </div>
+          <span className="text-xs font-serif italic">
+            {passed ? `${margin} marks above pass mark (40)` : `${margin} marks below pass mark (40)`}
+          </span>
+        </div>
+
+        {/* Marks Display Grid */}
+        <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div className="border-r border-[#1a1a1a]/10">
+            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Correct</span>
+            <span className="text-2xl font-serif font-bold text-[#2d6b2a] mt-1 block">{correct}</span>
+          </div>
+          <div className="border-r sm:border-r border-[#1a1a1a]/10">
+            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Wrong</span>
+            <span className="text-2xl font-serif font-bold text-[#8a2020] mt-1 block">{wrong.length}</span>
+          </div>
+          <div className="border-r border-[#1a1a1a]/10 mt-4 sm:mt-0">
+            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Percentage</span>
+            <span className="text-2xl font-serif font-bold text-[#1a1a1a] mt-1 block">{p}%</span>
+          </div>
+          <div className="mt-4 sm:mt-0">
+            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Grade</span>
+            <span className="text-2xl font-serif font-bold text-[#b87333] mt-1 block">{gl}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Book-wise Breakdown */}
+      <div className="w-full text-left">
+        <h4 className="font-serif italic text-lg font-bold text-[#1a1a1a] mb-4 flex items-center after:content-[''] after:flex-1 after:h-[1px] after:bg-[#1a1a1a]/10 after:ml-4">
+          <BookOpen className="h-4 w-4 text-[#b87333] mr-2" /> Book-wise Breakdown
+        </h4>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {BOOKS.map((b: any) => {
+            if (b.qs.length === 0) return null;
+            let bc = 0;
+            let bw: number[] = [];
+            for (const q of b.qs) {
+              if (student.answers[q - 1] === AK[q - 1]) bc++;
+              else bw.push(q);
+            }
+            const bp = pct(bc, b.qs.length);
+            
+            return (
+              <div key={b.name} className="bg-white border border-[#1a1a1a]/10 p-5 relative overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="text-[10px] font-bold tracking-[0.14em] uppercase mb-3 text-[#5a5a40]">{b.name}</div>
+                  <div className="flex items-baseline gap-1.5 mb-2">
+                    <span className="text-3xl font-serif font-bold text-[#1a1a1a]">{bc}</span>
+                    <span className="text-sm text-[#5a5a40]">/ {b.qs.length}</span>
+                  </div>
+                  <div className="text-xs italic text-[#5a5a40] mb-3">{bp}% correct accuracy</div>
+                </div>
+                
+                <div>
+                  <div className="h-1 w-full bg-[#f5f5f0] mb-3 overflow-hidden">
+                    <div className="h-full bg-[#b87333] transition-all duration-500" style={{ width: `${bp}%` }} />
+                  </div>
+                  <div className="text-[10px] leading-relaxed font-mono text-[#5a5a40] bg-[#fcfaf7] p-2 border border-[#1a1a1a]/5 h-16 overflow-y-auto">
+                    {bw.length ? `Missed: Q${bw.join(', Q')}` : <span className="text-[#2d6b2a] italic flex items-center"><Check className="h-3 w-3 mr-1"/> Flawless Exegesis</span>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Detailed Wrong Questions Tracker */}
+      <div className="w-full text-left">
+        <h4 className="font-serif italic text-lg font-bold text-[#1a1a1a] mb-4 flex items-center after:content-[''] after:flex-1 after:h-[1px] after:bg-[#1a1a1a]/10 after:ml-4">
+          <FileCheck className="h-4 w-4 text-[#b87333] mr-2" /> Areas for Review <span className="text-sm font-sans font-normal text-[#5a5a40] ml-2">({wrong.length} missed)</span>
+        </h4>
+        
+        <div className="bg-white border border-[#1a1a1a]/10 p-6 flex flex-wrap gap-2">
+          {wrong.length > 0 ? (
+            wrong.map((q) => (
+              <span key={q} className="text-[10px] font-mono font-bold py-1 px-2 text-[#8a1f1f] bg-[#fbf0f0] border border-[#e8baba]">
+                Q{q}
+              </span>
+            ))
+          ) : (
+            <div className="text-sm text-[#2d6b2a] italic p-4 w-full text-center">🎉 Flawless score — all 100 questions answered correctly!</div>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Complete Questionnaire */}
+      <div className="w-full text-left bg-white border border-[#1a1a1a]/10">
+        <button
+          onClick={() => setExpandedSection(!expandedSection)}
+          className="w-full py-4 px-6 bg-[#f5f5f0] hover:bg-[#fbf5ee] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors"
+        >
+          <span>View Complete Assessment (100 Questions)</span>
+          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
+        </button>
+
+        {expandedSection && (
+          <div className="overflow-x-auto p-0">
+            <table className="w-full border-collapse text-xs text-left">
+              <thead>
+                <tr className="bg-white border-b-2 border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
+                  <th className="py-3 px-4 font-bold w-12">No.</th>
+                  <th className="py-3 px-4 font-bold">Answer Provided</th>
+                  <th className="py-3 px-4 font-bold">Key</th>
+                  <th className="py-3 px-4 font-bold text-center">Status</th>
+                  <th className="py-3 px-4 font-bold max-w-md">Question Text</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1a1a1a]/5">
+                {Array.from({ length: 100 }).map((_, i) => {
+                  const q = i + 1;
+                  const marked = student.answers[i];
+                  const key = AK[i];
+                  const ok = marked === key;
+                  const qtext = QS[i] || '';
+                  return (
+                    <tr key={i} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
+                      <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a]">{q}</td>
+                      <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : 'text-[#8a2020]'}`}>{marked}</td>
+                      <td className="py-3 px-4 font-mono text-[#5a5a40]">{key}</td>
+                      <td className="py-3 px-4 text-center">
+                        {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />}
+                      </td>
+                      <td className="py-3 px-4 font-serif italic text-[#5a5a40] max-w-md truncate" title={qtext}>{qtext}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TeacherDashboard() {
+  const [results, setResults] = useState<QuizResult[]>([]);
+  const [editingStudent, setEditingStudent] = useState<any>(null);
+  const [selectedQIndex, setSelectedQIndex] = useState<number>(0);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function fetchData() {
+        const data = await getAllQuizResults();
+        setResults(data);
+    }
+    fetchData();
+  }, []);
+
+  const handleSaveActiveQuestionOverride = async (qIndex: number, newOption: string | null) => {
+     if (!editingStudent) return;
+     setIsSaving(true);
+     const fbDocId = `${editingStudent.group === 'A' ? 'A' : 'B'}_${editingStudent.id}`;
+     let existing = results.find(r => r.id === fbDocId);
+     
+     const updatedOverrides = existing?.answersOverride ? { ...existing.answersOverride } : {};
+     if (newOption === null) {
+       delete updatedOverrides[qIndex];
+     } else {
+       updatedOverrides[qIndex] = newOption;
+     }
+
+     const payload: QuizResult = {
+        id: fbDocId,
+        registrationNumber: String(editingStudent.id),
+        studentName: editingStudent.name,
+        quizTitle: 'May 2026 Quiz',
+        score: existing?.score || editingStudent.score,
+        totalMarks: 100,
+        remarks: editingStudent.group,
+        answersOverride: updatedOverrides,
+        createdAt: existing?.createdAt || new Date().toISOString()
+     };
+     
+     try {
+       await saveQuizResult(payload);
+       const data = await getAllQuizResults();
+       setResults(data);
+     } catch (err) {
+       alert("Error applying correction in database.");
+     } finally {
+       setIsSaving(false);
+     }
+  };
+
+  const calcScore = (answers: string[], key: string[]) => {
+    return answers.reduce((acc: number, ans: string, i: number) => acc + (ans === key[i] ? 1 : 0), 0);
+  };
+
+  let allStudents: any[] = [];
+
+  Object.values(STUDENTS_A).forEach((s: any) => {
+    const fbResult = results.find(r => r.id === `A_${s.id}`);
+    const answers = [...s.answers];
+    if (fbResult?.answersOverride) {
+       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+          answers[Number(q)] = ans as string;
+       });
+    }
+    const score = calcScore(answers, AK_A);
+    allStudents.push({...s, answers, score, totalMarks: 100, groupName: 'Group A (Kids)'});
+  });
+
+  Object.values(STUDENTS_B).forEach((s: any) => {
+    const fbResult = results.find(r => r.id === `B_${s.id}`);
+    const answers = [...s.answers];
+    if (fbResult?.answersOverride) {
+       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+          answers[Number(q)] = ans as string;
+       });
+    }
+    const score = calcScore(answers, AK_B);
+    allStudents.push({...s, answers, score, totalMarks: 100, groupName: 'Group B (Adults)'});
+  });
+
+  allStudents.sort((a, b) => (b.score / b.totalMarks) - (a.score / a.totalMarks));
+
+  return (
+    <div className="bg-white border border-[#1a1a1a]/10 w-full mb-8">
+      <div className="bg-[#1a1a1a] p-6 text-center border-b-[4px] border-[#b87333]">
+        <Users className="h-8 w-8 text-[#b87333] mx-auto mb-3" />
+        <h3 className="font-serif italic text-2xl font-bold text-white">Teacher Dashboard: Master Roster</h3>
+        <p className="text-[10px] text-[#f5f5f0]/70 uppercase tracking-widest font-mono mt-2">Classified Global Rankings View</p>
+      </div>
+
+      {editingStudent && (() => {
+         const fbResult = results.find(r => r.id === `${editingStudent.group}_${editingStudent.id}`);
+         const studentAnswers = [...editingStudent.answers];
+         if (fbResult?.answersOverride) {
+            Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+               studentAnswers[Number(q)] = ans as string;
+            });
+         }
+         const AK = editingStudent.group === 'A' ? AK_A : AK_B;
+         const QS = editingStudent.group === 'A' ? QS_A : QS_B;
+         const currentScore = calcScore(studentAnswers, AK);
+
+         return (
+          <div className="p-6 bg-[#fcfaf7] border-b border-[#1a1a1a]/15 text-[#1a1a1a]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#1a1a1a]/10 mb-6 font-serif">
+                <div>
+                  <h4 className="font-serif font-bold italic text-xl text-[#b87333]">
+                    Evaluations Adjustments: {editingStudent.name}
+                  </h4>
+                  <p className="text-xs text-[#5a5a40] mt-1 font-serif">
+                    Sub-class: <span className="font-sans font-bold text-xs text-[#1a1a1a] uppercase">{editingStudent.group === 'A' ? 'Group A (Kids)' : 'Group B (Adults)'}</span>
+                    <span className="mx-2">|</span>
+                    Registration ID: <span className="font-mono font-bold text-[#1a1a1a]">{editingStudent.id}</span>
+                  </p>
+                </div>
+                <div className="mt-4 md:mt-0 bg-[#f5f5f0] border border-[#1a1a1a]/10 px-6 py-3 text-center">
+                  <span className="text-[10px] text-[#5a5a40] uppercase font-bold tracking-wider block">Live Score</span>
+                  <span className="text-2xl font-serif font-bold text-[#1a1a1a]">
+                    {currentScore} <span className="text-sm text-[#5a5a40]">/ 100</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Layout Grid: 100 questions grid on left, focused question detail editor on right */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                {/* Visual Questions Grid - 100 boxes */}
+                <div className="lg:col-span-8">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40]">
+                      Question Navigator (1 to 100)
+                    </span>
+                    <span className="text-[10px] font-mono text-[#5a5a40] italic">
+                      Click any block to focus adjustments
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 max-h-[300px] overflow-y-auto p-1.5 bg-[#f5f5f0]/50 border border-[#1a1a1a]/5">
+                    {Array.from({ length: 100 }).map((_, idx) => {
+                      const qNumber = idx + 1;
+                      const isSelected = selectedQIndex === idx;
+                      const ansMarked = studentAnswers[idx];
+                      const ansKey = AK[idx];
+                      const isCorrect = ansMarked === ansKey;
+                      const isOverridden = fbResult?.answersOverride && fbResult.answersOverride[idx] !== undefined;
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedQIndex(idx)}
+                          className={`relative py-2.5 px-1 border flex flex-col items-center justify-center transition-all cursor-pointer ${
+                            isSelected 
+                              ? 'ring-2 ring-[#b87333] border-[#b87333] scale-105 z-10' 
+                              : ''
+                          } ${
+                            isCorrect 
+                              ? 'bg-[#eaf7ea] border-[#8fcf8f] text-[#2d6b2a] hover:bg-[#dfeedf]' 
+                              : 'bg-[#fbf0f0] border-[#e8baba] text-[#8a2020] hover:bg-[#f6e4e4]'
+                          }`}
+                        >
+                          <span className="text-[10px] font-mono font-bold">Q{qNumber}</span>
+                          <span className="text-xs font-bold mt-0.5">{ansMarked || '-'}</span>
+                          {isOverridden && (
+                            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-[#b87333] rounded-full" title="Overridden by Administrator" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex gap-4 mt-3 text-[10px] font-mono text-[#5a5a40]">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-3.5 h-3.5 bg-[#eaf7ea] border border-[#8fcf8f] inline-block" />
+                      <span>Correct Answer</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-3.5 h-3.5 bg-[#fbf0f0] border border-[#e8baba] inline-block" />
+                      <span>Incorrect Answer</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 bg-[#b87333] rounded-full inline-block" />
+                      <span>Admin Corrected</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Focus Question Detail Adjustments Panel */}
+                <div className="lg:col-span-4 bg-white border border-[#1a1a1a]/10 p-5 flex flex-col justify-between">
+                  <div className="text-left">
+                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#b87333] block mb-1">
+                      Active Focal Question Info
+                    </span>
+                    <h5 className="font-serif italic text-lg leading-snug font-bold border-b border-[#1a1a1a]/10 pb-3 mb-4 text-[#1a1a1a]">
+                      Question {selectedQIndex + 1} of 100
+                    </h5>
+
+                    <p className="text-xs font-serif italic text-[#1a1a1a]/90 leading-relaxed bg-[#fcfaf7] p-3 border border-[#1a1a1a]/5 mb-6 min-h-[4.5rem]">
+                      "{QS[selectedQIndex]}"
+                    </p>
+
+                    <div className="space-y-4 mb-6">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-[#5a5a40] uppercase font-bold text-[10px] tracking-wider">Correct Answer Key:</span>
+                        <span className="font-mono font-bold bg-[#eaf7ea] text-[#2d6b2a] px-2.5 py-1 border border-[#8fcf8f] rounded-none">
+                          Option {AK[selectedQIndex]}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-[#5a5a40] uppercase font-bold text-[10px] tracking-wider">Student's Response:</span>
+                        <span className={`font-mono font-bold px-2.5 py-1 border rounded-none ${
+                          studentAnswers[selectedQIndex] === AK[selectedQIndex]
+                            ? 'bg-[#eaf7ea] text-[#2d6b2a] border-[#8fcf8f]'
+                            : 'bg-[#fbf0f0] text-[#8a2020] border-[#e8baba]'
+                        }`}>
+                          Option {studentAnswers[selectedQIndex]}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* interactive options selection */}
+                    <div className="space-y-2.5">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block">
+                        Admin Option Override
+                      </span>
+                      <div className="grid grid-cols-4 gap-2">
+                        {['A', 'B', 'C', 'D'].map(char => {
+                          const isCurrentChoice = studentAnswers[selectedQIndex] === char;
+                          return (
+                            <button
+                              key={char}
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => handleSaveActiveQuestionOverride(selectedQIndex, char)}
+                              className={`py-2 text-xs font-bold transition-all cursor-pointer ${
+                                isCurrentChoice
+                                  ? 'bg-[#1a1a1a] text-white font-mono'
+                                  : 'bg-[#f5f5f0] border border-[#1a1a1a]/10 text-[#1a1a1a] hover:bg-[#1a1a1a]/10 font-mono'
+                              }`}
+                            >
+                              {char}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Option to Undo / Restore original */}
+                    {fbResult?.answersOverride && fbResult.answersOverride[selectedQIndex] !== undefined && (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => handleSaveActiveQuestionOverride(selectedQIndex, null)}
+                        className="w-full mt-3.5 py-1.5 border border-dashed border-[#b87333]/40 text-[#b87333] hover:bg-[#b87333]/5 text-[9px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        Reset to Original Answer ({editingStudent.answers[selectedQIndex]})
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-8 pt-4 border-t border-[#1a1a1a]/10 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setEditingStudent(null)}
+                      className="px-5 py-2 border border-[#1a1a1a] bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-wider transition duration-150 cursor-pointer"
+                    >
+                      Close Adjustments
+                    </button>
+                  </div>
+                </div>
+              </div>
+          </div>
+         );
+      })()}
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-xs text-left">
+          <thead>
+            <tr className="bg-[#f5f5f0] border-b border-[#1a1a1a]/15 text-[#5a5a40] text-[9px] uppercase tracking-widest">
+              <th className="py-4 px-4 font-bold text-center">Rank</th>
+              <th className="py-4 px-4 font-bold">Group</th>
+              <th className="py-4 px-4 font-bold">ID / Reg</th>
+              <th className="py-4 px-4 font-bold">Scholar Name</th>
+              <th className="py-4 px-4 font-bold">Score</th>
+              <th className="py-4 px-4 font-bold">Grade</th>
+              <th className="py-4 px-4 font-bold text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#1a1a1a]/5">
+            {allStudents.map((s, i) => {
+              const passed = (s.score / s.totalMarks) * 100 >= PASS_MARK;
+              const isEditing = editingStudent?.id === s.id && editingStudent?.group === s.group;
+              
+              return (
+                <tr key={`${s.group}_${s.id}`} className={`${isEditing ? 'bg-[#fbf5ee]' : 'hover:bg-[#fcfaf7]'} transition-colors`}>
+                  <td className="py-3 px-4 text-center font-mono">{i + 1}</td>
+                  <td className="py-3 px-4 text-[10px] uppercase font-bold text-[#5a5a40]">{s.groupName}</td>
+                  <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a]">{s.id}</td>
+                  <td className="py-3 px-4 font-serif italic text-sm text-[#1a1a1a]">{s.name}</td>
+                  <td className="py-3 px-4">
+                     <span className="font-serif font-bold text-[#1a1a1a] text-lg">{s.score}</span>
+                     <span className="text-[10px] text-[#5a5a40] ml-1">/ {s.totalMarks}</span>
+                  </td>
+                  <td className="py-3 px-4 font-bold text-[#b87333]">
+                      {getGradeLabel((s.score / s.totalMarks) * 100)}
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                     <button onClick={() => { setEditingStudent(s); setSelectedQIndex(0); }} className="text-[#b87333] font-bold text-[10px] uppercase tracking-wider hover:underline cursor-pointer">
+                        Correct Answer
+                     </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+

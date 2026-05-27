@@ -17,14 +17,7 @@ interface HeaderProps {
 export default function Header({ currentUser, setCurrentUser, activeTab, setActiveTab }: HeaderProps) {
   const simulated = isSimulated();
 
-  const handleLogin = async () => {
-    try {
-      const user = await loginWithGoogle();
-      setCurrentUser(user);
-    } catch (e) {
-      console.error(e);
-    }
-  };
+
 
   const handleLogout = async () => {
     await logoutUser();
@@ -37,7 +30,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
     const updated: SimulatedUserState = {
       ...currentUser,
       role: nextRole,
-      name: nextRole === 'admin' ? 'Dr. Arul Judah (Admin)' : 'Enoch Miller (Student)'
+      name: nextRole === 'admin' ? 'J Arul Judah (Admin)' : 'Enoch Miller (Student)'
     };
     setCurrentUser(updated);
     setSimulatedUser(updated);
@@ -60,13 +53,13 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
               { id: 'commentary', label: 'Commentary' },
               { id: 'media', label: 'Library' },
               { id: 'results', label: 'Student evaluation' },
-              { id: 'announcements', label: 'Bulletin' }
+              { id: 'announcements', label: 'Announcements' }
             ].map(tab => (
               <button
                 key={tab.id}
                 id={`tab-btn-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`text-[11px] font-bold uppercase tracking-widest hover:opacity-50 transition-all cursor-pointer ${
+                className={`text-[11px] font-bold uppercase tracking-widest hover:text-[#b87333] transition-all cursor-pointer ${
                   activeTab === tab.id
                     ? 'underline decoration-1 underline-offset-4 text-[#1a1a1a]'
                     : 'text-[#1a1a1a]/65'
@@ -81,27 +74,39 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           <div className="flex items-center space-x-3" id="header-right-actions">
             
             {/* Database Sync Status Badge */}
-            <div 
-              id="db-status-badge"
-              className={`flex items-center space-x-1.5 px-3 py-1 text-[9px] uppercase font-mono font-bold tracking-wider ${
-                simulated 
-                  ? 'bg-[#f5f5f0] text-[#5a5a40] border border-[#1a1a1a]/10' 
-                  : 'bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/35'
-              }`}
-              title={simulated ? "Operating on browser database" : "Operating on Google Cloud Firestore"}
-            >
-              {simulated ? (
-                <>
-                  <CloudOff className="h-2.5 w-2.5 text-[#5a5a40]" />
-                  <span>Simulator</span>
-                </>
-              ) : (
-                <>
-                  <Cloud className="h-2.5 w-2.5 text-[#b87333] animate-pulse" />
-                  <span>Cloud Live</span>
-                </>
-              )}
-            </div>
+            {currentUser?.role === 'admin' && (
+              <button 
+                id="db-status-badge"
+                onClick={() => {
+                  const switchMode = window.confirm(simulated 
+                    ? "Would you like to reconnect to the live cloud database? Any changes saved in the simulator will remain locally on your browser." 
+                    : "Would you like to switch to the Local Offline Simulator? This is useful for testing without Firestore permission limits and uses your browser's private local storage."
+                  );
+                  if (switchMode) {
+                    localStorage.setItem('bible_study_force_simulation', simulated ? 'false' : 'true');
+                    window.location.reload();
+                  }
+                }}
+                className={`flex items-center space-x-1.5 px-3 py-1 text-[9px] uppercase font-mono font-bold tracking-wider transition-all hover:bg-[#1a1a1a]/5 hover:opacity-85 cursor-pointer ${
+                  simulated 
+                    ? 'bg-[#f5f5f0] text-[#5a5a40] border border-[#1a1a1a]/10' 
+                    : 'bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/35'
+                }`}
+                title={simulated ? "Click to switch to Cloud Mode" : "Click to switch to Local Simulator Mode"}
+              >
+                {simulated ? (
+                  <>
+                    <CloudOff className="h-2.5 w-2.5 text-[#5a5a40]" />
+                    <span>Simulator</span>
+                  </>
+                ) : (
+                  <>
+                    <Cloud className="h-2.5 w-2.5 text-[#b87333] animate-pulse" />
+                    <span>Cloud Live</span>
+                  </>
+                )}
+              </button>
+            )}
 
             {/* Simulated Role Switching Panel for easy testing */}
             {currentUser && (
@@ -117,10 +122,10 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
             )}
 
             {/* Current user auth state */}
-            {currentUser ? (
+            {currentUser && (
               <div className="flex items-center space-x-3" id="user-profile-badge">
                 <div className="text-right hidden sm:block">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-800">{currentUser.name}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#1a1a1a]">{currentUser.name}</p>
                   <p className="text-[9px] text-[#5a5a40] font-mono">{currentUser.email}</p>
                 </div>
                 
@@ -134,21 +139,12 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   <span className="hidden sm:inline ml-1">Sign Out</span>
                 </button>
               </div>
-            ) : (
-              <button
-                onClick={handleLogin}
-                id="btn-login"
-                className="text-[11px] font-bold uppercase tracking-widest border border-[#1a1a1a] px-4 py-2 hover:bg-[#1a1a1a] hover:text-white bg-transparent text-[#1a1a1a] transition-all cursor-pointer"
-                title="Sign in with your administrator account"
-              >
-                <LogIn className="h-4 w-4" />
-                <span className="ml-1.5">Admin Login</span>
-              </button>
             )}
 
           </div>
         </div>
       </div>
+
     </header>
   );
 }
