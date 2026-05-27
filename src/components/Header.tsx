@@ -138,9 +138,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
             {/* Typography brand layout matching the requested style */}
             <div className="flex flex-col">
-              <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f7f5f0] to-[#ded9cf] leading-none">EBAM</h1>
+              <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f7f5f0] to-[#ded9cf] leading-none">EBBS</h1>
               <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.2em] text-[#b87333]/90 mt-1 font-sans">
-                El-Bethel Apostolic Ministries
+                El-Bethel Bible Study
               </p>
             </div>
           </div>
@@ -199,7 +199,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 <BookOpen className="h-4.5 w-4.5" />
               </div>
               <div className="flex flex-col">
-                <span className="font-serif text-sm font-bold tracking-tight text-white leading-none">EBAM</span>
+                <span className="font-serif text-sm font-bold tracking-tight text-white leading-none">EBBS</span>
                 <span className="text-[7.5px] uppercase tracking-wider text-[#b87333] font-bold font-sans mt-0.5">Exegesis Series</span>
               </div>
             </div>
@@ -336,7 +336,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
               <div className="bg-white border border-[#b87333]/20 p-4 mb-6 rounded-xs">
                 <p className="text-xs text-[#1a1a1a] leading-relaxed">
-                  This administration portal helps you migrate all data from <strong className="text-[#b87333]">El-Bethel Apostolic Ministries</strong> safely. 
+                  This administration portal helps you migrate all data from <strong className="text-[#b87333]">El-Bethel Bible Study</strong> safely. 
                   You can download your entire current database (commentaries, videos, bulletin boards, and quiz metrics) to a single portable JSON backup file, 
                   then upload it directly into your manually provisioned Firebase Firestore project config.
                 </p>

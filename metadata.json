@@ -1,5 +1,5 @@
 {
-  "name": "El-Bethel Apostolic Ministries",
+  "name": "El-Bethel Bible Study",
   "description": "An interactive Bible study and educational platform featuring book-by-book rich-text commentary, a YouTube & local media library, an announcements board, and secure student quiz result lookups.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

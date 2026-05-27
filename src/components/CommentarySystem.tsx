@@ -990,7 +990,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             {/* Dynamic Academic Footnote Panel */}
             <div className="mt-8 pt-4 border-t border-[#1a1a1a]/10 text-[9px] uppercase tracking-widest text-[#5a5a40] font-sans font-bold flex items-center space-x-2" id="exegesis-footnote">
               <Landmark className="h-4 w-4 text-[#b87333]" />
-              <span>Veritas Theological Repository &middot; Academic Exegesis Panel</span>
+              <span>El-Bethel Apostolic Ministries </span>
             </div>
 
           </div>
