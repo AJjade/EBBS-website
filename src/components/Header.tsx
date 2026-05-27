@@ -228,18 +228,6 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
             {/* Right Side System Badges & Authorized Administrative Actions */}
             <div className="flex items-center space-x-3" id="header-right-actions">
-              
-              {!currentUser && (
-                <button
-                  onClick={onLoginClick}
-                  id="header-btn-login"
-                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333]/15 hover:bg-[#b87333] border border-[#b87333]/30 text-[#b87333] hover:text-white text-[10px] font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer rounded-sm"
-                  title="Academy Administrator Sign-In"
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  <span>Admin Login</span>
-                </button>
-              )}
 
               {/* Database Sync Status Badge (Only shown to Admin) */}
               {currentUser?.role === 'admin' && (
@@ -412,6 +400,31 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                       className="hidden"
                     />
                   </label>
+                </div>
+
+                {/* Section 3: Target Environment Switch */}
+                <div className="border border-[#b87333]/30 bg-[#b87333]/5 p-4 rounded-xs">
+                  <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
+                    <Database className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    Bypass Iframe & Target Storage Environment
+                  </h4>
+                  <p className="text-[11px] text-[#5a5a40] mb-3 leading-relaxed">
+                    Currently connected to: <strong className="text-[#b87333]">{simulated ? "Local Sandbox Simulator" : "Live Cloud Firestore"}</strong>
+                  </p>
+                  <button
+                    onClick={() => {
+                      const currentlyForced = localStorage.getItem('bible_study_force_simulation') === 'true';
+                      if (currentlyForced) {
+                        localStorage.removeItem('bible_study_force_simulation');
+                      } else {
+                        localStorage.setItem('bible_study_force_simulation', 'true');
+                      }
+                      window.location.reload();
+                    }}
+                    className="w-full flex items-center justify-center space-x-2 py-2 border border-[#b87333]/40 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#b87333] text-[9.5px] font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer"
+                  >
+                    <span>{simulated ? "Switch to Live Cloud Firestore" : "Switch to Local Sandbox Simulator"}</span>
+                  </button>
                 </div>
 
                 {/* Migration instructions context */}

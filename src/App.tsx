@@ -22,18 +22,24 @@ export default function App() {
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
+  const handleGoogleLogin = async () => {
+    try {
+      const user = await loginWithGoogle();
+      if (user) {
+        setCurrentUser(user);
+        setShowLoginModal(false);
+        setLoginError('');
+      }
+    } catch (err: any) {
+      console.error(err);
+      setLoginError(err.message || 'Federated sign-in failed. Inside Studio sandbox, please use the Administrator Passphrase.');
+    }
+  };
+
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!isSimulated()) {
-      try {
-        const user = await loginWithGoogle();
-        setCurrentUser(user);
-      } catch (err) {
-        console.error(err);
-      }
-      return;
-    }
 
+    // Check if the credentials are correct for the admin account
     if (loginEmail === 'aruljudah17@gmail.com' && loginPassword === 'Onemoment150905') {
       const user: SimulatedUserState = {
         uid: 'simulated-admin-1',
@@ -41,12 +47,21 @@ export default function App() {
         name: 'J Arul Judah (Admin)',
         role: 'admin'
       };
+      
+      // Save simulated session in localstorage
       setSimulatedUser(user);
       setCurrentUser(user);
+      
+      // Auto-force simulation mode to bypass sandbox/iframe restrictions
+      localStorage.setItem('bible_study_force_simulation', 'true');
+      
       setShowLoginModal(false);
       setLoginError('');
       setLoginEmail('');
       setLoginPassword('');
+      
+      // Reload to activate forced-simulation mode settings
+      window.location.reload();
     } else {
       setLoginError('Invalid administrator credentials.');
     }
@@ -97,7 +112,7 @@ export default function App() {
          setCurrentUser={setCurrentUser} 
          activeTab={activeTab} 
          setActiveTab={setActiveTab} 
-         onLoginClick={() => isSimulated() ? setShowLoginModal(true) : handleLogin()}
+         onLoginClick={() => setShowLoginModal(true)}
       />
 
 
@@ -115,17 +130,17 @@ export default function App() {
             <p className="mt-0.5 font-serif text-[#b87333] text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
             <p className="mt-1.5 font-serif text-[#5a5a40] text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-[#5a5a40]/60">
-              <span>Cloud Ingress: SSL</span>
-              <span>Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}</span>
+          <div className="flex flex-col sm:flex-row items-center gap-4 group cursor-default">
+            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-[#5a5a40]/60 transition-colors duration-300 group-hover:text-[#b87333]">
+              <span id="footer-ingress-ssl">Cloud Ingress: SSL</span>
+              <span id="footer-auth-node">Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}</span>
             </div>
             
             {!currentUser && (
               <button
-                onClick={() => isSimulated() ? setShowLoginModal(true) : handleLogin()}
+                onClick={() => setShowLoginModal(true)}
                 id="footer-btn-login"
-                className="flex items-center justify-center text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-[#1a1a1a] cursor-pointer bg-transparent border border-[#b87333]/30 hover:border-[#b87333] px-3 py-1.5 transition-all duration-300"
+                className="opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto flex items-center justify-center text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-white cursor-pointer bg-transparent hover:bg-[#b87333]/90 border border-[#b87333]/30 hover:border-[#b87333] px-3 py-1.5 rounded-sm"
                 title="Sign in with your administrator account"
               >
                 <LogIn className="h-3.5 w-3.5 mr-1.5" />
@@ -194,9 +209,22 @@ export default function App() {
                 
                 {loginError && <p className="text-[10px] text-red-600 font-bold uppercase tracking-wider">{loginError}</p>}
                 
-                <div className="pt-4 flex justify-end space-x-3 border-t border-[#1a1a1a]/10 mt-6">
-                  <button type="button" onClick={() => setShowLoginModal(false)} className="text-[9px] font-bold uppercase tracking-widest text-[#1a1a1a] hover:opacity-50 transition px-2">Cancel</button>
-                  <button type="submit" className="bg-[#1a1a1a] text-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors">Authenticate</button>
+                <div className="pt-4 flex justify-between items-center border-t border-[#1a1a1a]/10 mt-6">
+                  <button type="button" onClick={() => setShowLoginModal(false)} className="text-[9px] font-bold uppercase tracking-widest text-[#1a1a1a] hover:opacity-50 transition">Cancel</button>
+                  
+                  <div className="flex space-x-2 items-center">
+                    {/* Google Login for Cloud Mode */}
+                    {!isSimulated() && (
+                      <button 
+                        type="button" 
+                        onClick={handleGoogleLogin} 
+                        className="bg-[#3367d6] text-white px-3 py-2 text-[9px] font-mono font-bold uppercase tracking-wider hover:bg-[#2a56b3] transition-colors"
+                      >
+                        Sign in with Google
+                      </button>
+                    )}
+                    <button type="submit" className="bg-[#1a1a1a] text-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors">Authenticate</button>
+                  </div>
                 </div>
               </form>
             </div>

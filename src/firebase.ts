@@ -103,10 +103,15 @@ if (firebaseConfig && firebaseConfig.apiKey) {
       })
     }, firebaseConfig.firestoreDatabaseId || undefined);
     auth = getAuth(firebaseApp);
-    useSimulation = false;
-    console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
-    // Guarantee that the local simulation force flag is cleared so everyone remains in Cloud Mode
-    localStorage.removeItem('bible_study_force_simulation');
+    
+    // Allow forcing simulation mode to bypass sandbox/iframe Google Auth blocks
+    if (localStorage.getItem('bible_study_force_simulation') === 'true') {
+      useSimulation = true;
+      console.log("Operating in Forced Simulation Mode by administrator preference.");
+    } else {
+      useSimulation = false;
+      console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
+    }
   } catch (err) {
     console.warn("Failed to initialize Firebase SDK, falling back to Local Simulator Mode.", err);
     useSimulation = true;
@@ -290,28 +295,39 @@ if (storedUser) {
 }
 
 export function subscribeToAuth(callback: AuthListener) {
+  authListeners.add(callback);
+  
+  // If there's an active simulated user stored in LocalStorage, prioritize that (bypasses Google Auth iframe restrictions)
+  if (simulatedUser) {
+    callback(simulatedUser);
+  }
+
+  let unsubscribeReal = () => {};
   if (!useSimulation && auth) {
-    return onAuthStateChanged(auth, async (user: User | null) => {
-      if (user) {
-        // Under our fortress rules, admins are identified strictly by this email address
-        const isAdminUser = user.email === 'aruljudah17@gmail.com';
-        callback({
-          uid: user.uid,
-          email: user.email || '',
-          name: user.displayName || 'Authorized Scholar',
-          role: isAdminUser ? 'admin' : 'student'
-        });
-      } else {
-        callback(null);
+    unsubscribeReal = onAuthStateChanged(auth, async (user: User | null) => {
+      // Only set user if there is no active local simulated user
+      if (!simulatedUser) {
+        if (user) {
+          const isAdminUser = user.email === 'aruljudah17@gmail.com';
+          callback({
+            uid: user.uid,
+            email: user.email || '',
+            name: user.displayName || 'Authorized Scholar',
+            role: isAdminUser ? 'admin' : 'student'
+          });
+        } else {
+          callback(null);
+        }
       }
     });
-  } else {
-    authListeners.add(callback);
-    callback(simulatedUser);
-    return () => {
-      authListeners.delete(callback);
-    };
+  } else if (!simulatedUser) {
+    callback(null);
   }
+
+  return () => {
+    authListeners.delete(callback);
+    unsubscribeReal();
+  };
 }
 
 export async function loginWithGoogle(): Promise<SimulatedUserState | null> {
@@ -345,12 +361,18 @@ export async function loginWithGoogle(): Promise<SimulatedUserState | null> {
 }
 
 export async function logoutUser() {
+  simulatedUser = null;
+  localStorage.removeItem(SIMULATED_USER_KEY);
+  // Also clear the force-simulation flag on logout so they can choose again
+  localStorage.removeItem('bible_study_force_simulation');
+  authListeners.forEach(listener => listener(null));
+  
   if (!useSimulation && auth) {
-    await signOut(auth);
-  } else {
-    simulatedUser = null;
-    localStorage.removeItem(SIMULATED_USER_KEY);
-    authListeners.forEach(listener => listener(null));
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.warn("Firebase signOut error:", e);
+    }
   }
 }
 
