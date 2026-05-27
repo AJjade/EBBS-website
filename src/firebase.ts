@@ -94,16 +94,23 @@ if (envApiKey && envProjectId && envAppId) {
 }
 
 // Adjust Database ID dynamically for host environment (prevents breaks on Vercel/external hosting)
-if (firebaseConfig && firebaseConfig.firestoreDatabaseId) {
-  const isAIStudioPreview = typeof window !== 'undefined' && window.location && 
-    (window.location.hostname.includes('asia-southeast1.run.app') || 
-     window.location.hostname.includes('aistudio.google') ||
-     window.location.hostname.includes('webcontainer-api.io') ||
-     window.location.hostname.includes('stackblitz'));
-     
-  if (!isAIStudioPreview && !env.VITE_FIREBASE_FIRESTORE_DATABASE_ID) {
-    console.log("External production/hosting deployment detected. Automatically routing to the standard (default) database ID.");
-    firebaseConfig.firestoreDatabaseId = undefined;
+if (firebaseConfig) {
+  // Allow an explicitly provided database ID to persist, or default if missing
+  if (firebaseConfig.projectId === "el-bethel-bible-study" || !firebaseConfig.projectId.includes("ai-studio")) {
+    if (!firebaseConfig.firestoreDatabaseId) {
+      firebaseConfig.firestoreDatabaseId = undefined;
+    }
+  } else if (firebaseConfig.firestoreDatabaseId) {
+    const isAIStudioPreview = typeof window !== 'undefined' && window.location && 
+      (window.location.hostname.includes('asia-southeast1.run.app') || 
+       window.location.hostname.includes('aistudio.google') ||
+       window.location.hostname.includes('webcontainer-api.io') ||
+       window.location.hostname.includes('stackblitz'));
+       
+    if (!isAIStudioPreview && !env.VITE_FIREBASE_FIRESTORE_DATABASE_ID) {
+      console.log("External production/hosting deployment detected. Automatically routing to the standard (default) database ID.");
+      firebaseConfig.firestoreDatabaseId = undefined;
+    }
   }
 }
 

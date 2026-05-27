@@ -73,7 +73,11 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           window.location.reload();
         }, 2200);
       } catch (err: any) {
-        setMigrateStatus({ type: 'error', message: 'Restoration failed: ' + err.message });
+        let msg = err.message || String(err);
+        if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+          msg = 'Permission Denied! To upload files directly to your live database, you must first switch target database to "Live Cloud Firestore" and authenticate as aruljudah17@gmail.com by clicking "Sign in with Google" at the bottom-right login panel.';
+        }
+        setMigrateStatus({ type: 'error', message: 'Restoration failed: ' + msg });
       } finally {
         setIsProcessing(false);
         e.target.value = '';
