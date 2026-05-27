@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
-import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck } from 'lucide-react';
-import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser } from '../firebase';
+import React, { useState } from 'react';
+import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle } from 'lucide-react';
+import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData } from '../firebase';
 // @ts-ignore
 import ebbcHero2 from '../ebbc-hero2.png';
 
@@ -19,8 +19,68 @@ interface HeaderProps {
 
 export default function Header({ currentUser, setCurrentUser, activeTab, setActiveTab, onLoginClick }: HeaderProps) {
   const simulated = isSimulated();
+  const [showMigrateModal, setShowMigrateModal] = useState(false);
+  const [migrateStatus, setMigrateStatus] = useState<{ type: 'idle' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
+  const [isProcessing, setIsProcessing] = useState(false);
 
+  const handleExportBackup = async () => {
+    setIsProcessing(true);
+    setMigrateStatus({ type: 'idle', message: '' });
+    try {
+      const data = await exportAllData();
+      const stringified = JSON.stringify(data, null, 2);
+      const blob = new Blob([stringified], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `el_bethel_database_backup_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setMigrateStatus({ type: 'success', message: 'Backup file generated and downloaded successfully! This file contains all your commentaries, videos, bulletin boards, and quiz metrics.' });
+    } catch (err: any) {
+      setMigrateStatus({ type: 'error', message: 'Export failed: ' + err.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsProcessing(true);
+    setMigrateStatus({ type: 'idle', message: '' });
+    
+    const fileReader = new FileReader();
+    fileReader.onload = async (event) => {
+      try {
+        const text = event.target?.result as string;
+        const parsed = JSON.parse(text) ?? {};
+        
+        if (!parsed.posts || !parsed.resources || !parsed.announcements || !parsed.quizResults) {
+          throw new Error("Invalid format. The database backup must contain commentaries, videos, bulletins and quiz results collections.");
+        }
+
+        const { successCovers } = await importAllData(parsed as BackupData);
+        setMigrateStatus({ 
+          type: 'success', 
+          message: `Restore complete! Successfully imported: ${successCovers.join(', ')}. Re-syncing view...` 
+        });
+        
+        setTimeout(() => {
+          window.location.reload();
+        }, 2200);
+      } catch (err: any) {
+        setMigrateStatus({ type: 'error', message: 'Restoration failed: ' + err.message });
+      } finally {
+        setIsProcessing(false);
+        e.target.value = '';
+      }
+    };
+    fileReader.readAsText(file);
+  };
 
   const handleLogout = async () => {
     await logoutUser();
@@ -206,6 +266,23 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 </div>
               )}
 
+              {/* Backup & Migrate option for Admin */}
+              {currentUser?.role === 'admin' && (
+                <button
+                  onClick={() => {
+                    setShowMigrateModal(true);
+                    setMigrateStatus({ type: 'idle', message: '' });
+                  }}
+                  id="btn-migrate-data"
+                  className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#b87333]/15 border border-[#b87333]/30 text-[#b87333] hover:bg-[#b87333] hover:text-white hover:border-[#b87333]/40 text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer rounded-sm"
+                  title="Export database or restore a backup file to migrate Firestore instances"
+                >
+                  <Database className="h-3 w-3" />
+                  <span className="hidden sm:inline">Backup & Migrate</span>
+                  <span className="sm:hidden">Backup</span>
+                </button>
+              )}
+
               {/* Simulated Role Switching Panel for testing */}
               {currentUser && (
                 <button
@@ -243,6 +320,126 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           </div>
         </div>
       </div>
+
+      {/* Database Migration Portal Modal Overlay */}
+      {showMigrateModal && (
+        <div className="fixed inset-0 bg-[#1a1a1a]/80 flex items-center justify-center z-[100] backdrop-blur-sm p-4">
+          <div className="bg-[#fcfaf7] border border-[#1a1a1a]/10 max-w-lg w-full shadow-2xl relative overflow-hidden flex flex-col">
+            {/* Top color border ornament */}
+            <div className="h-[4px] bg-gradient-to-r from-[#b87333]/30 via-[#b87333] to-[#b87333]/30"></div>
+            
+            <div className="p-6 overflow-y-auto max-h-[85vh]">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="font-serif text-2xl font-bold italic tracking-tighter text-[#1a1a1a] mb-1">Database Migration Portal</h3>
+                  <p className="text-[10px] font-mono tracking-wider text-[#5a5a40] uppercase font-bold">Cloud Migration & Offsite Backups</p>
+                </div>
+                <button 
+                  onClick={() => setShowMigrateModal(false)}
+                  className="text-stone-400 hover:text-stone-700 font-bold text-lg font-mono px-2"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="bg-white border border-[#b87333]/20 p-4 mb-6 rounded-xs">
+                <p className="text-xs text-[#1a1a1a] leading-relaxed">
+                  This administration portal helps you migrate all data from <strong className="text-[#b87333]">El-Bethel Apostolic Ministries</strong> safely. 
+                  You can download your entire current database (commentaries, videos, bulletin boards, and quiz metrics) to a single portable JSON backup file, 
+                  then upload it directly into your manually provisioned Firebase Firestore project config.
+                </p>
+              </div>
+
+              {/* Status Message Display */}
+              {migrateStatus.type !== 'idle' && (
+                <div className={`p-3.5 mb-6 text-xs flex items-start space-x-2 border rounded-xs ${
+                  migrateStatus.type === 'success' 
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200/60' 
+                    : 'bg-rose-50 text-rose-800 border-rose-200/60'
+                }`}>
+                  {migrateStatus.type === 'success' ? (
+                    <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 animate-bounce" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex-1 font-sans">{migrateStatus.message}</div>
+                </div>
+              )}
+
+              <div className="space-y-6">
+                
+                {/* Section 1: Export Data */}
+                <div className="border border-stone-200/65 bg-white p-4">
+                  <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
+                    <Download className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    Step 1: Save Offsite Backup (Export JSON)
+                  </h4>
+                  <p className="text-[11px] text-[#5a5a40] mb-3.5 leading-relaxed">
+                    Downloads a secure `.json` database snapshot containing all commentaries, sermons, student grades and announcements.
+                  </p>
+                  <button
+                    onClick={handleExportBackup}
+                    disabled={isProcessing}
+                    className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-300 disabled:opacity-45 cursor-pointer"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>{isProcessing ? "Processing Backup..." : "Export Full Database JSON"}</span>
+                  </button>
+                </div>
+
+                {/* Section 2: Import Data */}
+                <div className="border border-stone-200/65 bg-white p-4">
+                  <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
+                    <Upload className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    Step 2: Load / Restore Backup (Import JSON)
+                  </h4>
+                  <p className="text-[11px] text-[#5a5a40] mb-3.5 leading-relaxed">
+                    Restore database data from your saved backup file. This will merge backup records directly into whichever active database storage is connected (Simulation Mode or live Cloud Firestore).
+                  </p>
+                  
+                  <label className="block w-full">
+                    <span className="sr-only">Choose backup file</span>
+                    <div className="border border-dashed border-stone-300 hover:border-[#b87333] transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-[#fcfaf7]">
+                      <Upload className="h-6 w-6 text-[#b87333]/70 mb-1.5 animate-pulse" />
+                      <span className="text-[11.5px] font-bold text-[#1a1a1a] uppercase tracking-wider">Select Backup File</span>
+                      <span className="text-[9.5px] text-[#5a5a40] mt-0.5">Click to browse your computer</span>
+                    </div>
+                    <input
+                      type="file"
+                      accept=".json"
+                      onChange={handleImportBackup}
+                      disabled={isProcessing}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {/* Migration instructions context */}
+                <div className="border-t border-stone-200 pt-4">
+                  <h5 className="text-[9.5px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">How to complete your migration:</h5>
+                  <ol className="text-[10px] text-stone-500 list-decimal pl-4 space-y-1 leading-relaxed">
+                    <li>Log in as admin (Simulation Mode) and click <strong>"Export Full Database JSON"</strong> above to download your data file.</li>
+                    <li>Create your brand new manual project in the Firebase Console.</li>
+                    <li>Add your manual Firebase Config variables on Vercel as environment variables (prefixed with <code className="font-mono text-[9px] text-[#b87333] font-bold">VITE_FIREBASE_</code>).</li>
+                    <li>Launch your app via Vercel, log in with your administrative account, open this Portal, and select your backup file to instantly populate your new manual live Firebase database!</li>
+                  </ol>
+                </div>
+
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-stone-200 flex justify-end">
+                <button
+                  onClick={() => setShowMigrateModal(false)}
+                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
+                >
+                  Close Portal
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
 
     </header>
   );

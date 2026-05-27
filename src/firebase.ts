@@ -746,3 +746,48 @@ export async function removeQuizResult(regNum: string): Promise<void> {
     saveSimData<QuizResult>('quiz_results', filtered);
   }
 }
+
+export interface BackupData {
+  posts: Post[];
+  resources: Resource[];
+  announcements: Announcement[];
+  quizResults: QuizResult[];
+}
+
+export async function exportAllData(): Promise<BackupData> {
+  const posts = await getPosts();
+  const resources = await getResources();
+  const announcements = await getAnnouncements();
+  const quizResults = await getAllQuizResults();
+  return { posts, resources, announcements, quizResults };
+}
+
+export async function importAllData(data: BackupData): Promise<{ successCovers: string[] }> {
+  const covers: string[] = [];
+  if (Array.isArray(data.posts)) {
+    for (const post of data.posts) {
+      await savePost(post);
+    }
+    covers.push(`${data.posts.length} commentaries`);
+  }
+  if (Array.isArray(data.resources)) {
+    for (const res of data.resources) {
+      await saveResource(res);
+    }
+    covers.push(`${data.resources.length} resource lessons`);
+  }
+  if (Array.isArray(data.announcements)) {
+    for (const ann of data.announcements) {
+      await saveAnnouncement(ann);
+    }
+    covers.push(`${data.announcements.length} bulletin updates`);
+  }
+  if (Array.isArray(data.quizResults)) {
+    for (const res of data.quizResults) {
+      await saveQuizResult(res);
+    }
+    covers.push(`${data.quizResults.length} student grades`);
+  }
+  return { successCovers: covers };
+}
+
