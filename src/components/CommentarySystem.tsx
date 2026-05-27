@@ -451,7 +451,6 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   setSelectedPost(post);
                   setIsEditing(false);
                   setMobileView('reader');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className={`p-4 border text-left cursor-pointer transition-all ${
                   selectedPost?.id === post.id && !isEditing
