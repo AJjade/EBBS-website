@@ -59,10 +59,7 @@ let useSimulation = true;
 const configFiles = (import.meta as any).glob('../firebase-applet-config.json', { eager: true });
 const hasConfig = Object.keys(configFiles).length > 0;
 
-if (localStorage.getItem('bible_study_force_simulation') === 'true') {
-  useSimulation = true;
-  console.log("Forced Local Simulator Mode via LocalStorage override.");
-} else if (hasConfig) {
+if (hasConfig) {
   try {
     const configModule: any = Object.values(configFiles)[0];
     const firebaseConfig = configModule.default || configModule;
@@ -72,6 +69,8 @@ if (localStorage.getItem('bible_study_force_simulation') === 'true') {
       auth = getAuth(firebaseApp);
       useSimulation = false;
       console.log("Firebase initialized successfully in Cloud Mode with DB ID:", firebaseConfig.firestoreDatabaseId);
+      // Guarantee that the local simulation force flag is cleared so everyone remains in Cloud Mode
+      localStorage.removeItem('bible_study_force_simulation');
     }
   } catch (err) {
     console.warn("Failed to initialize Firebase SDK, falling back to Local Simulator Mode.", err);

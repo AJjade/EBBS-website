@@ -74,39 +74,27 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           <div className="flex items-center space-x-3" id="header-right-actions">
             
             {/* Database Sync Status Badge */}
-            {currentUser?.role === 'admin' && (
-              <button 
-                id="db-status-badge"
-                onClick={() => {
-                  const switchMode = window.confirm(simulated 
-                    ? "Would you like to reconnect to the live cloud database? Any changes saved in the simulator will remain locally on your browser." 
-                    : "Would you like to switch to the Local Offline Simulator? This is useful for testing without Firestore permission limits and uses your browser's private local storage."
-                  );
-                  if (switchMode) {
-                    localStorage.setItem('bible_study_force_simulation', simulated ? 'false' : 'true');
-                    window.location.reload();
-                  }
-                }}
-                className={`flex items-center space-x-1.5 px-3 py-1 text-[9px] uppercase font-mono font-bold tracking-wider transition-all hover:bg-[#1a1a1a]/5 hover:opacity-85 cursor-pointer ${
-                  simulated 
-                    ? 'bg-[#f5f5f0] text-[#5a5a40] border border-[#1a1a1a]/10' 
-                    : 'bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/35'
-                }`}
-                title={simulated ? "Click to switch to Cloud Mode" : "Click to switch to Local Simulator Mode"}
-              >
-                {simulated ? (
-                  <>
-                    <CloudOff className="h-2.5 w-2.5 text-[#5a5a40]" />
-                    <span>Simulator</span>
-                  </>
-                ) : (
-                  <>
-                    <Cloud className="h-2.5 w-2.5 text-[#b87333] animate-pulse" />
-                    <span>Cloud Live</span>
-                  </>
-                )}
-              </button>
-            )}
+            <div 
+              id="db-status-badge"
+              className={`flex items-center space-x-1.5 px-3 py-1 text-[9px] uppercase font-mono font-bold tracking-wider ${
+                simulated 
+                  ? 'bg-[#f5f5f0] text-[#5a5a40] border border-[#1a1a1a]/10' 
+                  : 'bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/35'
+              }`}
+              title={simulated ? "Operating in local simulation mode" : "Connected to Live Cloud Database"}
+            >
+              {simulated ? (
+                <>
+                  <CloudOff className="h-2.5 w-2.5 text-[#5a5a40]" />
+                  <span>Simulator</span>
+                </>
+              ) : (
+                <>
+                  <Cloud className="h-2.5 w-2.5 text-[#b87333] animate-pulse" />
+                  <span>Cloud Live</span>
+                </>
+              )}
+            </div>
 
             {/* Simulated Role Switching Panel for easy testing */}
             {currentUser && (
