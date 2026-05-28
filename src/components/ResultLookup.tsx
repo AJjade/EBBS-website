@@ -37,6 +37,16 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       setFirebaseResults(data);
     }
     fetchOverrides();
+
+    // Center registration/serial number search bar on mobile on load
+    if (window.innerWidth < 1024) {
+      setTimeout(() => {
+        const searchBoxEl = document.getElementById('transcript-search-box');
+        if (searchBoxEl) {
+          searchBoxEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 150);
+    }
   }, []);
 
   const handleLookup = (e?: React.FormEvent) => {
@@ -90,7 +100,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       </div>
 
       {/* Lookup Card Box */}
-      <div className="bg-transparent border border-[#1a1a1a]/10 p-6 sm:p-8 flex flex-col justify-center text-center max-w-2xl mx-auto w-full">
+      <div id="transcript-search-box" className="bg-transparent border border-[#1a1a1a]/10 p-6 sm:p-8 flex flex-col justify-center text-center max-w-2xl mx-auto w-full">
         <div className="mx-auto bg-[#f5f5f0] border border-[#1a1a1a]/10 p-2.5 flex items-center justify-center text-[#b87333] w-12 h-12 mb-4">
           <GraduationCap className="h-6 w-6" />
         </div>
