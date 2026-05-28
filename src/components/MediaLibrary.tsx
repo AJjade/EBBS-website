@@ -49,6 +49,16 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
 
   useEffect(() => {
     fetchResources();
+    if (window.innerWidth < 1024) {
+      setTimeout(() => {
+        const videoEl = document.getElementById('media-viewer-stage');
+        if (videoEl) {
+          videoEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, []);
 
   // Secure YouTube URL converter to iframe-friendly embed format
@@ -378,7 +388,15 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
               <div
                 key={res.id}
                 id={`media-tile-${res.id}`}
-                onClick={() => setSelectedMedia(res)}
+                onClick={() => {
+                  setSelectedMedia(res);
+                  if (res.type === 'youtube' && window.innerWidth < 1024) {
+                    const videoEl = document.getElementById('media-viewer-stage');
+                    if (videoEl) {
+                      videoEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }
+                }}
                 className={`p-3 border flex items-start justify-between cursor-pointer transition ${
                   selectedMedia?.id === res.id
                     ? 'bg-[#f5f5f0] border-l-4 border-l-[#b87333] border-t-[#1a1a1a]/10 border-b-[#1a1a1a]/10 border-r-[#1a1a1a]/10'
