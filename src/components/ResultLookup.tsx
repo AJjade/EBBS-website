@@ -7,6 +7,8 @@ import { QuizResult } from '../types';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, CheckCircle2, AlertCircle, ChevronDown, BookOpen, Users, Award, FileCheck, Check, X } from 'lucide-react';
 import { getResources, saveResource, removeResource, SimulatedUserState, getAllQuizResults, saveQuizResult } from '../firebase';
+import confetti from 'canvas-confetti';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   AK_A,
   AK_B,
@@ -223,6 +225,30 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
   const passed = correct >= PASS_MARK;
   const margin = Math.abs(correct - PASS_MARK);
 
+  useEffect(() => {
+    if (p >= 90) {
+      const duration = 3 * 1000;
+      const animationEnd = Date.now() + duration;
+      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+      const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+      const interval: any = setInterval(function() {
+        const timeLeft = animationEnd - Date.now();
+
+        if (timeLeft <= 0) {
+          return clearInterval(interval);
+        }
+
+        const particleCount = 50 * (timeLeft / duration);
+        confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+        confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+      }, 250);
+      
+      return () => clearInterval(interval);
+    }
+  }, [p]);
+
   return (
     <div className="w-full flex flex-col space-y-6">
       
@@ -243,7 +269,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 text-left">
+        <div className="flex justify-between items-start gap-4 mb-8 text-left">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Student Scholar</p>
             <p className="text-xl font-bold text-[#1a1a1a] mt-1 font-serif">{student.name}</p>
@@ -251,7 +277,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
               {grp === 'A' ? 'GROUP A · ORIGINAL' : 'GROUP B · NEW MEMBERS'}
             </span>
           </div>
-          <div>
+          <div className="text-right">
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">{grp === 'A' ? 'Serial No.' : 'Reg. No.'}</p>
             <p className="text-xl font-mono font-bold text-[#1a1a1a] mt-1">{student.id}</p>
           </div>
@@ -268,25 +294,53 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
           </span>
         </div>
 
-        {/* Marks Display Grid */}
-        <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-          <div className="border-r border-[#1a1a1a]/10">
-            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Correct</span>
-            <span className="text-2xl font-serif font-bold text-[#2d6b2a] mt-1 block">{correct}</span>
+        {/* High Score Celebration or Standard Banner */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className={`relative overflow-hidden border p-8 mb-8 text-center flex flex-col items-center justify-center bg-[#fcfaf7] ${
+            p >= 90 
+              ? 'border-[#b87333]/40 shadow-xl shadow-[#b87333]/5' 
+              : 'border-[#1a1a1a]/10'
+          }`}
+        >
+          {p >= 90 && (
+            <motion.div 
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-[#b87333]/5 to-transparent skew-x-12"
+              initial={{ x: '-100%' }}
+              animate={{ x: '200%' }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            />
+          )}
+          
+          <span className={`text-[10px] uppercase font-bold tracking-widest block mb-2 ${p >= 90 ? 'text-[#b87333]' : 'text-[#5a5a40]'}`}>
+            Final Examination Score
+          </span>
+          
+          <motion.div 
+            initial={{ scale: 0.5 }}
+            animate={{ scale: p >= 90 ? [1, 1.05, 1] : 1 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
+            className={`font-serif italic font-black flex items-baseline justify-center space-x-1 ${
+              p >= 90 ? 'text-6xl sm:text-7xl text-[#1a1a1a]' : 'text-5xl sm:text-6xl text-[#1a1a1a]'
+            }`}
+          >
+            <span>{p}</span>
+            <span className="font-sans font-bold text-3xl sm:text-4xl text-[#5a5a40]">/ 100</span>
+          </motion.div>
+          
+          <div className="grid grid-cols-2 gap-8 mt-6 w-full max-w-xs mx-auto">
+            <div className="text-center bg-white border border-[#1a1a1a]/10 py-3">
+              <span className="text-[9px] uppercase font-bold tracking-wider block text-[#5a5a40]">Correct</span>
+              <span className="text-xl font-serif font-bold mt-1 text-[#2d6b2a]">{correct}</span>
+            </div>
+            <div className="text-center bg-white border border-[#1a1a1a]/10 py-3">
+              <span className="text-[9px] uppercase font-bold tracking-wider block text-[#5a5a40]">Wrong</span>
+              <span className="text-xl font-serif font-bold mt-1 text-[#8a2020]">{wrong.length}</span>
+            </div>
           </div>
-          <div className="border-r sm:border-r border-[#1a1a1a]/10">
-            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Wrong</span>
-            <span className="text-2xl font-serif font-bold text-[#8a2020] mt-1 block">{wrong.length}</span>
-          </div>
-          <div className="border-r border-[#1a1a1a]/10 mt-4 sm:mt-0">
-            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Percentage</span>
-            <span className="text-2xl font-serif font-bold text-[#1a1a1a] mt-1 block">{p}%</span>
-          </div>
-          <div className="mt-4 sm:mt-0">
-            <span className="text-[9px] text-[#5a5a40] uppercase font-bold tracking-wider block">Grade</span>
-            <span className="text-2xl font-serif font-bold text-[#b87333] mt-1 block">{gl}</span>
-          </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* 2. Book-wise Breakdown */}
