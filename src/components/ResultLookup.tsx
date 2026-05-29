@@ -51,6 +51,17 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     }
   }, []);
 
+  useEffect(() => {
+    if (searchTriggered) {
+      setTimeout(() => {
+        const resultsEl = document.getElementById('results-area');
+        if (resultsEl) {
+          resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  }, [searchTriggered]);
+
   const handleLookup = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!lookupValue.trim()) return;
@@ -155,7 +166,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 
       {/* Results Area */}
       {searchTriggered && (
-        <div className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
+        <div id="results-area" className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
           {viewingTeacherDashboard ? (
             <TeacherDashboard />
           ) : !student ? (
