@@ -66,9 +66,9 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
     if (!rawUrl) return '';
     if (rawUrl.includes('/embed/')) return rawUrl;
     
-    // Check form factor watch?v=ID
+    // Check form factor watch?v=ID or live/ID
     let videoId = '';
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]*).*/;
     const match = rawUrl.match(regExp);
     if (match && match[2].length === 11) {
       videoId = match[2];
