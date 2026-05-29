@@ -150,7 +150,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
               required
               placeholder={currentGroup === 1 ? 'Serial No (e.g. 20)' : 'Reg No (e.g. 266473)'}
               value={lookupValue}
-              onChange={(e) => setLookupValue(e.target.value)}
+              onChange={(e) => { setLookupValue(e.target.value); setSearchTriggered(false); }}
               className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#b87333] font-mono font-bold text-center tracking-widest"
             />
           </div>
