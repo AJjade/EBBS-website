@@ -54,10 +54,24 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   useEffect(() => {
     if (searchTriggered) {
       setTimeout(() => {
-        const resultsEl = document.getElementById('results-area');
-        if (resultsEl) {
-          const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20; // 20px padding
-          window.scrollTo({ top: y, behavior: 'smooth' });
+        if (window.innerWidth < 1024) {
+          const nameArea = document.getElementById('student-name-area');
+          if (nameArea) {
+            const y = nameArea.getBoundingClientRect().top + window.scrollY - 10;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          } else {
+            const resultsEl = document.getElementById('results-area');
+            if (resultsEl) {
+              const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20;
+              window.scrollTo({ top: y, behavior: 'smooth' });
+            }
+          }
+        } else {
+          const resultsEl = document.getElementById('results-area');
+          if (resultsEl) {
+            const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
         }
       }, 100);
     }
@@ -281,7 +295,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
           </div>
         </div>
 
-        <div className="flex justify-between items-start gap-4 mb-8 text-left">
+        <div id="student-name-area" className="flex justify-between items-start gap-4 mb-8 text-left">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Student Scholar</p>
             <p className="text-xl font-bold text-[#1a1a1a] mt-1 font-serif">{student.name}</p>
