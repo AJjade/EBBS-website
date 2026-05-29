@@ -14,8 +14,12 @@ import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn } from 'lu
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<SimulatedUserState | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('commentary');
+  const [activeTab, setActiveTab] = useState<string>(() => localStorage.getItem('activeTab') || 'commentary');
   const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('activeTab', activeTab);
+  }, [activeTab]);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
