@@ -54,9 +54,14 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   useEffect(() => {
     if (searchTriggered) {
       setTimeout(() => {
-        const resultsEl = document.getElementById('results-area');
-        if (resultsEl) {
-          resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const scoreArea = document.getElementById('main-score-area');
+        if (scoreArea) {
+          scoreArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          const resultsEl = document.getElementById('results-area');
+          if (resultsEl) {
+            resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         }
       }, 100);
     }
@@ -306,7 +311,8 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
         </div>
 
         {/* High Score Celebration or Standard Banner */}
-        <motion.div 
+        <motion.div
+          id="main-score-area"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
