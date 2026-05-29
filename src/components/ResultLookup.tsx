@@ -54,14 +54,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   useEffect(() => {
     if (searchTriggered) {
       setTimeout(() => {
-        const scoreArea = document.getElementById('main-score-area');
-        if (scoreArea) {
-          scoreArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-          const resultsEl = document.getElementById('results-area');
-          if (resultsEl) {
-            resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
+        const resultsEl = document.getElementById('results-area');
+        if (resultsEl) {
+          const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20; // 20px padding
+          window.scrollTo({ top: y, behavior: 'smooth' });
         }
       }, 100);
     }
