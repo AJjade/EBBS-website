@@ -25,6 +25,7 @@ import {
 } from 'firebase/firestore';
 import { Post, Resource, QuizResult, Announcement, UserProfile } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
+import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 
 // Operation Types defined by specs
 export enum OperationType {
@@ -175,39 +176,44 @@ const SEED_RESOURCES: Resource[] = [
   }
 ];
 
-const SEED_RESULTS: QuizResult[] = [
-  {
+// Construct complete organic student records database for Firebase seeding (Groups A & B)
+const SEED_RESULTS: QuizResult[] = [];
+
+function calcScoreSpecial(answers: string[], key: string[]) {
+  return answers.reduce((acc: number, ans: string, i: number) => acc + (ans === key[i] ? 1 : 0), 0);
+}
+
+Object.values(STUDENTS_A).forEach((s: any) => {
+  const scoreVal = calcScoreSpecial(s.answers, AK_A);
+  SEED_RESULTS.push({
+    id: `A_${s.id}`,
+    registrationNumber: String(s.id),
+    studentName: s.name,
     quizTitle: 'May 2026 Quiz',
-    score: 96,
-    remarks: 'B',
-    id: 'B_715208',
+    score: scoreVal,
+    totalMarks: 100,
+    remarks: 'A',
+    answers: s.answers,
     answersOverride: {},
-    registrationNumber: '715208',
-    studentName: 'Mrs. Rupa Vittal Rao',
-    createdAt: '2026-05-26T16:59:51.034Z',
-    totalMarks: 100
-  },
-  {
+    createdAt: '2026-05-26T12:00:00.000Z'
+  });
+});
+
+Object.values(STUDENTS_B).forEach((s: any) => {
+  const scoreVal = calcScoreSpecial(s.answers, AK_B);
+  SEED_RESULTS.push({
+    id: `B_${s.id}`,
+    registrationNumber: String(s.id),
+    studentName: s.name,
+    quizTitle: 'May 2026 Quiz',
+    score: scoreVal,
     totalMarks: 100,
-    createdAt: '2026-05-22T09:30:00.000Z',
-    registrationNumber: 'STUDENT-2026-002',
-    id: 'STUDENT-2026-002',
-    remarks: 'Good grasp of the covenantal themes. Review the wilderness itinerary in Numbers for final exams.',
-    score: 82,
-    studentName: 'Sarah Jenkins',
-    quizTitle: 'Pentateuch & Torah Midterm'
-  },
-  {
-    id: 'STUDENT-2026-001',
-    score: 95,
-    remarks: 'Outstanding performance! Strong command of Hebrew terms and structural flow in Genesis. Keep up the brilliant scholarship.',
-    studentName: 'Judah Arul',
-    quizTitle: 'Pentateuch & Torah Midterm',
-    totalMarks: 100,
-    createdAt: '2026-05-22T08:00:00.000Z',
-    registrationNumber: 'STUDENT-2026-001'
-  }
-];
+    remarks: 'B',
+    answers: s.answers,
+    answersOverride: {},
+    createdAt: '2026-05-26T12:00:00.000Z'
+  });
+});
 
 const SEED_ANNOUNCEMENTS: Announcement[] = [
   {

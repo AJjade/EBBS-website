@@ -16,9 +16,7 @@ import {
   BOOKS_B,
   PASS_MARK,
   QS_A,
-  QS_B,
-  STUDENTS_A,
-  STUDENTS_B
+  QS_B
 } from '../data/quizData';
 
 interface ResultLookupProps {
@@ -98,20 +96,28 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   };
 
   const getStudent = () => {
-    const val = parseInt(lookupValue.trim(), 10);
-    if (isNaN(val)) return null;
-    const baseStudent = currentGroup === 1 ? STUDENTS_A[val] : STUDENTS_B[val];
-    if (!baseStudent) return null;
+    const val = lookupValue.trim();
+    if (!val) return null;
 
-    const fbDocId = `${currentGroup === 1 ? 'A' : 'B'}_${baseStudent.id}`;
-    const fbResult = firebaseResults.find(r => r.id === fbDocId);
-    let answers = [...baseStudent.answers];
-    if (fbResult?.answersOverride) {
-       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+    const targetGroupCode = currentGroup === 1 ? 'A' : 'B';
+    const sRecord = firebaseResults.find(r => 
+      r.registrationNumber === val && r.remarks === targetGroupCode
+    );
+    if (!sRecord) return null;
+
+    let answers = [...sRecord.answers];
+    if (sRecord.answersOverride) {
+       Object.entries(sRecord.answersOverride).forEach(([q, ans]) => {
           answers[Number(q)] = ans as string;
        });
     }
-    return { ...baseStudent, answers };
+
+    return {
+      id: Number(sRecord.registrationNumber),
+      name: sRecord.studentName,
+      group: sRecord.remarks,
+      answers: answers
+    };
   };
 
   const student = getStudent();
@@ -518,6 +524,7 @@ function TeacherDashboard() {
         score: existing?.score || editingStudent.score,
         totalMarks: 100,
         remarks: editingStudent.group,
+        answers: editingStudent.answers,
         answersOverride: updatedOverrides,
         createdAt: existing?.createdAt || new Date().toISOString()
      };
@@ -539,28 +546,25 @@ function TeacherDashboard() {
 
   let allStudents: any[] = [];
 
-  Object.values(STUDENTS_A).forEach((s: any) => {
-    const fbResult = results.find(r => r.id === `A_${s.id}`);
-    const answers = [...s.answers];
-    if (fbResult?.answersOverride) {
-       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+  results.forEach((r) => {
+    const isGroupA = r.remarks === 'A';
+    const AK = isGroupA ? AK_A : AK_B;
+    const answers = [...r.answers];
+    if (r.answersOverride) {
+       Object.entries(r.answersOverride).forEach(([q, ans]) => {
           answers[Number(q)] = ans as string;
        });
     }
-    const score = calcScore(answers, AK_A);
-    allStudents.push({...s, answers, score, totalMarks: 100, groupName: 'Group A (Kids)'});
-  });
-
-  Object.values(STUDENTS_B).forEach((s: any) => {
-    const fbResult = results.find(r => r.id === `B_${s.id}`);
-    const answers = [...s.answers];
-    if (fbResult?.answersOverride) {
-       Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
-          answers[Number(q)] = ans as string;
-       });
-    }
-    const score = calcScore(answers, AK_B);
-    allStudents.push({...s, answers, score, totalMarks: 100, groupName: 'Group B (Adults)'});
+    const score = calcScore(answers, AK);
+    allStudents.push({
+      id: Number(r.registrationNumber),
+      name: r.studentName,
+      group: r.remarks,
+      answers: r.answers,
+      score,
+      totalMarks: 100,
+      groupName: isGroupA ? 'Group A (Kids)' : 'Group B (Adults)'
+    });
   });
 
   allStudents.sort((a, b) => (b.score / b.totalMarks) - (a.score / a.totalMarks));

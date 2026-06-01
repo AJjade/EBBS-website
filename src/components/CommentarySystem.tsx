@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Filter, Edit, Trash2, BookOpen, Tag, Calendar, User, Eye, EyeOff, Bold, Italic, Heading, Quote, List, Landmark } from 'lucide-react';
+import { Search, Plus, Filter, Edit, Trash2, BookOpen, Tag, Calendar, User, Eye, EyeOff, Bold, Italic, Heading, Quote, List, Landmark, FileText, Download } from 'lucide-react';
 import { Post } from '../types';
 import { getPosts, savePost, removePost, SimulatedUserState } from '../firebase';
 
@@ -290,6 +290,442 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     }
   };
 
+  const downloadWordFile = (htmlContent: string, fileName: string) => {
+    const blob = new Blob(['\ufeff' + htmlContent], {
+      type: 'application/msword;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const generateBookHtml = (bookName: string, postsToExport: Post[]) => {
+    const sortedPosts = [...postsToExport].sort((a, b) => a.bibleChapter - b.bibleChapter);
+    let chaptersHtml = '';
+    
+    sortedPosts.forEach((post) => {
+      const editDate = new Date(post.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+      chaptersHtml += `
+        <div class="chapter-container">
+          <h2 class="chapter-heading">${post.bibleBook} ${post.bibleChapter} — ${post.title}</h2>
+          <div class="meta-info">Document Version: ${editDate} | Academic Series</div>
+          <div class="tags-row">
+            ${post.tags.map(t => `<span class="tag-badge">#${t}</span>`).join(' ')}
+          </div>
+          
+          <div class="lang-section">
+            <h3 class="section-title">English Commentary & Exegesis</h3>
+            <div class="theology-content">
+              ${post.content || '<p class="no-content">No English notes available.</p>'}
+            </div>
+          </div>
+
+          ${post.outlineKids ? `
+          <div class="lang-section kids-section">
+            <h3 class="section-title" style="color: #b87333;">English Study Outline (For Kids)</h3>
+            <div class="theology-content">
+              ${post.outlineKids}
+            </div>
+          </div>
+          ` : ''}
+
+          ${(post.contentTamil || post.outlineKidsTamil) ? `
+          <div class="lang-section text-tamil">
+            <h3 class="section-title">தமிழ் உரை விளக்கம் (Tamil Exegesis)</h3>
+            <div class="theology-content">
+              ${post.contentTamil || '<p class="no-content">தமிழ் உரை விளக்கம் இன்னும் சேர்க்கப்படவில்லை.</p>'}
+            </div>
+          </div>
+          ` : ''}
+
+          ${post.outlineKidsTamil ? `
+          <div class="lang-section kids-section text-tamil">
+            <h3 class="section-title" style="color: #b87333;">குழந்தைகளுக்கான விளக்கம் (Tamil Kids Outline)</h3>
+            <div class="theology-content">
+              ${post.outlineKidsTamil}
+            </div>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    });
+
+    return `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>${bookName} Exegesis Notebook - El-Bethel</title>
+        <!--[if gte mso 9]>
+        <xml>
+          <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+          </w:WordDocument>
+        </xml>
+        <![endif]-->
+        <style>
+          @page {
+            size: 8.5in 11in;
+            margin: 1.0in 1.0in 1.0in 1.0in;
+          }
+          body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 11.5pt;
+            line-height: 1.6;
+            color: #2b2b2b;
+          }
+          .cover {
+            text-align: center;
+            margin-top: 1.5in;
+            margin-bottom: 2.0in;
+          }
+          .cover-title {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 28pt;
+            font-weight: bold;
+            color: #b87333;
+            margin-bottom: 12pt;
+          }
+          .cover-subtitle {
+            font-size: 14pt;
+            font-style: italic;
+            color: #5a5a40;
+            margin-bottom: 30pt;
+          }
+          .cover-divider {
+            width: 200px;
+            height: 2px;
+            background-color: #b87333;
+            margin: 30pt auto;
+          }
+          .cover-institution {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            color: #1a1a1a;
+            margin-bottom: 6pt;
+          }
+          .cover-meta {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 10pt;
+            color: #666666;
+            margin-top: 100pt;
+          }
+          .page-break {
+            page-break-after: always;
+          }
+          .chapter-container {
+            margin-bottom: 40pt;
+          }
+          .chapter-heading {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 20pt;
+            color: #1a1a1a;
+            border-bottom: 1.5pt solid #b87333;
+            padding-bottom: 4pt;
+            margin-top: 40pt;
+            margin-bottom: 10pt;
+            page-break-before: always;
+          }
+          .meta-info {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 9pt;
+            color: #666666;
+            margin-bottom: 12pt;
+            font-style: italic;
+          }
+          .tags-row {
+            margin-bottom: 18pt;
+          }
+          .tag-badge {
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f0;
+            border: 1px solid #e0e0d8;
+            padding: 2pt 5pt;
+            font-size: 8.5pt;
+            color: #5a5a40;
+            margin-right: 4pt;
+          }
+          .lang-section {
+            margin-bottom: 24pt;
+          }
+          .kids-section {
+            background-color: #faf9f5;
+            padding: 10pt;
+            border: 1px dashed #b87333;
+            margin-top: 10pt;
+          }
+          .section-title {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 13pt;
+            color: #b87333;
+            margin-top: 15pt;
+            margin-bottom: 8pt;
+            font-weight: bold;
+            border-left: 3px solid #1a1a1a;
+            padding-left: 6pt;
+          }
+          .theology-content {
+            text-align: justify;
+          }
+          p {
+            margin-top: 0;
+            margin-bottom: 10pt;
+            text-align: justify;
+          }
+          blockquote {
+            font-style: italic;
+            border-left: 3pt solid #b87333;
+            padding-left: 12pt;
+            margin-left: 12pt;
+            margin-top: 12pt;
+            margin-bottom: 12pt;
+            color: #4a4a4a;
+            background-color: #faf9f6;
+          }
+          ul, ol {
+            margin-top: 0;
+            margin-bottom: 12pt;
+            padding-left: 20pt;
+          }
+          li {
+            margin-bottom: 4pt;
+            text-align: justify;
+          }
+          .no-content {
+            color: #999999;
+            font-style: italic;
+          }
+          .text-tamil {
+            font-family: 'Latha', 'Tamil Sangam MN', 'Times New Roman', serif;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="cover">
+          <div class="cover-institution">EL-BETHEL APOSTOLIC MINISTRIES</div>
+          <div class="cover-subtitle">Seminary Academic Registry & Library</div>
+          <div class="cover-divider"></div>
+          <h1 class="cover-title">${bookName.toUpperCase()}</h1>
+          <div class="cover-subtitle">Complete Exposition & Theological Commentary</div>
+          <div class="cover-meta">
+            Compiled dynamically from active cloud study indexes<br>
+            Date: ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}<br>
+            Total chapters included: ${postsToExport.length}
+          </div>
+        </div>
+        
+        <div class="page-break"></div>
+
+        <div style="margin-top: 40pt; margin-bottom: 40pt;">
+          <h2 style="font-family: 'Century Gothic', Arial, sans-serif; color: #1a1a1a; border-bottom: 1.5pt solid #1a1a1a; padding-bottom: 4pt;">Index of Chapters</h2>
+          <table style="width: 100%; border-collapse: collapse; margin-top: 15pt;">
+            ${sortedPosts.map(p => `
+              <tr>
+                <td style="font-family: 'Century Gothic', Arial, sans-serif; font-size: 11pt; padding: 6pt 0; width: 70%; border-bottom: 1px solid #eeeeee;">
+                  <strong>${p.bibleBook} ${p.bibleChapter}</strong>: ${p.title}
+                </td>
+                <td style="font-family: 'Century Gothic', Arial, sans-serif; font-size: 10pt; text-align: right; font-style: italic; color: #666666; border-bottom: 1px solid #eeeeee;">
+                  Exegesis Dossier
+                </td>
+              </tr>
+            `).join('')}
+          </table>
+        </div>
+
+        <div class="page-break"></div>
+        ${chaptersHtml}
+      </body>
+      </html>
+    `;
+  };
+
+  const generateChapterHtml = (post: Post) => {
+    const editDate = new Date(post.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    return `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>${post.bibleBook} ${post.bibleChapter} - Commentary</title>
+        <!--[if gte mso 9]>
+        <xml>
+          <w:WordDocument>
+            <w:View>Print</w:View>
+            <w:Zoom>100</w:Zoom>
+            <w:DoNotOptimizeForBrowser/>
+          </w:WordDocument>
+        </xml>
+        <![endif]-->
+        <style>
+          body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 11.5pt;
+            line-height: 1.6;
+            color: #2b2b2b;
+            margin: 1.0in 1.0in 1.0in 1.0in;
+          }
+          .header {
+            text-align: center;
+            border-bottom: 2px solid #b87333;
+            padding-bottom: 10pt;
+            margin-bottom: 24pt;
+          }
+          .institution {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 10pt;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #5a5a40;
+          }
+          .chapter-title {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 22pt;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-top: 6pt;
+            margin-bottom: 4pt;
+          }
+          .meta-info {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 9pt;
+            color: #666666;
+            margin-bottom: 6pt;
+          }
+          .tag-badge {
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f0;
+            padding: 2pt 5pt;
+            font-size: 8pt;
+            color: #5a5a40;
+            margin-right: 4pt;
+            border: 1px solid #e0e0d8;
+          }
+          .section-title {
+            font-family: 'Century Gothic', 'Arial', sans-serif;
+            font-size: 13pt;
+            color: #b87333;
+            margin-top: 20pt;
+            margin-bottom: 8pt;
+            font-weight: bold;
+            border-left: 3px solid #1a1a1a;
+            padding-left: 6pt;
+          }
+          p {
+            margin-top: 0;
+            margin-bottom: 10pt;
+            text-align: justify;
+          }
+          blockquote {
+            font-style: italic;
+            border-left: 3pt solid #b87333;
+            padding-left: 12pt;
+            margin-left: 12pt;
+            margin-top: 12pt;
+            margin-bottom: 12pt;
+            color: #4a4a4a;
+            background-color: #faf9f6;
+          }
+          ul, ol {
+            margin-top: 0;
+            margin-bottom: 12pt;
+            padding-left: 20pt;
+          }
+          li {
+            margin-bottom: 4pt;
+            text-align: justify;
+          }
+          .kids-section {
+            background-color: #faf9f5;
+            padding: 10pt;
+            border: 1px dashed #b87333;
+            margin-top: 10pt;
+          }
+          .text-tamil {
+            font-family: 'Latha', 'Tamil Sangam MN', 'Times New Roman', serif;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="institution">EL-BETHEL APOSTOLIC MINISTRIES SEMINARY</div>
+          <div class="chapter-title">${post.bibleBook} ${post.bibleChapter}</div>
+          <div class="meta-info">Document Title: ${post.title}</div>
+          <div class="meta-info">Published on: ${editDate} | Academic Series</div>
+          <div>
+            ${post.tags.map(t => `<span class="tag-badge">#${t}</span>`).join(' ')}
+          </div>
+        </div>
+
+        <div class="lang-section">
+          <h3 class="section-title">English Commentary & Exegesis</h3>
+          <div class="theology-content">
+            ${post.content || '<p class="no-content">No English notes available.</p>'}
+          </div>
+        </div>
+
+        ${post.outlineKids ? `
+        <div class="lang-section kids-section">
+          <h3 class="section-title" style="color: #b87333;">English Study Outline (For Kids)</h3>
+          <div class="theology-content">
+            ${post.outlineKids}
+          </div>
+        </div>
+        ` : ''}
+
+        ${(post.contentTamil || post.outlineKidsTamil) ? `
+        <div class="lang-section text-tamil">
+          <h3 class="section-title">தமிழ் உரை விளக்கம் (Tamil Exegesis)</h3>
+          <div class="theology-content">
+            ${post.contentTamil || '<p class="no-content">தமிழ் உரை விளக்கம் இன்னும் சேர்க்கப்படவில்லை.</p>'}
+          </div>
+        </div>
+        ` : ''}
+
+        ${post.outlineKidsTamil ? `
+        <div class="lang-section kids-section text-tamil">
+          <h3 class="section-title" style="color: #b87333;">குழந்தைகளுக்கான விளக்கம் (Tamil Kids Outline)</h3>
+          <div class="theology-content">
+            ${post.outlineKidsTamil}
+          </div>
+        </div>
+        ` : ''}
+
+        <div style="margin-top: 40pt; text-align: center; border-top: 1px solid #eeeeee; padding-top: 10pt; font-size: 8.5pt; color: #999999; font-family: sans-serif;">
+          © ${new Date().getFullYear()} El-Bethel Apostolic Ministries. For academic training and personal bible study use only.
+        </div>
+      </body>
+      </html>
+    `;
+  };
+
+  const handleExportBookWord = (bookName: string) => {
+    const postsToExport = bookName === 'All' 
+      ? posts 
+      : posts.filter(p => p.bibleBook === bookName);
+      
+    if (postsToExport.length === 0) {
+      alert(`There are currently no active commentary chapters written for the Book of ${bookName} in the library.`);
+      return;
+    }
+    
+    const formattedHtml = generateBookHtml(bookName, postsToExport);
+    const fileName = `${bookName.replace(/\s+/g, '_')}_Complete_Exegesis_Notebook.doc`;
+    downloadWordFile(formattedHtml, fileName);
+  };
+
+  const handleExportChapterWord = (post: Post) => {
+    const formattedHtml = generateChapterHtml(post);
+    const fileName = `${post.bibleBook.replace(/\s+/g, '_')}_Ch_${post.bibleChapter}_Commentary.doc`;
+    downloadWordFile(formattedHtml, fileName);
+  };
+
   // Editor Toolbar Injections (WYSIWYG Helpers)
   const injectStyle = (tagOpen: string, tagClose: string) => {
     const isVisual = editorMode === 'visual';
@@ -432,6 +868,26 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
               <option key={book} value={book}>{book}</option>
             ))}
           </select>
+        </div>
+
+        {/* Export to Word Column */}
+        <div className="mb-6 p-4 border border-[#b87333]/25 bg-[#fbf9f4] flex flex-col items-center text-center shadow-sm" id="book-export-panel">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#b87333] mb-1.5 flex items-center space-x-1">
+            <Download className="h-3 w-3" />
+            <span>EXEGESIS COMPILATION</span>
+          </span>
+          <p className="text-[10px] text-[#5a5a40] font-serif mb-3 leading-relaxed">
+            Download the complete exegesis notebook for <strong>{selectedBook === 'All' ? 'all loaded books' : selectedBook}</strong> structured as a beautifully styled Word Document (.doc) with zero data costs.
+          </p>
+          <button
+            type="button"
+            id="btn-export-book-word"
+            onClick={() => handleExportBookWord(selectedBook)}
+            className="w-full py-2 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-widest flex items-center justify-center space-x-1.5 transition cursor-pointer"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Export Book Document</span>
+          </button>
         </div>
 
         {/* Commentary List */}
@@ -835,26 +1291,36 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 <div className="w-24 h-px bg-[#1a1a1a] mt-6"></div>
               </div>
 
-              {isAdmin && (
-                <div className="flex space-x-2 md:self-start" id="owner-edit-panel">
-                  <button
-                    onClick={() => handleEdit(selectedPost)}
-                    id="btn-edit-post"
-                    className="p-2 border border-[#1a1a1a]/25 text-[#1a1a1a] hover:bg-[#1a1a1a] hover:text-white transition cursor-pointer"
-                    title="Revise observations"
-                  >
-                    <Edit className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(selectedPost.id)}
-                    id="btn-delete-post"
-                    className="p-2 border border-[#1a1a1a]/25 text-red-700 hover:bg-red-700 hover:text-white transition cursor-pointer"
-                    title="Expunge entry"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
+              <div className="flex space-x-2 md:self-start" id="chapter-download-panel">
+                <button
+                  onClick={() => handleExportChapterWord(selectedPost)}
+                  className="px-3 py-2 border border-[#b87333]/35 text-[#b87333] hover:bg-[#b87333] hover:text-white transition cursor-pointer flex items-center space-x-1.5 shadow-sm"
+                  title="Download this Chapter as Word Document"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Chapter .DOC</span>
+                </button>
+                {isAdmin && (
+                  <div className="flex space-x-2" id="owner-edit-panel">
+                    <button
+                      onClick={() => handleEdit(selectedPost)}
+                      id="btn-edit-post"
+                      className="p-2 border border-[#1a1a1a]/25 text-[#1a1a1a] hover:bg-[#1a1a1a] hover:text-white transition cursor-pointer"
+                      title="Revise observations"
+                    >
+                      <Edit className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(selectedPost.id)}
+                      id="btn-delete-post"
+                      className="p-2 border border-[#1a1a1a]/25 text-red-700 hover:bg-red-700 hover:text-white transition cursor-pointer"
+                      title="Expunge entry"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Author Meta bar */}

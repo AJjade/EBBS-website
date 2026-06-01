@@ -45,6 +45,7 @@ export interface QuizResult {
   score: number;
   totalMarks: number;
   remarks: string; // Can be used to store group 'A' or 'B'
+  answers: string[];
   answersOverride?: Record<number, string>;
   createdAt: any;
 }

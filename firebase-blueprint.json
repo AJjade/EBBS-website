@@ -56,9 +56,10 @@
         "score": { "type": "number" },
         "totalMarks": { "type": "number" },
         "remarks": { "type": "string" },
+        "answers": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "registrationNumber", "studentName", "quizTitle", "score", "totalMarks", "createdAt"]
+      "required": ["id", "registrationNumber", "studentName", "quizTitle", "score", "totalMarks", "answers", "createdAt"]
     },
     "announcement": {
       "title": "Announcement",
