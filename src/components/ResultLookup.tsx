@@ -139,22 +139,24 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
         </p>
 
         {/* Group Selector */}
-        <div className="flex justify-center mt-6 border-b border-[#1a1a1a]/10 max-w-sm mx-auto">
+        <div className="grid grid-cols-2 w-full max-w-xs mx-auto mt-6 border-b border-[#1a1a1a]/10">
           <button
             onClick={() => { setCurrentGroup(1); setSearchTriggered(false); }}
-            className={`flex-1 pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${
-              currentGroup === 1 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a]'
+            className={`pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors flex flex-col items-center justify-center cursor-pointer ${
+              currentGroup === 1 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a] border-b-2 border-transparent'
             }`}
           >
-            Group A (Kids)
+            <span className="whitespace-nowrap">Group A</span>
+            <span className="block text-[8px] tracking-wider mt-1 text-inherit opacity-85 font-semibold whitespace-nowrap">(Kids)</span>
           </button>
           <button
             onClick={() => { setCurrentGroup(2); setSearchTriggered(false); }}
-            className={`flex-1 pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${
-              currentGroup === 2 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a]'
+            className={`pb-2 text-[10px] font-bold uppercase tracking-widest transition-colors flex flex-col items-center justify-center cursor-pointer ${
+              currentGroup === 2 ? 'border-b-2 border-[#b87333] text-[#b87333]' : 'text-[#5a5a40] hover:text-[#1a1a1a] border-b-2 border-transparent'
             }`}
           >
-            Group B (Adults)
+            <span className="whitespace-nowrap">Group B</span>
+            <span className="block text-[8px] tracking-wider mt-1 text-inherit opacity-85 font-semibold whitespace-nowrap">(Adults)</span>
           </button>
         </div>
 
