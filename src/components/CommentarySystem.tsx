@@ -290,9 +290,10 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     }
   };
 
-  const downloadWordFile = (htmlContent: string, fileName: string) => {
+  const downloadDocumentFile = (htmlContent: string, fileName: string, asWord: boolean) => {
+    const mimeType = asWord ? 'application/msword;charset=utf-8' : 'text/html;charset=utf-8';
     const blob = new Blob(['\ufeff' + htmlContent], {
-      type: 'application/msword;charset=utf-8'
+      type: mimeType
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -379,6 +380,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             font-size: 11.5pt;
             line-height: 1.6;
             color: #2b2b2b;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
           }
           .cover {
             text-align: center;
@@ -474,11 +477,17 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           }
           .theology-content {
             text-align: justify;
+            text-justify: inter-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
           p {
             margin-top: 0;
             margin-bottom: 10pt;
             text-align: justify;
+            text-justify: inter-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
           blockquote {
             font-style: italic;
@@ -498,6 +507,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           li {
             margin-bottom: 4pt;
             text-align: justify;
+            text-justify: inter-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
           .no-content {
             color: #999999;
@@ -505,6 +517,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           }
           .text-tamil {
             font-family: 'Latha', 'Tamil Sangam MN', 'Times New Roman', serif;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
         </style>
       </head>
@@ -570,6 +584,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             line-height: 1.6;
             color: #2b2b2b;
             margin: 1.0in 1.0in 1.0in 1.0in;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
           }
           .header {
             text-align: center;
@@ -621,6 +637,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             margin-top: 0;
             margin-bottom: 10pt;
             text-align: justify;
+            text-justify: inter-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
           blockquote {
             font-style: italic;
@@ -640,6 +659,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           li {
             margin-bottom: 4pt;
             text-align: justify;
+            text-justify: inter-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
           .kids-section {
             background-color: #faf9f5;
@@ -649,6 +671,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           }
           .text-tamil {
             font-family: 'Latha', 'Tamil Sangam MN', 'Times New Roman', serif;
+            word-break: break-word;
+            overflow-wrap: break-word;
           }
         </style>
       </head>
@@ -705,7 +729,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     `;
   };
 
-  const handleExportBookWord = (bookName: string) => {
+  const handleExportBookWord = (bookName: string, asWord: boolean) => {
     const postsToExport = bookName === 'All' 
       ? posts 
       : posts.filter(p => p.bibleBook === bookName);
@@ -716,14 +740,16 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
     }
     
     const formattedHtml = generateBookHtml(bookName, postsToExport);
-    const fileName = `${bookName.replace(/\s+/g, '_')}_Complete_Exegesis_Notebook.doc`;
-    downloadWordFile(formattedHtml, fileName);
+    const ext = asWord ? 'doc' : 'html';
+    const fileName = `${bookName.replace(/\s+/g, '_')}_Complete_Exegesis_Notebook.${ext}`;
+    downloadDocumentFile(formattedHtml, fileName, asWord);
   };
 
-  const handleExportChapterWord = (post: Post) => {
+  const handleExportChapterWord = (post: Post, asWord: boolean) => {
     const formattedHtml = generateChapterHtml(post);
-    const fileName = `${post.bibleBook.replace(/\s+/g, '_')}_Ch_${post.bibleChapter}_Commentary.doc`;
-    downloadWordFile(formattedHtml, fileName);
+    const ext = asWord ? 'doc' : 'html';
+    const fileName = `${post.bibleBook.replace(/\s+/g, '_')}_Ch_${post.bibleChapter}_Commentary.${ext}`;
+    downloadDocumentFile(formattedHtml, fileName, asWord);
   };
 
   // Editor Toolbar Injections (WYSIWYG Helpers)
@@ -877,17 +903,33 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             <span>EXEGESIS COMPILATION</span>
           </span>
           <p className="text-[10px] text-[#5a5a40] font-serif mb-3 leading-relaxed">
-            Download the complete exegesis notebook for <strong>{selectedBook === 'All' ? 'all loaded books' : selectedBook}</strong> structured as a beautifully styled Word Document (.doc) with zero data costs.
+            Download the complete exegesis notebook for <strong>{selectedBook === 'All' ? 'all loaded books' : selectedBook}</strong>. Both formats provide high-quality full justification alignment with zero data costs.
           </p>
-          <button
-            type="button"
-            id="btn-export-book-word"
-            onClick={() => handleExportBookWord(selectedBook)}
-            className="w-full py-2 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-widest flex items-center justify-center space-x-1.5 transition cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span>Export Book Document</span>
-          </button>
+          <div className="flex flex-col w-full gap-2 mt-1">
+            <button
+              type="button"
+              id="btn-export-book-mobile"
+              onClick={() => handleExportBookWord(selectedBook, false)}
+              className="w-full py-2 bg-[#b87333] hover:bg-[#1a1a1a] text-white text-[10px] font-bold uppercase tracking-widest flex items-center justify-center space-x-1.5 transition cursor-pointer shadow-sm"
+              title="Download highly compatible offline document. Recommended for Android, iPhone & Tablets (no app required)."
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Mobile Reader (.html)</span>
+            </button>
+            <button
+              type="button"
+              id="btn-export-book-word"
+              onClick={() => handleExportBookWord(selectedBook, true)}
+              className="w-full py-2 border border-[#1a1a1a] hover:bg-[#1a1a1a] hover:text-white text-[#1a1a1a] text-[10px] font-bold uppercase tracking-widest flex items-center justify-center space-x-1.5 transition cursor-pointer"
+              title="Download editable Microsoft Word document. Recommended for Desktop PCs."
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Desktop Word (.doc)</span>
+            </button>
+          </div>
+          <p className="text-[9px] text-[#8c8c73] font-serif mt-2 italic leading-tight">
+            * Mobile Reader (.html) opens instantly on phones with zero errors and perfect font rendering.
+          </p>
         </div>
 
         {/* Commentary List */}
@@ -1291,14 +1333,22 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 <div className="w-24 h-px bg-[#1a1a1a] mt-6"></div>
               </div>
 
-              <div className="flex space-x-2 md:self-start" id="chapter-download-panel">
+              <div className="flex flex-wrap gap-2 md:self-start" id="chapter-download-panel">
                 <button
-                  onClick={() => handleExportChapterWord(selectedPost)}
-                  className="px-3 py-2 border border-[#b87333]/35 text-[#b87333] hover:bg-[#b87333] hover:text-white transition cursor-pointer flex items-center space-x-1.5 shadow-sm"
-                  title="Download this Chapter as Word Document"
+                  onClick={() => handleExportChapterWord(selectedPost, false)}
+                  className="px-3 py-2 bg-[#b87333] hover:bg-[#1a1a1a] text-white transition cursor-pointer flex items-center space-x-1.5 shadow-sm"
+                  title="Download Mobile Reader Document (.html) - Opens instantly on phones"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Chapter .DOC</span>
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest">Mobile Reader (.html)</span>
+                </button>
+                <button
+                  onClick={() => handleExportChapterWord(selectedPost, true)}
+                  className="px-3 py-2 border border-[#b87333]/35 text-[#b87333] hover:bg-[#b87333] hover:text-white transition cursor-pointer flex items-center space-x-1.5 shadow-sm"
+                  title="Download MS Word Document (.doc) - Best for Desktop computer styling"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest">Desktop Word (.doc)</span>
                 </button>
                 {isAdmin && (
                   <div className="flex space-x-2" id="owner-edit-panel">
