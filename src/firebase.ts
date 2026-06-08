@@ -436,7 +436,7 @@ export async function getPosts(): Promise<Post[]> {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed.some((p: any) => p.id === 'post-1' || p.id === 'post-2' || (p.id === 'genesis-exegesis' && p.content.length < 5000))) {
+        if (parsed.some((p: any) => p.id === 'post-1' || p.id === 'post-2' || (p.id === 'genesis-exegesis' && p.content.length < 5000)) || !parsed.some((p: any) => p.bibleBook === 'Isaiah')) {
           localStorage.removeItem(STORAGE_PREFIX + 'posts');
         }
       } catch (e) {
