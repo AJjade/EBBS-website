@@ -4,6 +4,7 @@ import { EXODUS_POSTS } from './exodusNotes';
 import { LEVITICUS_POSTS } from './leviticusNotes';
 import { NUMBERS_POSTS } from './numbersNotes';
 import { DEUTERONOMY_POSTS } from './deuteronomyNotes';
+import { ISAIAH_POSTS } from './isaiahNotes';
 
 export const INITIAL_POSTS: Post[] = [
   ...GENESIS_POSTS,
@@ -11,6 +12,7 @@ export const INITIAL_POSTS: Post[] = [
   ...LEVITICUS_POSTS,
   ...NUMBERS_POSTS,
   ...DEUTERONOMY_POSTS,
+  ...ISAIAH_POSTS,
 ];
 
 export const TORAH_SEED_POSTS = INITIAL_POSTS;
