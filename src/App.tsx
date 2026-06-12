@@ -8,7 +8,6 @@ import Header from './components/Header';
 import CommentarySystem from './components/CommentarySystem';
 import MediaLibrary from './components/MediaLibrary';
 import ResultLookup from './components/ResultLookup';
-import ExamEvaluator from './components/ExamEvaluator';
 import AnnouncementBulletin from './components/AnnouncementBulletin';
 import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser } from './firebase';
 import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, ClipboardCheck } from 'lucide-react';
@@ -93,8 +92,6 @@ export default function App() {
         return <MediaLibrary currentUser={currentUser} />;
       case 'results':
         return <ResultLookup currentUser={currentUser} />;
-      case 'exam':
-        return <ExamEvaluator currentUser={currentUser} />;
       case 'announcements':
         return <AnnouncementBulletin currentUser={currentUser} />;
       default:

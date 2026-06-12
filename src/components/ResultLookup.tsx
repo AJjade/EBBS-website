@@ -16,7 +16,8 @@ import {
   BOOKS_B,
   PASS_MARK,
   QS_A,
-  QS_B
+  QS_B,
+  STUDENTS_A
 } from '../data/quizData';
 
 interface ResultLookupProps {
@@ -116,7 +117,8 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       id: Number(sRecord.registrationNumber),
       name: sRecord.studentName,
       group: sRecord.remarks,
-      answers: answers
+      answers: answers,
+      previousScore: currentGroup === 1 ? STUDENTS_A[Number(sRecord.registrationNumber)]?.previousScore : undefined
     };
   };
 
@@ -171,7 +173,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
             <input
               type="text"
               required
-              placeholder={currentGroup === 1 ? 'Serial No (e.g. 20)' : 'Reg No (e.g. 266473)'}
+              placeholder="ID / Registration No (e.g. xxxxxx)"
               value={lookupValue}
               onChange={(e) => { setLookupValue(e.target.value); setSearchTriggered(false); }}
               className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#b87333] font-mono font-bold text-center tracking-widest"
@@ -375,6 +377,11 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
               <span className="text-xl font-serif font-bold mt-1 text-[#8a2020]">{wrong.length}</span>
             </div>
           </div>
+          {student.previousScore !== undefined && (
+            <div className="absolute bottom-2 right-3 text-[9px] font-mono font-bold text-[#5a5a40] opacity-60">
+              PREV EXAM: {student.previousScore}/100
+            </div>
+          )}
         </motion.div>
       </div>
 
