@@ -701,14 +701,43 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
     try {
       const q = query(collection(db, path), orderBy('createdAt', 'desc'));
       const snapshot = await getDocs(q);
-      const list: QuizResult[] = [];
-      snapshot.forEach(doc => {
-        const d = doc.data();
+      let list: QuizResult[] = [];
+      snapshot.forEach(docSnap => {
+        const d = docSnap.data();
         list.push({
           ...d,
           createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt,
         } as QuizResult);
       });
+
+      // Synchronize Group A numbers as requested
+      const validGroupAIds = new Set(SEED_RESULTS.filter(r => r.remarks === 'A').map(r => r.id));
+      
+      // Delete old numbers from Firestore
+      for (const item of list) {
+        if (item.remarks === 'A' && !validGroupAIds.has(item.id)) {
+          try {
+            await deleteDoc(doc(db, path, item.id));
+            console.log("Deleted old Group A record:", item.id);
+          } catch (err) {}
+        }
+      }
+
+      // Filter list memory
+      list = list.filter(r => r.remarks !== 'A' || validGroupAIds.has(r.id));
+
+      const existingIds = new Set(list.map(r => r.id));
+
+      // Append new ones to Firestore if missing
+      for (const seed of SEED_RESULTS) {
+        if (seed.remarks === 'A' && !existingIds.has(seed.id)) {
+           try {
+             await saveQuizResult(seed);
+             list.push(seed);
+           } catch (err) {}
+        }
+      }
+
       if (list.length === 0) {
         console.log("Seeding empty quiz results in Firestore...");
         for (const res of SEED_RESULTS) {

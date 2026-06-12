@@ -200,7 +200,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
               <span className="text-[10px] font-mono font-bold text-[#b87333] tracking-widest uppercase block">Registry Exception</span>
               <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1">
                 Could not locate marks cataloged under <strong className="font-mono text-[#1a1a1a]">"{lookupValue}"</strong>.
-                {currentGroup === 1 ? ' Valid Group A numbers: 9, 20, 37, 61, 65, 68, 87.' : ' Please check your registration number.'}
+                {currentGroup === 1 ? ' Please check your registration number.' : ' Please check your registration number.'}
               </p>
             </div>
           ) : (
