@@ -416,11 +416,14 @@ export async function getPosts(): Promise<Post[]> {
       });
       if (list.length === 0) {
         console.log("Seeding empty posts in Firestore...");
+        const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
         for (const post of SEED_POSTS) {
-          try {
-            await savePost(post);
-          } catch (err) {
-            console.warn("Could not seed individual post (expected for non-admins):", err);
+          if (isAdminUser) {
+            try {
+              await savePost(post);
+            } catch (err) {
+              console.warn("Could not seed individual post (expected for non-admins):", err);
+            }
           }
         }
         return SEED_POSTS;
@@ -514,11 +517,14 @@ export async function getResources(): Promise<Resource[]> {
       });
       if (list.length === 0) {
         console.log("Seeding empty resources in Firestore...");
+        const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
         for (const res of SEED_RESOURCES) {
-          try {
-            await saveResource(res);
-          } catch (err) {
-            console.warn("Could not seed individual resource (expected for non-admins):", err);
+          if (isAdminUser) {
+            try {
+              await saveResource(res);
+            } catch (err) {
+              console.warn("Could not seed individual resource (expected for non-admins):", err);
+            }
           }
         }
         return SEED_RESOURCES;
@@ -597,11 +603,14 @@ export async function getAnnouncements(): Promise<Announcement[]> {
       });
       if (list.length === 0) {
         console.log("Seeding empty announcements in Firestore...");
+        const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
         for (const ann of SEED_ANNOUNCEMENTS) {
-          try {
-            await saveAnnouncement(ann);
-          } catch (err) {
-            console.warn("Could not seed individual announcement (expected for non-admins):", err);
+          if (isAdminUser) {
+            try {
+              await saveAnnouncement(ann);
+            } catch (err) {
+              console.warn("Could not seed individual announcement (expected for non-admins):", err);
+            }
           }
         }
         return SEED_ANNOUNCEMENTS;
@@ -712,14 +721,17 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
 
       // Synchronize Group A numbers as requested
       const validGroupAIds = new Set(SEED_RESULTS.filter(r => r.remarks === 'A').map(r => r.id));
+      const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
       
       // Delete old numbers from Firestore
       for (const item of list) {
         if (item.remarks === 'A' && !validGroupAIds.has(item.id)) {
-          try {
-            await deleteDoc(doc(db, path, item.id));
-            console.log("Deleted old Group A record:", item.id);
-          } catch (err) {}
+          if (isAdminUser) {
+            try {
+              await deleteDoc(doc(db, path, item.id));
+              console.log("Deleted old Group A record:", item.id);
+            } catch (err) {}
+          }
         }
       }
 
@@ -731,23 +743,28 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
       // Append new ones to Firestore if missing
       for (const seed of SEED_RESULTS) {
         if (seed.remarks === 'A' && !existingIds.has(seed.id)) {
-           try {
-             await saveQuizResult(seed);
-             list.push(seed);
-           } catch (err) {}
+           list.push(seed);
+           if (isAdminUser) {
+             try {
+               await saveQuizResult(seed);
+             } catch (err) {}
+           }
         }
       }
 
       if (list.length === 0) {
         console.log("Seeding empty quiz results in Firestore...");
         for (const res of SEED_RESULTS) {
-          try {
-            await saveQuizResult(res);
-          } catch (err) {
-            console.warn("Could not seed individual quiz result (expected for non-admins):", err);
+          list.push(res);
+          if (isAdminUser) {
+            try {
+              await saveQuizResult(res);
+            } catch (err) {
+              console.warn("Could not seed individual quiz result (expected for non-admins):", err);
+            }
           }
         }
-        return SEED_RESULTS;
+        return list;
       }
       return list;
     } catch (e) {
@@ -1539,8 +1556,13 @@ export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
       });
       if (list.length === 0) {
         console.log("Seeding empty tomorrow exam results in Firestore...");
+        const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
         for (const res of SEED_TOMORROW_EXAM_RESULTS) {
-          await saveTomorrowExamResult(res);
+          if (isAdminUser) {
+            try {
+              await saveTomorrowExamResult(res);
+            } catch (e) {}
+          }
         }
         return SEED_TOMORROW_EXAM_RESULTS;
       }
