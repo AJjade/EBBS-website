@@ -23,7 +23,7 @@ import {
   getDocFromServer,
   Timestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 
@@ -778,11 +778,834 @@ export async function removeQuizResult(regNum: string): Promise<void> {
   }
 }
 
+const SEED_TOMORROW_ANSWER_KEY: Record<string, string> = {
+  "1": "C",
+  "2": "B",
+  "3": "B",
+  "4": "C",
+  "5": "A",
+  "6": "B",
+  "7": "C",
+  "8": "D",
+  "9": "C",
+  "10": "C",
+  "11": "B",
+  "12": "C",
+  "13": "B",
+  "14": "C",
+  "15": "B",
+  "16": "C",
+  "17": "C",
+  "18": "B",
+  "19": "C",
+  "20": "B",
+  "21": "C",
+  "22": "C",
+  "23": "C",
+  "24": "C",
+  "25": "B",
+  "26": "D",
+  "27": "C",
+  "28": "C",
+  "29": "D",
+  "30": "A",
+  "31": "A",
+  "32": "B",
+  "33": "C",
+  "34": "B",
+  "35": "A",
+  "36": "C",
+  "37": "C",
+  "38": "B",
+  "39": "C",
+  "40": "B",
+  "41": "B",
+  "42": "C",
+  "43": "D",
+  "44": "B",
+  "45": "C",
+  "46": "C",
+  "47": "B",
+  "48": "A",
+  "49": "C",
+  "50": "D",
+  "51": "C",
+  "52": "B",
+  "53": "C",
+  "54": "C",
+  "55": "C",
+  "56": "B",
+  "57": "D",
+  "58": "A",
+  "59": "B",
+  "60": "B",
+  "61": "B",
+  "62": "C",
+  "63": "C",
+  "64": "C",
+  "65": "B",
+  "66": "B",
+  "67": "D",
+  "68": "A",
+  "69": "B",
+  "70": "D",
+  "71": "B",
+  "72": "A",
+  "73": "D",
+  "74": "B",
+  "75": "A",
+  "76": "C",
+  "77": "D",
+  "78": "C",
+  "79": "B",
+  "80": "C",
+  "81": "B",
+  "82": "B",
+  "83": "C",
+  "84": "A",
+  "85": "C",
+  "86": "B",
+  "87": "C",
+  "88": "B",
+  "89": "D",
+  "90": "B",
+  "91": "B",
+  "92": "C",
+  "93": "C",
+  "94": "C",
+  "95": "B",
+  "96": "D",
+  "97": "C",
+  "98": "B",
+  "99": "B",
+  "100": "C"
+};
+
+const SEED_TOMORROW_EXAM_RESULTS: TomorrowExamResult[] = [
+  {
+    "id": "708516",
+    "registrationNumber": "708516",
+    "studentName": "Mr. Jabez Devaprasanna",
+    "answers": {
+      "1": "C",
+      "2": "B",
+      "3": "B",
+      "4": "C",
+      "5": "A",
+      "6": "B",
+      "7": "C",
+      "8": "D",
+      "9": "C",
+      "10": "C",
+      "11": "B",
+      "12": "B",
+      "13": "B",
+      "14": "C",
+      "15": "B",
+      "16": "C",
+      "17": "B",
+      "18": "B",
+      "19": "C",
+      "20": "A",
+      "21": "C",
+      "22": "C",
+      "23": "B",
+      "24": "C",
+      "25": "B",
+      "26": "C",
+      "27": "C",
+      "28": "C",
+      "29": "D",
+      "30": "A",
+      "31": "A",
+      "32": "B",
+      "33": "C",
+      "34": "B",
+      "35": "A",
+      "36": "C",
+      "37": "C",
+      "38": "B",
+      "39": "C",
+      "40": "B",
+      "41": "B",
+      "42": "C",
+      "43": "D",
+      "44": "B",
+      "45": "C",
+      "46": "A",
+      "47": "B",
+      "48": "B",
+      "49": "D",
+      "50": "D",
+      "51": "C",
+      "52": "C",
+      "53": "C",
+      "54": "C",
+      "55": "C",
+      "56": "D",
+      "57": "C",
+      "58": "A",
+      "59": "B",
+      "60": "B",
+      "61": "A",
+      "62": "C",
+      "63": "C",
+      "64": "C",
+      "65": "B",
+      "66": "B",
+      "67": "D",
+      "68": "A",
+      "69": "D",
+      "70": "D",
+      "71": "A",
+      "72": "B",
+      "73": "D",
+      "74": "B",
+      "75": "A",
+      "76": "C",
+      "77": "D",
+      "78": "B",
+      "79": "B",
+      "80": "D",
+      "81": "B",
+      "82": "B",
+      "83": "C",
+      "84": "C",
+      "85": "B",
+      "86": "B",
+      "87": "C",
+      "88": "B",
+      "89": "D",
+      "90": "B",
+      "91": "B",
+      "92": "D",
+      "93": "C",
+      "94": "C",
+      "95": "A",
+      "96": "D",
+      "97": "C",
+      "98": "A",
+      "99": "B",
+      "100": "C"
+    },
+    "score": 346,
+    "percentage": 69.2,
+    "correctCount": 78,
+    "incorrectCount": 22,
+    "unattemptedCount": 0,
+    "previousScore": 74,
+    "createdAt": "2026-06-12T12:00:00.000Z"
+  },
+  {
+    "id": "669336",
+    "registrationNumber": "669336",
+    "studentName": "Christina Deepa",
+    "answers": {
+      "1": "C",
+      "2": "B",
+      "3": "B",
+      "4": "C",
+      "5": "A",
+      "6": "B",
+      "7": "A",
+      "8": "D",
+      "9": "C",
+      "10": "D",
+      "11": "B",
+      "12": "C",
+      "13": "A",
+      "14": "C",
+      "15": "B",
+      "16": "C",
+      "17": "C",
+      "18": "B",
+      "19": "C",
+      "20": "C",
+      "21": "C",
+      "22": "C",
+      "23": "D",
+      "24": "C",
+      "25": "B",
+      "26": "B",
+      "27": "C",
+      "28": "B",
+      "29": "A",
+      "30": "A",
+      "31": "A",
+      "32": "B",
+      "33": "C",
+      "34": "D",
+      "35": "A",
+      "36": "C",
+      "37": "C",
+      "38": "B",
+      "39": "C",
+      "40": "B",
+      "41": "B",
+      "42": "C",
+      "43": "D",
+      "44": "B",
+      "45": "C",
+      "46": "C",
+      "47": "B",
+      "48": "A",
+      "49": "C",
+      "50": "D",
+      "51": "C",
+      "52": "B",
+      "53": "C",
+      "54": "D",
+      "55": "C",
+      "56": "B",
+      "57": "D",
+      "58": "A",
+      "59": "B",
+      "60": "B",
+      "61": "A",
+      "62": "C",
+      "63": "C",
+      "64": "C",
+      "65": "B",
+      "66": "B",
+      "67": "D",
+      "68": "A",
+      "69": "D",
+      "70": "D",
+      "71": "A",
+      "72": "A",
+      "73": "D",
+      "74": "B",
+      "75": "A",
+      "76": "A",
+      "77": "D",
+      "78": "C",
+      "79": "D",
+      "80": "D",
+      "81": "B",
+      "82": "B",
+      "83": "C",
+      "84": "A",
+      "85": "C",
+      "86": "B",
+      "87": "C",
+      "88": "B",
+      "89": "D",
+      "90": "B",
+      "91": "B",
+      "92": "D",
+      "93": "C",
+      "94": "C",
+      "95": "B",
+      "96": "D",
+      "97": "C",
+      "98": "B",
+      "99": "D",
+      "100": "C"
+    },
+    "score": 374,
+    "percentage": 74.8,
+    "correctCount": 82,
+    "incorrectCount": 18,
+    "unattemptedCount": 0,
+    "previousScore": 74,
+    "createdAt": "2026-06-12T12:00:00.000Z"
+  },
+  {
+    "id": "273172",
+    "registrationNumber": "273172",
+    "studentName": "B. Parthasarathy - John",
+    "answers": {
+      "1": "D",
+      "2": "D",
+      "3": "D",
+      "4": "C",
+      "5": "A",
+      "6": "C",
+      "7": "C",
+      "8": "D",
+      "9": "D",
+      "10": "C",
+      "11": "D",
+      "12": "D",
+      "13": "C",
+      "14": "D",
+      "15": "A",
+      "16": "B",
+      "17": "C",
+      "18": "B",
+      "19": "D",
+      "20": "D",
+      "21": "A",
+      "22": "B",
+      "23": "B",
+      "24": "A",
+      "25": "B",
+      "26": "D",
+      "27": "C",
+      "28": "B",
+      "29": "D",
+      "30": "B",
+      "31": "C",
+      "32": "C",
+      "33": "D",
+      "34": "D",
+      "35": "B",
+      "36": "B",
+      "37": "C",
+      "38": "C",
+      "39": "D",
+      "40": "B",
+      "41": "D",
+      "42": "A",
+      "43": "C",
+      "44": "B",
+      "45": "C",
+      "46": "C",
+      "47": "B",
+      "48": "C",
+      "49": "C",
+      "50": "B",
+      "51": "D",
+      "52": "A",
+      "53": "B",
+      "54": "B",
+      "55": "A",
+      "56": "A",
+      "57": "A",
+      "58": "D",
+      "59": "A",
+      "60": "B",
+      "61": "A",
+      "62": "A",
+      "63": "D",
+      "64": "B",
+      "65": "C",
+      "66": "A",
+      "67": "B",
+      "68": "C",
+      "69": "A",
+      "70": "D",
+      "71": "C",
+      "72": "B",
+      "73": "B",
+      "74": "B",
+      "75": "B",
+      "76": "B",
+      "77": "D",
+      "78": "D",
+      "79": "D",
+      "80": "C",
+      "81": "B",
+      "82": "A",
+      "83": "B",
+      "84": "C",
+      "85": "B",
+      "86": "C",
+      "87": "C",
+      "88": "D",
+      "89": "D",
+      "90": "C",
+      "91": "A",
+      "92": "D",
+      "93": "B",
+      "94": "D",
+      "95": "A",
+      "96": "A",
+      "97": "D",
+      "98": "D",
+      "99": "B",
+      "100": "D"
+    },
+    "score": -11,
+    "percentage": -2.2,
+    "correctCount": 27,
+    "incorrectCount": 73,
+    "unattemptedCount": 0,
+    "previousScore": 31,
+    "createdAt": "2026-06-12T12:00:00.000Z"
+  },
+  {
+    "id": "330710",
+    "registrationNumber": "330710",
+    "studentName": "Mr. Joshua Nathan",
+    "answers": {
+      "1": "B",
+      "2": "B",
+      "3": "B",
+      "4": "C",
+      "5": "B",
+      "6": "B",
+      "7": "A",
+      "8": "C",
+      "9": "C",
+      "10": "A",
+      "11": "A",
+      "12": "C",
+      "13": "B",
+      "14": "D",
+      "15": "B",
+      "16": "D",
+      "17": "B",
+      "18": "B",
+      "19": "A",
+      "20": "C",
+      "21": "A",
+      "22": "C",
+      "23": "B",
+      "24": "C",
+      "25": "C",
+      "26": "D",
+      "27": "C",
+      "28": "B",
+      "29": "B",
+      "30": "A",
+      "31": "D",
+      "32": "B",
+      "33": "C",
+      "34": "B",
+      "35": "A",
+      "36": "D",
+      "37": "C",
+      "38": "B",
+      "39": "A",
+      "40": "B",
+      "41": "D",
+      "42": "C",
+      "43": "A",
+      "44": "B",
+      "45": "C",
+      "46": "C",
+      "47": "B",
+      "48": "A",
+      "49": "B",
+      "50": "D",
+      "51": "C",
+      "52": "B",
+      "53": "D",
+      "54": "C",
+      "55": "C",
+      "56": "D",
+      "57": "D",
+      "58": "A",
+      "59": "C",
+      "60": "B",
+      "61": "A",
+      "62": "B",
+      "63": "A",
+      "64": "A",
+      "65": "A",
+      "66": "B",
+      "67": "A",
+      "68": "B",
+      "69": "D",
+      "70": "D",
+      "71": "C",
+      "72": "A",
+      "73": "A",
+      "74": "D",
+      "75": "A",
+      "76": "C",
+      "77": "D",
+      "78": "C",
+      "79": "D",
+      "80": "C",
+      "81": "B",
+      "82": "B",
+      "83": "C",
+      "84": "A",
+      "85": "D",
+      "86": "B",
+      "87": "C",
+      "88": "D",
+      "89": "D",
+      "90": "B",
+      "91": "B",
+      "92": "B",
+      "93": "C",
+      "94": "C",
+      "95": "C",
+      "96": "D",
+      "97": "C",
+      "98": "C",
+      "99": "B",
+      "100": "C"
+    },
+    "score": 206,
+    "percentage": 41.2,
+    "correctCount": 58,
+    "incorrectCount": 42,
+    "unattemptedCount": 0,
+    "previousScore": 44,
+    "createdAt": "2026-06-12T12:00:00.000Z"
+  },
+  {
+    "id": "359093",
+    "registrationNumber": "359093",
+    "studentName": "W. Antony Matthew",
+    "answers": {
+      "1": "C",
+      "2": "B",
+      "3": "D",
+      "4": "C",
+      "5": "B",
+      "6": "B",
+      "7": "C",
+      "8": "D",
+      "9": "C",
+      "10": "D",
+      "11": "B",
+      "12": "A",
+      "13": "D",
+      "14": "B",
+      "15": "A",
+      "16": "C",
+      "17": "B",
+      "18": "B",
+      "19": "A",
+      "20": "A",
+      "21": "C",
+      "22": "C",
+      "23": "D",
+      "24": "C",
+      "25": "B",
+      "26": "D",
+      "27": "C",
+      "28": "D",
+      "29": "C",
+      "30": "A",
+      "31": "A",
+      "32": "A",
+      "33": "C",
+      "34": "B",
+      "35": "C",
+      "36": "C",
+      "37": "C",
+      "38": "B",
+      "39": "D",
+      "40": "B",
+      "41": "B",
+      "42": "C",
+      "43": "B",
+      "44": "B",
+      "45": "C",
+      "46": "D",
+      "47": "B",
+      "48": "A",
+      "49": "D",
+      "50": "B",
+      "51": "C",
+      "52": "B",
+      "53": "D",
+      "54": "D",
+      "55": "A",
+      "56": "A",
+      "57": "D",
+      "58": "A",
+      "59": "B",
+      "60": "B",
+      "61": "D",
+      "62": "C",
+      "63": "D",
+      "64": "B",
+      "65": "B",
+      "66": "B",
+      "67": "D",
+      "68": "B",
+      "69": "D",
+      "70": "B",
+      "71": "A",
+      "72": "A",
+      "73": "D",
+      "74": "C",
+      "75": "A",
+      "76": "D",
+      "77": "C",
+      "78": "B",
+      "79": "A",
+      "80": "A",
+      "81": "B",
+      "82": "C",
+      "83": "C",
+      "84": "A",
+      "85": "D",
+      "86": "D",
+      "87": "D",
+      "88": "A",
+      "89": "D",
+      "90": "A",
+      "91": "B",
+      "92": "D",
+      "93": "C",
+      "94": "C",
+      "95": "D",
+      "96": "B",
+      "97": "C",
+      "98": "B",
+      "99": "C",
+      "100": "C"
+    },
+    "score": 171,
+    "percentage": 34.2,
+    "correctCount": 53,
+    "incorrectCount": 47,
+    "unattemptedCount": 0,
+    "previousScore": 46,
+    "createdAt": "2026-06-12T12:00:00.000Z"
+  }
+];
+
+// --- TOMORROW'S EXAM SERVICES (+5/-2 marking) ---
+
+export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
+  if (!useSimulation && db) {
+    const path = 'exam_settings/tomorrow_answer_key';
+    try {
+      const docRef = doc(db, 'exam_settings', 'tomorrow_answer_key');
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        return snapshot.data().keyMap || SEED_TOMORROW_ANSWER_KEY;
+      }
+      await setDoc(docRef, { keyMap: SEED_TOMORROW_ANSWER_KEY });
+      return SEED_TOMORROW_ANSWER_KEY;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.GET, path);
+      return SEED_TOMORROW_ANSWER_KEY;
+    }
+  } else {
+    const local = localStorage.getItem(STORAGE_PREFIX + 'tomorrow_answer_key');
+    if (!local) {
+      localStorage.setItem(STORAGE_PREFIX + 'tomorrow_answer_key', JSON.stringify(SEED_TOMORROW_ANSWER_KEY));
+      return SEED_TOMORROW_ANSWER_KEY;
+    }
+    return JSON.parse(local);
+  }
+}
+
+export async function saveTomorrowAnswerKey(keyMap: Record<string, string>): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'exam_settings/tomorrow_answer_key';
+    try {
+      await setDoc(doc(db, 'exam_settings', 'tomorrow_answer_key'), { keyMap });
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    localStorage.setItem(STORAGE_PREFIX + 'tomorrow_answer_key', JSON.stringify(keyMap));
+  }
+}
+
+export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
+  if (!useSimulation && db) {
+    const path = 'tomorrow_exam_results';
+    try {
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: TomorrowExamResult[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt,
+        } as TomorrowExamResult);
+      });
+      if (list.length === 0) {
+        console.log("Seeding empty tomorrow exam results in Firestore...");
+        for (const res of SEED_TOMORROW_EXAM_RESULTS) {
+          await saveTomorrowExamResult(res);
+        }
+        return SEED_TOMORROW_EXAM_RESULTS;
+      }
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+  }
+}
+
+export async function getTomorrowExamResultByReg(regNum: string): Promise<TomorrowExamResult | null> {
+  const sanitized = regNum.trim();
+  if (!useSimulation && db) {
+    const path = `tomorrow_exam_results/${sanitized}`;
+    try {
+      const docRef = doc(db, 'tomorrow_exam_results', sanitized);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const d = snapshot.data();
+        return {
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt,
+        } as TomorrowExamResult;
+      }
+      return null;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.GET, path);
+      return null;
+    }
+  } else {
+    const list = getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+    const match = list.find(r => r.registrationNumber.toUpperCase() === sanitized.toUpperCase());
+    return match || null;
+  }
+}
+
+export async function saveTomorrowExamResult(result: TomorrowExamResult): Promise<void> {
+  const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
+  if (!useSimulation && db) {
+    const path = `tomorrow_exam_results/${sanitizedId}`;
+    try {
+      const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
+      const payload = {
+        ...result,
+        id: sanitizedId,
+        createdAt: Timestamp.fromDate(createdAtDate)
+      };
+      await setDoc(doc(db, 'tomorrow_exam_results', sanitizedId), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+    const existingIndex = list.findIndex(r => r.id === sanitizedId);
+    const newResult = {
+      ...result,
+      id: sanitizedId,
+      createdAt: result.createdAt || new Date().toISOString()
+    };
+    if (existingIndex >= 0) {
+      list[existingIndex] = newResult;
+    } else {
+      list.push(newResult);
+    }
+    saveSimData<TomorrowExamResult>('tomorrow_exam_results', list);
+  }
+}
+
+export async function removeTomorrowExamResult(regNum: string): Promise<void> {
+  const sanitized = regNum.trim();
+  if (!useSimulation && db) {
+    const path = `tomorrow_exam_results/${sanitized}`;
+    try {
+      await deleteDoc(doc(db, 'tomorrow_exam_results', sanitized));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    const list = getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+    const filtered = list.filter(r => r.registrationNumber.toUpperCase() !== sanitized.toUpperCase());
+    saveSimData<TomorrowExamResult>('tomorrow_exam_results', filtered);
+  }
+}
+
 export interface BackupData {
   posts: Post[];
   resources: Resource[];
   announcements: Announcement[];
   quizResults: QuizResult[];
+  tomorrowExamResults?: TomorrowExamResult[];
+  tomorrowAnswerKey?: Record<string, string>;
 }
 
 export async function exportAllData(): Promise<BackupData> {
@@ -790,7 +1613,9 @@ export async function exportAllData(): Promise<BackupData> {
   const resources = await getResources();
   const announcements = await getAnnouncements();
   const quizResults = await getAllQuizResults();
-  return { posts, resources, announcements, quizResults };
+  const tomorrowExamResults = await getTomorrowExamResults();
+  const tomorrowAnswerKey = await getTomorrowAnswerKey();
+  return { posts, resources, announcements, quizResults, tomorrowExamResults, tomorrowAnswerKey };
 }
 
 export async function importAllData(data: BackupData): Promise<{ successCovers: string[] }> {
@@ -818,6 +1643,16 @@ export async function importAllData(data: BackupData): Promise<{ successCovers: 
       await saveQuizResult(res);
     }
     covers.push(`${data.quizResults.length} student grades`);
+  }
+  if (Array.isArray(data.tomorrowExamResults)) {
+    for (const res of data.tomorrowExamResults) {
+      await saveTomorrowExamResult(res);
+    }
+    covers.push(`${data.tomorrowExamResults.length} tomorrow exam grades`);
+  }
+  if (data.tomorrowAnswerKey) {
+    await saveTomorrowAnswerKey(data.tomorrowAnswerKey);
+    covers.push(`tomorrow exam answer key`);
   }
   return { successCovers: covers };
 }

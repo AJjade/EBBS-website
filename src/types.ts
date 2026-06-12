@@ -58,3 +58,19 @@ export interface Announcement {
   eventDate?: any; // Optional event timestamp/date
   createdAt: any;
 }
+
+export interface TomorrowExamResult {
+  id: string; // e.g. "student_reg"
+  registrationNumber: string;
+  studentName: string;
+  answers: Record<string, string>; // e.g. {"1": "A", "2": "C"}
+  score: number; // calculated marks using +5/-2
+  percentage: number; // calculated percentage
+  correctCount: number;
+  incorrectCount: number;
+  unattemptedCount: number;
+  previousScore?: number; // admin-supplied past marks
+  answersOverride?: Record<string, string>; // admin-supplied override options
+  createdAt: any;
+}
+

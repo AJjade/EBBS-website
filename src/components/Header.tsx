@@ -210,6 +210,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 { id: 'commentary', label: 'Commentary' },
                 { id: 'media', label: 'Library' },
                 { id: 'results', label: 'Student evaluation' },
+                { id: 'exam', label: 'Exam Evaluator' },
                 { id: 'announcements', label: 'Announcements' }
               ].map(tab => (
                 <button
