@@ -17,7 +17,8 @@ import {
   PASS_MARK,
   QS_A,
   QS_B,
-  STUDENTS_A
+  STUDENTS_A,
+  STUDENTS_B
 } from '../data/quizData';
 
 interface ResultLookupProps {
@@ -25,11 +26,42 @@ interface ResultLookupProps {
 }
 
 const PREVIOUS_SCORES_MAP: Record<number, number> = {
-  708516: 74,
-  669336: 74,
-  273172: 31,
-  330710: 44,
-  359093: 46
+  819215: 75,
+  665395: 74,
+  546022: 43,
+  874628: 45,
+  447840: 64,
+  527723: 50,
+  925023: 65,
+  878333: 65,
+  236351: 71,
+  260071: 71,
+  166172: 64,
+  192149: 47,
+  399136: 49,
+  793810: 60,
+  223104: 63,
+  805840: 69,
+  498011: 37,
+  715208: 72,
+  486173: 71,
+  645313: 56,
+  364199: 53,
+  407153: 59,
+  772655: 64,
+  903070: 55,
+  554677: 64,
+  721951: 59,
+  360493: 61,
+  695356: 62,
+  532444: 61,
+  656213: 31,
+  473516: 63,
+  732577: 61,
+  681036: 61,
+  885978: 62,
+  955775: 41,
+  691755: 65
 };
 
 export default function ResultLookup({ currentUser }: ResultLookupProps) {
@@ -112,7 +144,25 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     const sRecord = firebaseResults.find(r => 
       r.registrationNumber === val && r.remarks === targetGroupCode
     );
-    if (!sRecord) return null;
+
+    if (!sRecord) {
+      const localId = Number(val);
+      if (targetGroupCode === 'A' && STUDENTS_A[localId]) {
+        const student = STUDENTS_A[localId];
+        return {
+          ...student,
+          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : student.previousScore
+        };
+      }
+      if (targetGroupCode === 'B' && STUDENTS_B[localId]) {
+        const student = STUDENTS_B[localId];
+        return {
+          ...student,
+          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : student.previousScore
+        };
+      }
+      return null;
+    }
 
     let answers = [...sRecord.answers];
     if (sRecord.answersOverride) {
@@ -320,11 +370,6 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             <span className={`inline-block text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 mt-2 border ${grp === 'A' ? 'border-[#b87333]/30 text-[#b87333] bg-[#fbf5ee]' : 'border-[#1a1a1a]/20 text-[#1a1a1a] bg-[#f5f5f0]'}`}>
               {grp === 'A' ? 'GROUP A · KIDS' : 'GROUP B · ADULTS'}
             </span>
-            {student.previousScore !== undefined && (
-              <p className="text-xs font-mono font-bold text-[#b87333] mt-2 italic bg-[#faede1] border border-[#b87333]/20 px-2 py-1 inline-block">
-                Your mark last time: {student.previousScore}/100
-              </p>
-            )}
           </div>
           <div className="text-right">
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">{grp === 'A' ? 'Serial No.' : 'Reg. No.'}</p>
@@ -339,7 +384,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             <span className="font-bold text-sm tracking-wide uppercase">{passed ? 'Passed Examination' : 'Did Not Pass'}</span>
           </div>
           <span className="text-xs font-serif italic">
-            {passed ? `${margin} marks above pass mark (40)` : `${margin} marks below pass mark (40)`}
+            {passed ? `${correct - PASS_MARK} marks above pass mark (${PASS_MARK})` : `${PASS_MARK - correct} marks below pass mark (${PASS_MARK})`}
           </span>
         </div>
 
@@ -566,25 +611,72 @@ function TeacherDashboard() {
 
   let allStudents: any[] = [];
 
-  results.forEach((r) => {
-    const isGroupA = r.remarks === 'A';
-    const AK = isGroupA ? AK_A : AK_B;
-    const answers = [...r.answers];
-    if (r.answersOverride) {
-       Object.entries(r.answersOverride).forEach(([q, ans]) => {
-          answers[Number(q)] = ans as string;
-       });
-    }
-    const score = calcScore(answers, AK);
-    allStudents.push({
-      id: Number(r.registrationNumber),
-      name: r.studentName,
-      group: r.remarks,
-      answers: r.answers,
-      score,
-      totalMarks: 100,
-      groupName: isGroupA ? 'Group A (Kids)' : 'Group B (Adults)'
+  const addLocalGroup = (localDict: Record<number, any>, groupCode: string, groupName: string, AK: string[]) => {
+    Object.values(localDict).forEach(std => {
+      const fbResult = results.find(r => r.registrationNumber === String(std.id) && r.remarks === groupCode);
+      const answers = fbResult ? [...fbResult.answers] : [...std.answers];
+      if (fbResult?.answersOverride) {
+         Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
+            answers[Number(q)] = ans as string;
+         });
+      }
+      // re-calculate standard multiple choice logic (A,B,C,D|A)
+      let score = 0;
+      for (let i = 0; i < answers.length; i++) {
+        if (!answers[i]) continue;
+        const keyVal = AK[i];
+        if (keyVal && keyVal.includes('|')) {
+          if (keyVal.split('|').includes(answers[i])) score++;
+        } else if (answers[i] === keyVal) {
+          score++;
+        }
+      }
+      allStudents.push({
+        id: std.id,
+        name: std.name,
+        group: groupCode,
+        answers: std.answers, // original
+        score,
+        totalMarks: 100,
+        groupName
+      });
     });
+  };
+
+  addLocalGroup(STUDENTS_A, 'A', 'Group A (Kids)', AK_A);
+  addLocalGroup(STUDENTS_B, 'B', 'Group B (Adults)', AK_B);
+
+  // Add any pure-firebase students that might not be in local
+  results.forEach((r) => {
+    if (!allStudents.find(s => String(s.id) === r.registrationNumber && s.group === r.remarks)) {
+      const isGroupA = r.remarks === 'A';
+      const AK = isGroupA ? AK_A : AK_B;
+      const answers = [...r.answers];
+      if (r.answersOverride) {
+         Object.entries(r.answersOverride).forEach(([q, ans]) => {
+            answers[Number(q)] = ans as string;
+         });
+      }
+      let score = 0;
+      for (let i = 0; i < answers.length; i++) {
+        if (!answers[i]) continue;
+        const keyVal = AK[i];
+        if (keyVal && keyVal.includes('|')) {
+          if (keyVal.split('|').includes(answers[i])) score++;
+        } else if (answers[i] === keyVal) {
+          score++;
+        }
+      }
+      allStudents.push({
+        id: Number(r.registrationNumber),
+        name: r.studentName,
+        group: r.remarks,
+        answers: r.answers,
+        score,
+        totalMarks: 100,
+        groupName: isGroupA ? 'Group A (Kids)' : 'Group B (Adults)'
+      });
+    }
   });
 
   allStudents.sort((a, b) => (b.score / b.totalMarks) - (a.score / a.totalMarks));
