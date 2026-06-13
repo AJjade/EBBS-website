@@ -10,7 +10,7 @@ import MediaLibrary from './components/MediaLibrary';
 import ResultLookup from './components/ResultLookup';
 import AnnouncementBulletin from './components/AnnouncementBulletin';
 import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser } from './firebase';
-import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, ClipboardCheck } from 'lucide-react';
+import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<SimulatedUserState | null>(null);
@@ -161,7 +161,6 @@ export default function App() {
           { id: 'commentary', label: 'Commentary', icon: <BookOpen className="h-4.5 w-4.5" /> },
           { id: 'media', label: 'Library', icon: <Film className="h-4.5 w-4.5" /> },
           { id: 'results', label: 'Grades', icon: <GraduationCap className="h-4.5 w-4.5" /> },
-          { id: 'exam', label: 'Exam Desk', icon: <ClipboardCheck className="h-4.5 w-4.5" /> },
           { id: 'announcements', label: 'Bulletin', icon: <Megaphone className="h-4.5 w-4.5" /> }
         ].map(tab => (
           <button
