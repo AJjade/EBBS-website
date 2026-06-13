@@ -283,6 +283,26 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   );
 }
 
+export function isAnswerCorrect(answer: string | undefined | null, keyVal: string): boolean {
+  if (!answer) return false;
+  const cleanedAns = answer.trim().toUpperCase();
+  if (cleanedAns === '' || cleanedAns === 'N' || cleanedAns === 'BLANK') {
+    return false;
+  }
+  if (!keyVal) return false;
+  const cleanedKey = keyVal.trim().toUpperCase();
+  if (cleanedKey.includes('|')) {
+    const keys = cleanedKey.split('|').map(k => k.trim());
+    return keys.includes(cleanedAns);
+  }
+  return cleanedAns === cleanedKey;
+}
+
+export function displayKey(keyVal: string): string {
+  if (!keyVal) return '';
+  return keyVal.replace('|', ' or ');
+}
+
 function pct(c: number, t: number) {
   return Math.round((c / t) * 100);
 }
@@ -310,7 +330,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
   let correct = 0;
   let wrong: number[] = [];
   for (let i = 0; i < 100; i++) {
-    if (student.answers[i] === AK[i]) correct++;
+    if (isAnswerCorrect(student.answers[i], AK[i])) correct++;
     else wrong.push(i + 1);
   }
 
@@ -455,7 +475,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             let bc = 0;
             let bw: number[] = [];
             for (const q of b.qs) {
-              if (student.answers[q - 1] === AK[q - 1]) bc++;
+              if (isAnswerCorrect(student.answers[q - 1], AK[q - 1])) bc++;
               else bw.push(q);
             }
             const bp = pct(bc, b.qs.length);
@@ -529,15 +549,16 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
               <tbody className="divide-y divide-[#1a1a1a]/5">
                 {Array.from({ length: 100 }).map((_, i) => {
                   const q = i + 1;
-                  const marked = student.answers[i];
+                  const marked = (student.answers[i] || '').trim().toUpperCase();
+                  const isBlank = marked === '' || marked === 'N' || marked === 'BLANK';
                   const key = AK[i];
-                  const ok = marked === key;
+                  const ok = isBlank ? false : isAnswerCorrect(marked, key);
                   const qtext = QS[i] || '';
                   return (
                     <tr key={i} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
                       <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a]">{q}</td>
-                      <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : 'text-[#8a2020]'}`}>{marked}</td>
-                      <td className="py-3 px-4 font-mono text-[#5a5a40]">{key}</td>
+                      <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : 'text-[#8a2020]'}`}>{isBlank ? '—' : marked}</td>
+                      <td className="py-3 px-4 font-mono text-[#5a5a40]">{displayKey(key)}</td>
                       <td className="py-3 px-4 text-center">
                         {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />}
                       </td>
@@ -606,7 +627,7 @@ function TeacherDashboard() {
   };
 
   const calcScore = (answers: string[], key: string[]) => {
-    return answers.reduce((acc: number, ans: string, i: number) => acc + (ans === key[i] ? 1 : 0), 0);
+    return answers.reduce((acc: number, ans: string, i: number) => acc + (isAnswerCorrect(ans, key[i]) ? 1 : 0), 0);
   };
 
   let allStudents: any[] = [];
@@ -623,13 +644,7 @@ function TeacherDashboard() {
       // re-calculate standard multiple choice logic (A,B,C,D|A)
       let score = 0;
       for (let i = 0; i < answers.length; i++) {
-        if (!answers[i]) continue;
-        const keyVal = AK[i];
-        if (keyVal && keyVal.includes('|')) {
-          if (keyVal.split('|').includes(answers[i])) score++;
-        } else if (answers[i] === keyVal) {
-          score++;
-        }
+        if (isAnswerCorrect(answers[i], AK[i])) score++;
       }
       allStudents.push({
         id: std.id,
@@ -659,13 +674,7 @@ function TeacherDashboard() {
       }
       let score = 0;
       for (let i = 0; i < answers.length; i++) {
-        if (!answers[i]) continue;
-        const keyVal = AK[i];
-        if (keyVal && keyVal.includes('|')) {
-          if (keyVal.split('|').includes(answers[i])) score++;
-        } else if (answers[i] === keyVal) {
-          score++;
-        }
+        if (isAnswerCorrect(answers[i], AK[i])) score++;
       }
       allStudents.push({
         id: Number(r.registrationNumber),
@@ -739,9 +748,10 @@ function TeacherDashboard() {
                     {Array.from({ length: 100 }).map((_, idx) => {
                       const qNumber = idx + 1;
                       const isSelected = selectedQIndex === idx;
-                      const ansMarked = studentAnswers[idx];
+                      const ansMarked = (studentAnswers[idx] || '').trim().toUpperCase();
+                      const isBlank = ansMarked === '' || ansMarked === 'N' || ansMarked === 'BLANK';
                       const ansKey = AK[idx];
-                      const isCorrect = ansMarked === ansKey;
+                      const isCorrect = isBlank ? false : isAnswerCorrect(ansMarked, ansKey);
                       const isOverridden = fbResult?.answersOverride && fbResult.answersOverride[idx] !== undefined;
 
                       return (
@@ -760,7 +770,7 @@ function TeacherDashboard() {
                           }`}
                         >
                           <span className="text-[10px] font-mono font-bold">Q{qNumber}</span>
-                          <span className="text-xs font-bold mt-0.5">{ansMarked || '-'}</span>
+                          <span className="text-xs font-bold mt-0.5">{isBlank ? '-' : ansMarked}</span>
                           {isOverridden && (
                             <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-[#b87333] rounded-full" title="Overridden by Administrator" />
                           )}
@@ -803,18 +813,18 @@ function TeacherDashboard() {
                       <div className="flex justify-between items-center text-xs">
                         <span className="text-[#5a5a40] uppercase font-bold text-[10px] tracking-wider">Correct Answer Key:</span>
                         <span className="font-mono font-bold bg-[#eaf7ea] text-[#2d6b2a] px-2.5 py-1 border border-[#8fcf8f] rounded-none">
-                          Option {AK[selectedQIndex]}
+                          Option {displayKey(AK[selectedQIndex])}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center text-xs">
                         <span className="text-[#5a5a40] uppercase font-bold text-[10px] tracking-wider">Student's Response:</span>
                         <span className={`font-mono font-bold px-2.5 py-1 border rounded-none ${
-                          studentAnswers[selectedQIndex] === AK[selectedQIndex]
+                          isAnswerCorrect(studentAnswers[selectedQIndex], AK[selectedQIndex])
                             ? 'bg-[#eaf7ea] text-[#2d6b2a] border-[#8fcf8f]'
                             : 'bg-[#fbf0f0] text-[#8a2020] border-[#e8baba]'
                         }`}>
-                          Option {studentAnswers[selectedQIndex]}
+                          {studentAnswers[selectedQIndex] && studentAnswers[selectedQIndex] !== 'N' ? `Option ${studentAnswers[selectedQIndex]}` : 'Unanswered (—)'}
                         </span>
                       </div>
                     </div>
