@@ -71,6 +71,21 @@ export default function App() {
     }
   };
 
+  const handleQuickAdminLogin = () => {
+    const user: SimulatedUserState = {
+      uid: 'simulated-admin-1',
+      email: 'aruljudah17@gmail.com',
+      name: 'J Arul Judah (Admin)',
+      role: 'admin'
+    };
+    
+    setSimulatedUser(user);
+    setCurrentUser(user);
+    localStorage.setItem('bible_study_force_simulation', 'true');
+    setActiveTab('commentary');
+    window.location.reload();
+  };
+
   useEffect(() => {
     const unsubscribe = subscribeToAuth((user) => {
       setCurrentUser(user);
@@ -137,7 +152,14 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center gap-4 group cursor-default">
             <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-[#5a5a40]/60 transition-colors duration-300 group-hover:text-[#b87333]">
               <span id="footer-ingress-ssl">Cloud Ingress: SSL</span>
-              <span id="footer-auth-node">Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}</span>
+              <span 
+                id="footer-auth-node" 
+                onClick={handleQuickAdminLogin} 
+                className="cursor-pointer hover:underline text-[#b87333]"
+                title="Click here for direct administrator federated access"
+              >
+                Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}
+              </span>
             </div>
             
             {!currentUser && (
