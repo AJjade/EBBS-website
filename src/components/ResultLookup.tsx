@@ -140,8 +140,8 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     if (!val) return null;
 
     const targetGroupCode = currentGroup === 1 ? 'A' : 'B';
-    const sRecord = firebaseResults.find(r => 
-      r.registrationNumber === val && r.remarks === targetGroupCode
+    const sRecord = (firebaseResults || []).find(r => 
+      r && r.registrationNumber === val && r.remarks === targetGroupCode
     );
 
     if (!sRecord) {
@@ -150,32 +150,59 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
         const student = STUDENTS_A[localId];
         return {
           ...student,
-          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : student.previousScore
+          answers: student.answers || [],
+          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : (student?.previousScore || 0)
         };
       }
       if (targetGroupCode === 'B' && STUDENTS_B[localId]) {
         const student = STUDENTS_B[localId];
         return {
           ...student,
-          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : student.previousScore
+          answers: student.answers || [],
+          previousScore: PREVIOUS_SCORES_MAP[localId] !== undefined ? PREVIOUS_SCORES_MAP[localId] : (student?.previousScore || 0)
         };
       }
       return null;
     }
 
-    let answers = [...sRecord.answers];
+    let answers: string[] = sRecord.answers && Array.isArray(sRecord.answers) ? [...sRecord.answers] : [];
+    
+    // Fallback search locally if firebase retrieved answers array is empty or corrupt
+    if (answers.length === 0) {
+      const lid = Number(val);
+      if (targetGroupCode === 'A' && STUDENTS_A[lid]?.answers) {
+        answers = [...STUDENTS_A[lid].answers];
+      } else if (targetGroupCode === 'B' && STUDENTS_B[lid]?.answers) {
+        answers = [...STUDENTS_B[lid].answers];
+      }
+    }
+
     if (sRecord.answersOverride) {
        Object.entries(sRecord.answersOverride).forEach(([q, ans]) => {
           answers[Number(q)] = ans as string;
        });
     }
 
+    let recoveredName = sRecord.studentName;
+    if (!recoveredName || recoveredName === 'Unknown Student') {
+      const lid = Number(val);
+      if (targetGroupCode === 'A' && STUDENTS_A[lid]?.name) {
+        recoveredName = STUDENTS_A[lid].name;
+      } else if (targetGroupCode === 'B' && STUDENTS_B[lid]?.name) {
+        recoveredName = STUDENTS_B[lid].name;
+      }
+    }
+
+    const prevScore = PREVIOUS_SCORES_MAP[Number(sRecord.registrationNumber)] !== undefined
+      ? PREVIOUS_SCORES_MAP[Number(sRecord.registrationNumber)]
+      : 0;
+
     return {
-      id: Number(sRecord.registrationNumber),
-      name: sRecord.studentName,
-      group: sRecord.remarks,
+      id: Number(sRecord.registrationNumber) || Number(val) || 0,
+      name: recoveredName || 'Unknown Student',
+      group: sRecord.remarks || targetGroupCode,
       answers: answers,
-      previousScore: PREVIOUS_SCORES_MAP[Number(sRecord.registrationNumber)]
+      previousScore: prevScore
     };
   };
 
