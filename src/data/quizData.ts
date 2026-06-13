@@ -21,7 +21,7 @@ export const STUDENTS_A: Record<number, any> = {
   728537: {name:"Mr. Kevin Thomas", id:728537, group:'A', previousScore: 0, answers:["B","B","C","C","A","D","A","A","C","B","B","B","A","C","D","C","D","C","A","D","C","C","B","C","B","A","C","B","C","A","C","D","C","A","A","D","C","B","C","C","B","C","D","B","A","C","A","B","D","D","B","C","A","D","A","B","A","A","B","D","B","C","A","C","B","D","D","A","D","A","A","B","D","B","A","B","B","B","B","B","D","D","C","B","A","B","A","B","B","D","B","C","C","B","B","D","D","D","B","B"]},
 };
 
-export const AK_B = ["C","C","C","C","C","B","D","C","A","C","D","B","C","D","C","C","C","A","C","D","A","B","A","D","D","B","B","C","B","A|B","D","D","B","C","C","A","C","C","D","B","D","B","C","B","D","B","B","A|B","C","B","C","C","C","A","C","D","A","A","A","C","C","B","C","B","A","C","D","A|B","D","B","B","B","B","C","A|B","B","A","B","D","B","C","B","A|B","A","C","B","B","C","A","B","B","C","A|B","B","B","C","C","B","C","B"];
+export const AK_B = ["C","C","C","C","C","B","D","C","A","C","D","B","C","D","C","C","C","A","C","D","A","B","A","D","D","B","B","C","B","A|B","D","D","B","C","C","A","C","C","D","B","D","B","C","B","D","B","B","A|B","C","B","C","C","C","A","C","D","A","A","A","C","C","B","C","B","A","C","D","A|B","D","B","B","B","B","C","A|B","B","A","B","D","B","D","B","A|B","A","C","B","B","C","A","B","B","C","A|B","B","C","C","C","B","C","B"];
 
 export const BOOKS_B = [
   {name:'Genesis',     cls:'genesis',     qs: Array.from({length: 27}, (_, i) => i + 1)},
@@ -71,6 +71,7 @@ export const STUDENTS_B: Record<number, any> = {
   885978:{name:"Miss C Maria Ashivitha", id: 885978, group: 'B', previousScore: 0, answers:"C,C,C,C,C,B,D,C,A,C,D,B,C,D,C,D,C,A,A,D,A,B,A,D,D,B,B,C,B,B,B,D,B,C,D,A,C,C,B,B,A,B,C,B,D,B,B,B,C,C,C,C,C,C,C,A,A,B,B,C,C,B,B,B,B,A,D,B,D,C,B,B,B,B,A,D,D,C,D,B,D,D,B,D,C,A,B,D,B,C,B,D,B,B,B,B,C,C,B,B".split(',')},
   955775:{name:"Mrs. Amudha", id: 955775, group: 'B', previousScore: 0, answers:"C,C,C,C,C,B,D,C,A,C,D,B,C,D,A,D,C,A,B,D,A,B,A,D,D,B,B,C,B,A,N,D,N,A,A,A,C,C,D,B,A,B,C,B,D,N,B,A,C,B,N,C,A,N,C,A,A,A,N,C,C,B,C,B,A,A,B,A,D,B,C,B,N,A,B,B,A,C,D,B,D,C,B,A,C,B,N,B,A,N,B,N,N,B,C,B,A,N,A,D".split(',')},
   691755:{name:"R Santhanathan", id: 691755, group: 'B', previousScore: 0, answers:"C,C,C,C,C,B,D,C,A,C,D,B,C,D,C,C,C,A,A,D,C,B,A,D,D,B,B,C,A,B,C,D,B,C,C,A,C,C,D,B,A,B,C,A,D,B,B,A,D,B,A,B,C,A,C,B,A,D,B,C,A,B,B,C,A,C,D,B,A,C,A,B,A,C,B,B,A,B,D,B,D,B,D,C,C,D,C,D,A,A,C,A,A,B,C,D,A,C,D,B".split(',')},
+  359679:{name:"Miss Navanitha L S", id: 359679, group: 'B', previousScore: 0, answers:"C,C,C,C,C,B,D,C,A,C,D,B,C,D,C,D,C,A,A,D,A,B,A,D,D,B,B,C,B,B,A,D,B,C,C,A,C,C,B,B,A,B,C,B,D,B,B,C,C,B,C,B,C,A,C,C,A,B,C,C,C,B,C,B,A,A,D,B,D,C,B,B,B,B,B,B,A,B,D,B,D,B,B,A,A,B,D,D,A,B,B,C,B,B,C,C,C,B,A,B".split(',')},
 };
 export const getStudentA = (id: number) => STUDENTS_A[id];
 export const getStudentB = (id: number) => STUDENTS_B[id];

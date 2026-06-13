@@ -74,8 +74,13 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 
   useEffect(() => {
     async function fetchOverrides() {
-      const data = await getAllQuizResults();
-      setFirebaseResults(data);
+      try {
+        const data = await getAllQuizResults();
+        setFirebaseResults(data || []);
+      } catch (err) {
+        console.error("Error fetching overrides:", err);
+        setFirebaseResults([]);
+      }
     }
     fetchOverrides();
 
@@ -577,8 +582,13 @@ function TeacherDashboard() {
 
   useEffect(() => {
     async function fetchData() {
+      try {
         const data = await getAllQuizResults();
-        setResults(data);
+        setResults(data || []);
+      } catch (err) {
+        console.error("Error fetching quiz results:", err);
+        setResults([]);
+      }
     }
     fetchData();
   }, []);
@@ -628,8 +638,8 @@ function TeacherDashboard() {
 
   const addLocalGroup = (localDict: Record<number, any>, groupCode: string, groupName: string, AK: string[]) => {
     Object.values(localDict).forEach(std => {
-      const fbResult = results.find(r => r.registrationNumber === String(std.id) && r.remarks === groupCode);
-      const answers = fbResult ? [...fbResult.answers] : [...std.answers];
+      const fbResult = (results || []).find(r => r && r.registrationNumber === String(std.id) && r.remarks === groupCode);
+      const answers = fbResult && Array.isArray(fbResult.answers) ? [...fbResult.answers] : (std.answers ? [...std.answers] : []);
       if (fbResult?.answersOverride) {
          Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
             answers[Number(q)] = ans as string;
@@ -644,7 +654,7 @@ function TeacherDashboard() {
         id: std.id,
         name: std.name,
         group: groupCode,
-        answers: std.answers, // original
+        answers: std.answers || [], // original
         score,
         totalMarks: 100,
         groupName
@@ -656,11 +666,12 @@ function TeacherDashboard() {
   addLocalGroup(STUDENTS_B, 'B', 'Group B (Adults)', AK_B);
 
   // Add any pure-firebase students that might not be in local
-  results.forEach((r) => {
+  (results || []).forEach((r) => {
+    if (!r) return;
     if (!allStudents.find(s => String(s.id) === r.registrationNumber && s.group === r.remarks)) {
       const isGroupA = r.remarks === 'A';
       const AK = isGroupA ? AK_A : AK_B;
-      const answers = [...r.answers];
+      const answers = r.answers && Array.isArray(r.answers) ? [...r.answers] : [];
       if (r.answersOverride) {
          Object.entries(r.answersOverride).forEach(([q, ans]) => {
             answers[Number(q)] = ans as string;
@@ -671,10 +682,10 @@ function TeacherDashboard() {
         if (isAnswerCorrect(answers[i], AK[i])) score++;
       }
       allStudents.push({
-        id: Number(r.registrationNumber),
-        name: r.studentName,
-        group: r.remarks,
-        answers: r.answers,
+        id: Number(r.registrationNumber) || 0,
+        name: r.studentName || 'Unknown Student',
+        group: r.remarks || 'B',
+        answers: r.answers || [],
         score,
         totalMarks: 100,
         groupName: isGroupA ? 'Group A (Kids)' : 'Group B (Adults)'
