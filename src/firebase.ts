@@ -241,7 +241,39 @@ function getSimData<T>(key: string, seed: T[]): T[] {
     localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(seed));
     return seed;
   }
-  return JSON.parse(local);
+  const parsed = JSON.parse(local);
+  if (Array.isArray(parsed) && seed.length > 0 && (seed[0] as any).id !== undefined) {
+    let changed = false;
+    const seedMap = new Map(seed.map((item: any) => [item.id, item]));
+    
+    // Update existing items in localStorage with their latest seed counterparts
+    const updated = parsed.map((item: any) => {
+      const seedItem = seedMap.get(item.id);
+      if (seedItem) {
+        const merged = { ...item, ...seedItem };
+        if (JSON.stringify(merged) !== JSON.stringify(item)) {
+          changed = true;
+        }
+        return merged;
+      }
+      return item;
+    });
+
+    // Add brand new seed items that aren't in localStorage yet
+    const existingIds = new Set(parsed.map((item: any) => item.id));
+    seed.forEach((seedItem: any) => {
+      if (!existingIds.has(seedItem.id)) {
+        updated.push(seedItem);
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(updated));
+    }
+    return updated as T[];
+  }
+  return parsed as T[];
 }
 
 function saveSimData<T>(key: string, data: T[]): void {
@@ -719,34 +751,35 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
         } as QuizResult);
       });
 
-      // Synchronize Group A numbers as requested
-      const validGroupAIds = new Set(SEED_RESULTS.filter(r => r.remarks === 'A').map(r => r.id));
+      // Synchronize Group A & B seed numbers from latest raw dataset
+      const validSeedIds = new Set(SEED_RESULTS.map(r => r.id));
       const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
       
-      // Delete old numbers from Firestore
+      // Delete old seed numbers from Firestore if they were discarded
       for (const item of list) {
-        if (item.remarks === 'A' && !validGroupAIds.has(item.id)) {
+        if ((item.id.startsWith('A_') || item.id.startsWith('B_')) && !validSeedIds.has(item.id)) {
           if (isAdminUser) {
             try {
               await deleteDoc(doc(db, path, item.id));
-              console.log("Deleted old Group A record:", item.id);
+              console.log("Deleted old record:", item.id);
             } catch (err) {}
           }
         }
       }
 
       // Filter list memory
-      list = list.filter(r => r.remarks !== 'A' || validGroupAIds.has(r.id));
+      list = list.filter(r => (!r.id.startsWith('A_') && !r.id.startsWith('B_')) || validSeedIds.has(r.id));
 
       const existingIds = new Set(list.map(r => r.id));
 
-      // Append new ones to Firestore if missing
+      // Append new seed records to Firestore if missing (handles both kids & adults)
       for (const seed of SEED_RESULTS) {
-        if (seed.remarks === 'A' && !existingIds.has(seed.id)) {
+        if (!existingIds.has(seed.id)) {
            list.push(seed);
            if (isAdminUser) {
              try {
                await saveQuizResult(seed);
+               console.log("Seeding missing record to Firestore:", seed.id);
              } catch (err) {}
            }
         }
