@@ -24,8 +24,16 @@ interface ResultLookupProps {
   currentUser: SimulatedUserState | null;
 }
 
+const PREVIOUS_SCORES_MAP: Record<number, number> = {
+  708516: 74,
+  669336: 74,
+  273172: 31,
+  330710: 44,
+  359093: 46
+};
+
 export default function ResultLookup({ currentUser }: ResultLookupProps) {
-  const [currentGroup, setCurrentGroup] = useState<number>(1);
+  const [currentGroup, setCurrentGroup] = useState<number>(2);
   const [lookupValue, setLookupValue] = useState<string>('');
   const [searchTriggered, setSearchTriggered] = useState<boolean>(false);
   const [viewingTeacherDashboard, setViewingTeacherDashboard] = useState<boolean>(false);
@@ -118,7 +126,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       name: sRecord.studentName,
       group: sRecord.remarks,
       answers: answers,
-      previousScore: currentGroup === 1 ? STUDENTS_A[Number(sRecord.registrationNumber)]?.previousScore : undefined
+      previousScore: PREVIOUS_SCORES_MAP[Number(sRecord.registrationNumber)]
     };
   };
 
@@ -310,8 +318,13 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">Student Scholar</p>
             <p className="text-xl font-bold text-[#1a1a1a] mt-1 font-serif">{student.name}</p>
             <span className={`inline-block text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 mt-2 border ${grp === 'A' ? 'border-[#b87333]/30 text-[#b87333] bg-[#fbf5ee]' : 'border-[#1a1a1a]/20 text-[#1a1a1a] bg-[#f5f5f0]'}`}>
-              {grp === 'A' ? 'GROUP A · ORIGINAL' : 'GROUP B · NEW MEMBERS'}
+              {grp === 'A' ? 'GROUP A · KIDS' : 'GROUP B · ADULTS'}
             </span>
+            {student.previousScore !== undefined && (
+              <p className="text-xs font-mono font-bold text-[#b87333] mt-2 italic bg-[#faede1] border border-[#b87333]/20 px-2 py-1 inline-block">
+                Your mark last time: {student.previousScore}/100
+              </p>
+            )}
           </div>
           <div className="text-right">
             <p className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40]">{grp === 'A' ? 'Serial No.' : 'Reg. No.'}</p>
@@ -379,7 +392,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
           </div>
           {student.previousScore !== undefined && (
             <div className="absolute bottom-2 right-3 text-[9px] font-mono font-bold text-[#5a5a40] opacity-60">
-              PREV EXAM: {student.previousScore}/100
+              Your mark last time: {student.previousScore}/100
             </div>
           )}
         </motion.div>
