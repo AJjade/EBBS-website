@@ -21,7 +21,7 @@ export const STUDENTS_A: Record<number, any> = {
   728537: {name:"Mr. Kevin Thomas", id:728537, group:'A', previousScore: 0, answers:["B","B","C","C","A","D","A","A","C","B","B","B","A","C","D","C","D","C","A","D","C","C","B","C","B","A","C","B","C","A","C","D","C","A","A","D","C","B","C","C","B","C","D","B","A","C","A","B","D","D","B","C","A","D","A","B","A","A","B","D","B","C","A","C","B","D","D","A","D","A","A","B","D","B","A","B","B","B","B","B","D","D","C","B","A","B","A","B","B","D","B","C","C","B","B","D","D","D","B","B"]},
 };
 
-export const AK_B = ["C","C","C","C","C","B","D","C","A","C","D","B","C","D","C","C","C","A","C","D","A","B","A","D","D","B","B","C","B","A|B","D","D","B","C","C","A","C","C","D","B","D","B","C","B","D","B","B","A|B","C","B","C","C","C","A","C","D","A","A","A","C","C","B","C","B","A","C","D","A|B","D","B","B","B","B","C","A|B","B","A","B","D","B","D","B","A|B","A","C","B","B","C","A","B","B","C","A|B","B","C","C","C","B","C","B"];
+export const AK_B = ["C","C","C","C","C","B","D","C","A","C","D","B","C","D","C","C","C","A","C","D","A","B","A","D","D","B","B","C","B","A|B","D","D","B","C","C","A","C","C","D","B","D","B","C","B","D","B","B","A|B","C","B","C","C","C","A","C","D","A","A","A","C","C","B","C","B","A","C","D","A|B","D","B","B","B","A|B","C","A|B","B","A","B","D","B","D","B","A|B","A","C","B","B","C","A","B","B","C","A|B","B","C","C","C","B","C","B"];
 
 export const BOOKS_B = [
   {name:'Genesis',     cls:'genesis',     qs: Array.from({length: 27}, (_, i) => i + 1)},
