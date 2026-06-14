@@ -354,12 +354,27 @@ function getPerfWord(p: number): string {
 
 function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSection }: any) {
   let correct = 0;
+  let wrongOptionCount = 0;
+  let blankCount = 0;
   let wrong: number[] = [];
   for (let i = 0; i < 100; i++) {
-    if (isAnswerCorrect(student.answers[i], AK[i])) correct++;
-    else wrong.push(i + 1);
+    const ans = student.answers[i];
+    const key = AK[i];
+    if (isAnswerCorrect(ans, key)) {
+      correct++;
+    } else {
+      wrong.push(i + 1);
+      const cleaned = (ans || '').trim().toUpperCase();
+      const isBlank = cleaned === '' || cleaned === 'N' || cleaned === 'BLANK' || ans === undefined || ans === null;
+      if (isBlank) {
+        blankCount++;
+      } else {
+        wrongOptionCount++;
+      }
+    }
   }
 
+  const score500 = (correct * 5) - (wrongOptionCount * 2);
   const p = pct(correct, 100);
   const gl = getGradeLabel(correct);
   const passed = correct >= PASS_MARK;
@@ -455,21 +470,40 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             />
           )}
           
-          <span className={`text-[10px] uppercase font-bold tracking-widest block mb-2 ${p >= 90 ? 'text-[#b87333]' : 'text-[#5a5a40]'}`}>
+          <span className={`text-[10px] uppercase font-bold tracking-widest block mb-1 ${p >= 90 ? 'text-[#b87333]' : 'text-[#5a5a40]'}`}>
             Final Examination Score
           </span>
           
-          <motion.div 
-            initial={{ scale: 0.5 }}
-            animate={{ scale: p >= 90 ? [1, 1.05, 1] : 1 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            className={`font-serif italic font-black flex items-baseline justify-center space-x-1 ${
-              p >= 90 ? 'text-6xl sm:text-7xl text-[#1a1a1a]' : 'text-5xl sm:text-6xl text-[#1a1a1a]'
-            }`}
-          >
-            <span>{p}</span>
-            <span className="font-sans font-bold text-3xl sm:text-4xl text-[#5a5a40]">/ 100</span>
-          </motion.div>
+          <div className="flex flex-col items-center justify-center">
+            <motion.div 
+              initial={{ scale: 0.5 }}
+              animate={{ scale: p >= 90 ? [1, 1.05, 1] : 1 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className={`font-serif italic font-black flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 ${
+                p >= 90 ? 'text-6xl sm:text-7xl text-[#1a1a1a]' : 'text-5xl sm:text-6xl text-[#1a1a1a]'
+              }`}
+            >
+              <div className="flex items-baseline justify-center">
+                <span>{p}</span>
+                <span className="font-sans font-semibold text-2xl sm:text-3xl text-[#5a5a40]/70 ml-1">/ 100</span>
+              </div>
+              
+              <div className="font-sans font-bold text-2xl sm:text-3xl text-[#b87333] flex items-baseline justify-center">
+                <span className="text-[#1a1a1a]/15 text-lg sm:text-xl font-normal mx-1 select-none">|</span>
+                <span>{score500}</span>
+                <span className="text-sm sm:text-base text-[#b87333]/70 font-semibold ml-0.5">/ 500</span>
+              </div>
+            </motion.div>
+
+            <div className="text-[10px] font-mono text-[#5a5a40] mt-3 uppercase tracking-wider bg-[#b87333]/5 border border-[#b87333]/15 px-3 py-1.5 rounded-none flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <span className="font-bold text-[#b87333]">+5/-2 System:</span>
+              <span>{correct} Correct ({correct * 5} pts)</span>
+              <span>·</span>
+              <span>{wrongOptionCount} Wrong (-{wrongOptionCount * 2} pts)</span>
+              <span>·</span>
+              <span>{blankCount} Blank (0 pts)</span>
+            </div>
+          </div>
           
           <div className="grid grid-cols-2 gap-8 mt-6 w-full max-w-xs mx-auto">
             <div className="text-center bg-white border border-[#1a1a1a]/10 py-3">
@@ -674,15 +708,27 @@ function TeacherDashboard() {
       }
       // re-calculate standard multiple choice logic (A,B,C,D|A)
       let score = 0;
+      let wrongOptionCount = 0;
       for (let i = 0; i < answers.length; i++) {
-        if (isAnswerCorrect(answers[i], AK[i])) score++;
+        const ans = answers[i];
+        if (isAnswerCorrect(ans, AK[i])) {
+          score++;
+        } else {
+          const cleaned = (ans || '').trim().toUpperCase();
+          const isBlank = cleaned === '' || cleaned === 'N' || cleaned === 'BLANK' || ans === undefined || ans === null;
+          if (!isBlank) {
+            wrongOptionCount++;
+          }
+        }
       }
+      const score500 = (score * 5) - (wrongOptionCount * 2);
       allStudents.push({
         id: std.id,
         name: std.name,
         group: groupCode,
         answers: std.answers || [], // original
         score,
+        score500,
         totalMarks: 100,
         groupName
       });
@@ -705,15 +751,27 @@ function TeacherDashboard() {
          });
       }
       let score = 0;
+      let wrongOptionCount = 0;
       for (let i = 0; i < answers.length; i++) {
-        if (isAnswerCorrect(answers[i], AK[i])) score++;
+        const ans = answers[i];
+        if (isAnswerCorrect(ans, AK[i])) {
+          score++;
+        } else {
+          const cleaned = (ans || '').trim().toUpperCase();
+          const isBlank = cleaned === '' || cleaned === 'N' || cleaned === 'BLANK' || ans === undefined || ans === null;
+          if (!isBlank) {
+            wrongOptionCount++;
+          }
+        }
       }
+      const score500 = (score * 5) - (wrongOptionCount * 2);
       allStudents.push({
         id: Number(r.registrationNumber) || 0,
         name: r.studentName || 'Unknown Student',
         group: r.remarks || 'B',
         answers: r.answers || [],
         score,
+        score500,
         totalMarks: 100,
         groupName: isGroupA ? 'Group A (Kids)' : 'Group B (Adults)'
       });
@@ -742,6 +800,20 @@ function TeacherDashboard() {
          const QS = editingStudent.group === 'A' ? QS_A : QS_B;
          const currentScore = calcScore(studentAnswers, AK);
 
+         let currentWrongOptionCount = 0;
+         for (let idx = 0; idx < studentAnswers.length; idx++) {
+           const ans = studentAnswers[idx];
+           const key = AK[idx];
+           if (!isAnswerCorrect(ans, key)) {
+             const cleaned = (ans || '').trim().toUpperCase();
+             const isBlank = cleaned === '' || cleaned === 'N' || cleaned === 'BLANK' || ans === undefined || ans === null;
+             if (!isBlank) {
+               currentWrongOptionCount++;
+             }
+           }
+         }
+         const currentScore500 = (currentScore * 5) - (currentWrongOptionCount * 2);
+
          return (
           <div className="p-6 bg-[#fcfaf7] border-b border-[#1a1a1a]/15 text-[#1a1a1a]">
               <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#1a1a1a]/10 mb-6 font-serif">
@@ -757,9 +829,14 @@ function TeacherDashboard() {
                 </div>
                 <div className="mt-4 md:mt-0 bg-[#f5f5f0] border border-[#1a1a1a]/10 px-6 py-3 text-center">
                   <span className="text-[10px] text-[#5a5a40] uppercase font-bold tracking-wider block">Live Score</span>
-                  <span className="text-2xl font-serif font-bold text-[#1a1a1a]">
-                    {currentScore} <span className="text-sm text-[#5a5a40]">/ 100</span>
-                  </span>
+                  <div className="flex flex-col items-center justify-center">
+                    <span className="text-2xl font-serif font-bold text-[#1a1a1a]">
+                      {currentScore} <span className="text-sm text-[#5a5a40]">/ 100</span>
+                    </span>
+                    <span className="text-xs font-mono font-bold text-[#b87333] mt-0.5">
+                      ({currentScore500} / 500)
+                    </span>
+                  </div>
                 </div>
               </div>
 
