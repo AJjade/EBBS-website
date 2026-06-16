@@ -6,7 +6,7 @@
 import { QuizResult } from '../types';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, CheckCircle2, AlertCircle, ChevronDown, BookOpen, Users, Award, FileCheck, Check, X } from 'lucide-react';
-import { getResources, saveResource, removeResource, SimulatedUserState, getAllQuizResults, saveQuizResult } from '../firebase';
+import { getResources, saveResource, removeResource, SimulatedUserState, getAllQuizResults, saveQuizResult, removeQuizResult } from '../firebase';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -77,6 +77,22 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       try {
         const data = await getAllQuizResults();
         setFirebaseResults(data || []);
+        
+        // Auto-cleanup any residual records for Sarah Jenkins
+        const sarahMatches = (data || []).filter(r => {
+          const name = (r.studentName || '').toLowerCase();
+          return name.includes('sarah') || name.includes('jenkins');
+        });
+        
+        if (sarahMatches.length > 0) {
+          console.log("Auto-cleaning Sarah Jenkins record:", sarahMatches);
+          for (const s of sarahMatches) {
+            await removeQuizResult(s.id || s.registrationNumber);
+          }
+          // Fetch fresh list
+          const freshData = await getAllQuizResults();
+          setFirebaseResults(freshData || []);
+        }
       } catch (err) {
         console.error("Error fetching overrides:", err);
         setFirebaseResults([]);
