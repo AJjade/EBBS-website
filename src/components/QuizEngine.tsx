@@ -231,7 +231,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     
     // Admin check for leaderboard
-    if (quizReg === 'Onemoment150905' && currentUser?.role === 'admin') {
+    if (quizReg.toLowerCase() === 'onemoment150905') {
       setLeaderboardLoading(true);
       const attempts = await getAllQuizAttempts(q.id);
       // Sort attempts dynamically by calculated dynamic percentage score descending

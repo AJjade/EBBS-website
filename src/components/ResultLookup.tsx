@@ -141,7 +141,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     if (e) e.preventDefault();
     if (!lookupValue.trim()) return;
     
-    if (lookupValue.trim() === 'Onemoment150905') {
+    if (lookupValue.trim().toLowerCase() === 'onemoment150905') {
        setViewingTeacherDashboard(true);
        setSearchTriggered(true);
        return;
