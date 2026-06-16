@@ -34,6 +34,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizRawKeys, setNewQuizRawKeys] = useState('');
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizDuration, setNewQuizDuration] = useState('120');
+  const [newQuizNoOfQuestions, setNewQuizNoOfQuestions] = useState('');
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -60,7 +61,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       if (p.length === 2) keyDict[p[0].trim()] = p[1].trim();
     });
 
-    const questions: any[] = [];
+    let questions: any[] = [];
     if (questionsMatch) {
       questionsMatch.forEach(qm => {
         const lines = qm.split('\n');
@@ -91,6 +92,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
 
+    // Slice to the requested number of questions if configured and valid
+    const limit = parseInt(newQuizNoOfQuestions);
+    if (!isNaN(limit) && limit > 0) {
+      questions = questions.slice(0, limit);
+    }
+
     const newQuiz: QuizDefinition = {
       id: `quiz-${Date.now()}`,
       title: newQuizTitle || 'Untitled Quiz',
@@ -104,6 +111,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizRawText('');
     setNewQuizRawKeys('');
     setNewQuizTitle('');
+    setNewQuizNoOfQuestions('');
     loadQuizzes();
   };
 
@@ -379,13 +387,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <td colSpan={5} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
                 </tr>
               ) : (
-                adminLeaderboardAttempts.map((attempt, index) => (
-                  <tr key={attempt.id} className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/50">
+                adminLeaderboardAttempts.filter(a => a.isCompleted).map((attempt, index) => (
+                  <tr key={attempt.id} 
+                    onClick={() => { setAttempt(attempt); setActiveQuiz(adminLeaderboardQuiz); }}
+                    className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/50 cursor-pointer"
+                  >
                     <td className="p-3 font-mono text-stone-600">#{index + 1}</td>
                     <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
                     <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
                     <td className="p-3 font-mono text-[#b87333] font-bold">
-                      {attempt.score ?? '-'} / {attempt.totalMarks || (adminLeaderboardQuiz.questions.length * 5)}
+                      {(() => {
+                         let corr = 0;
+                         activeQuiz.questions.forEach((q, idx) => {
+                           if (attempt.answers[idx] === q.correctAnswer) corr++;
+                         });
+                         return Math.round((corr / activeQuiz.questions.length) * 100);
+                      })()} / 100
                     </td>
                     <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
                       {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}
@@ -643,13 +660,28 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             onChange={(e) => setNewQuizTitle(e.target.value)}
             className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
           />
-          <input 
-            type="number" 
-            placeholder="Duration in Minutes (e.g. 120)" 
-            value={newQuizDuration} 
-            onChange={(e) => setNewQuizDuration(e.target.value)}
-            className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Duration (Minutes)</label>
+              <input 
+                type="number" 
+                placeholder="Duration in Minutes (e.g. 120)" 
+                value={newQuizDuration} 
+                onChange={(e) => setNewQuizDuration(e.target.value)}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">No. of Questions (Optional)</label>
+              <input 
+                type="number" 
+                placeholder="Limit number of questions (e.g. 50)" 
+                value={newQuizNoOfQuestions} 
+                onChange={(e) => setNewQuizNoOfQuestions(e.target.value)}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+              />
+            </div>
+          </div>
           <textarea
             placeholder="Paste raw questions here..."
             className="w-full h-64 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
@@ -763,6 +795,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     let corr = 0;
     let wrg = 0;
     let blnk = 0;
+    
+    // Recalculate based on requested logic
     activeQuiz.questions.forEach((q, idx) => {
       const ans = attempt.answers[idx];
       if (ans === q.correctAnswer) corr++;
@@ -770,41 +804,73 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       else blnk++;
     });
 
+    const totalQuestions = activeQuiz.questions.length;
+    const finalScore = Math.round((corr / totalQuestions) * 100);
+
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
-        <div className="bg-white border-t-2 border-emerald-600 shadow-md p-8 text-center">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8" />
+        <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
           </div>
-          <h2 className="text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
-          <p className="text-sm text-stone-500 mb-8 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
+          <h2 className="text-xl sm:text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
+          <p className="text-xs sm:text-sm text-stone-500 mb-6 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
           
-          <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto mb-6">
-            <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm relative overflow-hidden flex flex-col justify-center items-center">
-              <div className="text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
-                {attempt.score}
-                <span className="text-2xl text-stone-400 font-semibold ml-1">/ {attempt.totalMarks}</span>
+          {/* Results Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
+            <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
+              <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
+                {finalScore}
+                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ 100</span>
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score (+5/-2)</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
             </div>
             
-            <div className="bg-stone-50 p-6 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
-               <div className="flex justify-between items-center text-sm">
-                  <span className="font-bold text-emerald-700">Correct (+5)</span>
+            <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-emerald-700">Correct</span>
                   <span className="font-mono text-stone-600">{corr}</span>
                </div>
-               <div className="flex justify-between items-center text-sm">
-                  <span className="font-bold text-rose-700">Incorrect (-2)</span>
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-rose-700">Incorrect</span>
                   <span className="font-mono text-stone-600">{wrg}</span>
                </div>
-               <div className="flex justify-between items-center text-sm">
-                  <span className="font-bold text-stone-500">Blank (0)</span>
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-stone-500">Unanswered</span>
                   <span className="font-mono text-stone-600">{blnk}</span>
                </div>
             </div>
           </div>
 
-          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); }} className="inline-block mt-4 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
+          {/* Detailed Question View */}
+          <div className="text-left mt-8 border-t pt-6">
+            <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
+            <div className="space-y-2">
+              {activeQuiz.questions.map((q, idx) => {
+                const ans = attempt.answers[idx];
+                const isCorrect = ans === q.correctAnswer;
+                return (
+                  <div key={idx} className={`p-3 rounded-sm border ${isCorrect ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
+                    <div className="flex justify-between items-start text-xs sm:text-sm mb-1">
+                      <span className="font-bold text-stone-800">Q{idx + 1}</span>
+                      <span className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        {isCorrect ? 'Correct' : 'Incorrect'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-stone-600 mb-1">{q.questionText}</div>
+                    <div className="text-xs font-mono">
+                      Your Answer: <span className="font-bold">{ans || '---'}</span>
+                      {!isCorrect && q.correctAnswer && (
+                        <span className="ml-4 text-emerald-700">Correct: <span className="font-bold">{q.correctAnswer}</span></span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); }} className="inline-block mt-8 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
             Return to Dashboard
           </button>
         </div>
