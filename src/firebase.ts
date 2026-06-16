@@ -59,6 +59,44 @@ let firebaseApp: any = null;
 let db: any = null;
 let auth: any = null;
 let useSimulation = true;
+let connectionValidated = false;
+let connectionPromise: Promise<boolean> | null = null;
+
+function isConnectionError(error: any): boolean {
+  if (!error) return false;
+  const msg = error.message ? String(error.message) : String(error);
+  const lowerMsg = msg.toLowerCase();
+  return (
+    lowerMsg.includes('offline') ||
+    lowerMsg.includes('unavailable') ||
+    lowerMsg.includes('could not reach') ||
+    lowerMsg.includes('network') ||
+    lowerMsg.includes('failed to connect') ||
+    lowerMsg.includes('connection failed') ||
+    lowerMsg.includes('fail times') ||
+    lowerMsg.includes('connection-failed')
+  );
+}
+
+export async function ensureConnection(): Promise<boolean> {
+  if (useSimulation) return false;
+  if (connectionValidated) return true;
+  if (!connectionPromise) {
+    connectionPromise = (async () => {
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+        connectionValidated = true;
+        console.log("Firestore connection validated successfully.");
+        return true;
+      } catch (err) {
+        console.warn("Firestore connection check not answered or is currently offline. Operating dynamically in fully-featured local simulator.");
+        useSimulation = true;
+        return false;
+      }
+    })();
+  }
+  return connectionPromise;
+}
 
 // Attemp to load firebase-applet-config.json safely
 const configFiles = (import.meta as any).glob('../firebase-applet-config.json', { eager: true });
@@ -306,15 +344,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 // Test Firebase connection as required by rules
 export async function testConnection() {
-  if (useSimulation) return true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error("Please check your Firebase configuration or network.");
-    }
-  }
+  return ensureConnection();
 }
 
 // Run basic check
@@ -433,6 +463,7 @@ export function setSimulatedUser(user: SimulatedUserState | null) {
 
 // 1. POSTS (Commentary notes)
 export async function getPosts(): Promise<Post[]> {
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'posts';
     try {
@@ -463,6 +494,10 @@ export async function getPosts(): Promise<Post[]> {
       }
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getPosts();
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -484,6 +519,7 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export async function savePost(post: Post): Promise<void> {
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `posts/${post.id}`;
     try {
@@ -496,6 +532,10 @@ export async function savePost(post: Post): Promise<void> {
       };
       await setDoc(doc(db, 'posts', post.id), payload);
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return savePost(post);
+      }
       handleFirestoreError(e, OperationType.WRITE, path);
     }
   } else {
@@ -519,11 +559,16 @@ export async function savePost(post: Post): Promise<void> {
 }
 
 export async function removePost(id: string): Promise<void> {
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `posts/${id}`;
     try {
       await deleteDoc(doc(db, 'posts', id));
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return removePost(id);
+      }
       handleFirestoreError(e, OperationType.DELETE, path);
     }
   } else {
