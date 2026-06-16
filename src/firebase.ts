@@ -118,9 +118,11 @@ const envApiKey = env.VITE_FIREBASE_API_KEY;
 const envProjectId = env.VITE_FIREBASE_PROJECT_ID;
 const envAppId = env.VITE_FIREBASE_APP_ID;
 
-// Environmental variables always override the hardcoded applet configuration file if provided
-if (envApiKey && envProjectId && envAppId) {
+// Environmental variables override the hardcoded applet configuration file if provided
+// ONLY merge if firebase-applet-config is empty or missing a projectId
+if (envApiKey && envProjectId && envAppId && (!firebaseConfig || !firebaseConfig.projectId)) {
   firebaseConfig = {
+    ...firebaseConfig,
     apiKey: envApiKey,
     projectId: envProjectId,
     appId: envAppId,
@@ -129,36 +131,17 @@ if (envApiKey && envProjectId && envAppId) {
     storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || `${envProjectId}.firebasestorage.app`,
     messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || undefined,
   };
-  console.log("Firebase config loaded and prioritized from environment variables successfully.");
-}
-
-// Adjust Database ID dynamically for host environment (prevents breaks on Vercel/external hosting)
-if (firebaseConfig) {
-  if (firebaseConfig.projectId === "el-bethel-bible-study") {
-    // The user's specific database is actually named this, not (default)!
-    firebaseConfig.firestoreDatabaseId = env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "ai-studio-483f3256-2fec-4a78-8c13-4df54fa7ba53";
-  } else if (!firebaseConfig.projectId.includes("ai-studio")) {
-    if (!firebaseConfig.firestoreDatabaseId) {
-      firebaseConfig.firestoreDatabaseId = undefined;
-    }
-  } else if (firebaseConfig.firestoreDatabaseId) {
-    const isAIStudioPreview = typeof window !== 'undefined' && window.location && 
-      (window.location.hostname.includes('asia-southeast1.run.app') || 
-       window.location.hostname.includes('aistudio.google') ||
-       window.location.hostname.includes('webcontainer-api.io') ||
-       window.location.hostname.includes('stackblitz'));
-       
-    if (!isAIStudioPreview && !env.VITE_FIREBASE_FIRESTORE_DATABASE_ID) {
-      console.log("External production/hosting deployment detected. Automatically routing to the standard (default) database ID.");
-      firebaseConfig.firestoreDatabaseId = undefined;
-    }
-  }
+  console.log("Firebase config loaded from environment variables successfully.");
+} else if (firebaseConfig?.projectId) {
+  console.log("Firebase config loaded from firebase-applet-config.json successfully.");
 }
 
 if (firebaseConfig && firebaseConfig.apiKey) {
   try {
+    const finalDbId = firebaseConfig.firestoreDatabaseId || undefined;
+    console.log("Initializing Firestore for project:", firebaseConfig.projectId, "with Database ID:", finalDbId || '(default)');
     firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-    db = initializeFirestore(firebaseApp, {}, firebaseConfig.firestoreDatabaseId || undefined);
+    db = initializeFirestore(firebaseApp, {}, finalDbId);
     auth = getAuth(firebaseApp);
     
     // Allow forcing simulation mode to bypass sandbox/iframe Google Auth blocks
