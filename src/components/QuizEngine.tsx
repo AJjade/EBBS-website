@@ -8,6 +8,7 @@ import { QuizDefinition, QuizAttempt } from '../types';
 import { 
   Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen
 } from 'lucide-react';
+import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
 export default function QuizEngine({ currentUser }: { currentUser: SimulatedUserState | null }) {
   const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
@@ -98,19 +99,33 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const handleStartQuiz = async (q: QuizDefinition) => {
-    if (!regNum.trim()) {
+    const regNumTrimmed = regNum.trim();
+    if (!regNumTrimmed) {
       alert("Please enter your Registration Number.");
       return;
     }
-    const attemptId = `${q.id}_${regNum.trim().toUpperCase()}`;
+    
+    const regNumInt = parseInt(regNumTrimmed);
+    if (isNaN(regNumInt)) {
+      alert("Invalid Registration Number format.");
+      return;
+    }
+
+    const student = STUDENTS_A[regNumInt] || STUDENTS_B[regNumInt];
+    if (!student) {
+      alert("Registration Number not found. You are not authorized to take this quiz.");
+      return;
+    }
+
+    const attemptId = `${q.id}_${regNumTrimmed.toUpperCase()}`;
     let existing = await getQuizAttempt(attemptId);
     
     if (!existing) {
       existing = {
         id: attemptId,
         quizId: q.id,
-        registrationNumber: regNum.trim().toUpperCase(),
-        studentName: studentName.trim(),
+        registrationNumber: regNumTrimmed.toUpperCase(),
+        studentName: student.name,
         startTime: Date.now(),
         remainingSeconds: q.durationMinutes * 60,
         answers: {},
@@ -121,6 +136,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     
     setAttempt(existing);
+    setStudentName(student.name);
     setActiveQuiz(q);
     setCurrentQuestionIdx(0);
   };
