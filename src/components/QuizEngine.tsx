@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  getQuizDefinitions, saveQuizDefinition, getQuizAttempt, saveQuizAttempt, 
+  getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState,
   getAllQuizAttempts
 } from '../firebase';
 import { QuizDefinition, QuizAttempt } from '../types';
 import { 
-  Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen
+  Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen,
+  Edit, Trash2, Plus, X, Trash
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -29,6 +30,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizRawKeys, setNewQuizRawKeys] = useState('');
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizDuration, setNewQuizDuration] = useState('120');
+
+  // Admin Edit Quiz
+  const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
+  const [editingQuizSelectIndex, setEditingQuizSelectIndex] = useState(0);
 
   useEffect(() => {
     loadQuizzes();
@@ -96,6 +101,105 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizRawKeys('');
     setNewQuizTitle('');
     loadQuizzes();
+  };
+
+  const handleStartEditQuiz = (quiz: QuizDefinition) => {
+    // Deep copy question list to avoid modifying in-place before saving
+    const copiedQuestions = quiz.questions.map(q => ({
+      questionText: q.questionText || '',
+      options: {
+        A: q.options?.A || '',
+        B: q.options?.B || '',
+        C: q.options?.C || '',
+        D: q.options?.D || ''
+      },
+      correctAnswer: q.correctAnswer || 'A'
+    }));
+    setEditingQuiz({
+      ...quiz,
+      questions: copiedQuestions
+    });
+    setEditingQuizSelectIndex(0);
+  };
+
+  const handleDeleteQuiz = async (quizId: string) => {
+    if (window.confirm("Are you sure you want to permanently delete this quiz module? This cannot be undone.")) {
+      setLoading(true);
+      await deleteQuizDefinition(quizId);
+      await loadQuizzes();
+      setLoading(false);
+    }
+  };
+
+  const handleEditQuestionText = (text: string) => {
+    if (!editingQuiz) return;
+    const updatedQs = [...editingQuiz.questions];
+    updatedQs[editingQuizSelectIndex] = {
+      ...updatedQs[editingQuizSelectIndex],
+      questionText: text
+    };
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+  };
+
+  const handleEditOptionText = (optKey: string, value: string) => {
+    if (!editingQuiz) return;
+    const updatedQs = [...editingQuiz.questions];
+    updatedQs[editingQuizSelectIndex] = {
+      ...updatedQs[editingQuizSelectIndex],
+      options: {
+        ...updatedQs[editingQuizSelectIndex].options,
+        [optKey]: value
+      }
+    };
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+  };
+
+  const handleEditCorrectAnswer = (value: string) => {
+    if (!editingQuiz) return;
+    const updatedQs = [...editingQuiz.questions];
+    updatedQs[editingQuizSelectIndex] = {
+      ...updatedQs[editingQuizSelectIndex],
+      correctAnswer: value
+    };
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+  };
+
+  const handleDeleteQuestion = (qIdx: number) => {
+    if (!editingQuiz) return;
+    if (editingQuiz.questions.length <= 1) {
+      alert("A quiz must have at least one question.");
+      return;
+    }
+    const updatedQs = editingQuiz.questions.filter((_, idx) => idx !== qIdx);
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+    if (editingQuizSelectIndex >= updatedQs.length) {
+      setEditingQuizSelectIndex(updatedQs.length - 1);
+    }
+  };
+
+  const handleAddQuestion = () => {
+    if (!editingQuiz) return;
+    const newQ = {
+      questionText: 'New Question text/கருத்து?',
+      options: { A: 'Option A', B: 'Option B', C: 'Option C', D: 'Option D' },
+      correctAnswer: 'A'
+    };
+    const updatedQs = [...editingQuiz.questions, newQ];
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+    setEditingQuizSelectIndex(updatedQs.length - 1);
+  };
+
+  const handleSaveEditedQuiz = async () => {
+    if (!editingQuiz) return;
+    if (!editingQuiz.title.trim()) {
+      alert("Quiz Title cannot be empty.");
+      return;
+    }
+    setLoading(true);
+    await saveQuizDefinition(editingQuiz);
+    setEditingQuiz(null);
+    await loadQuizzes();
+    setLoading(false);
   };
 
   const handleStartQuiz = async (q: QuizDefinition) => {
@@ -217,6 +321,230 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   if (loading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
+
+  // View: Edit Quiz Module (Admin)
+  if (editingQuiz) {
+    const currentQ = editingQuiz.questions[editingQuizSelectIndex];
+    return (
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 font-sans space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-stone-200 pb-4">
+          <div>
+            <button 
+              onClick={() => setEditingQuiz(null)} 
+              className="text-[#b87333] mb-2 text-xs font-bold flex items-center hover:underline uppercase tracking-wider"
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" /> Back to Exams
+            </button>
+            <h2 className="text-2xl font-serif font-black italic text-stone-800">Edit Exam Module</h2>
+            <p className="text-xs text-stone-500 font-mono mt-1">Quiz ID: {editingQuiz.id}</p>
+          </div>
+          <div className="mt-4 sm:mt-0 flex gap-3">
+            <button 
+              onClick={() => {
+                if (window.confirm("Discard all draft edits for this quiz?")) {
+                  setEditingQuiz(null);
+                }
+              }}
+              className="px-4 py-2 border border-stone-300 text-stone-600 hover:bg-stone-50 text-[10.5px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+            >
+              Cancel
+            </button>
+            <button 
+              onClick={handleSaveEditedQuiz}
+              className="flex items-center px-4 py-2 bg-[#b87333] text-white hover:bg-[#a6682e] text-[10.5px] font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm"
+            >
+              <Save className="w-3.5 h-3.5 mr-1.5" /> Save Changes
+            </button>
+          </div>
+        </div>
+
+        {/* Global Settings Block */}
+        <div className="bg-white border border-stone-200 p-5 rounded-sm shadow-xs grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Exam Title</label>
+            <input 
+              type="text" 
+              value={editingQuiz.title} 
+              onChange={(e) => setEditingQuiz({ ...editingQuiz, title: e.target.value })}
+              className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-serif italic text-lg"
+              placeholder="E.g. Book of Ezekiel"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Duration (Minutes)</label>
+            <input 
+              type="number" 
+              value={editingQuiz.durationMinutes} 
+              onChange={(e) => setEditingQuiz({ ...editingQuiz, durationMinutes: parseInt(e.target.value) || 0 })}
+              className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
+              placeholder="E.g. 120"
+            />
+          </div>
+        </div>
+
+        {/* Modular Grid Editor */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          {/* Question Navigator */}
+          <div className="lg:col-span-4 bg-white border border-stone-200 p-4 rounded-sm flex flex-col h-[600px]">
+            <div className="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
+                Questions ({editingQuiz.questions.length})
+              </span>
+              <button 
+                onClick={handleAddQuestion}
+                className="flex items-center text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#a6682e] border border-[#b87333]/20 hover:border-[#b87333] px-2 py-1 rounded-sm bg-[#fcfaf7]"
+              >
+                <Plus className="w-3 h-3 mr-1" /> Add Question
+              </button>
+            </div>
+            
+            {/* Scrollable Questions Grid */}
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 md:scrollbar-thin">
+              {editingQuiz.questions.map((q, idx) => {
+                const isActive = editingQuizSelectIndex === idx;
+                return (
+                  <div 
+                    key={idx}
+                    onClick={() => setEditingQuizSelectIndex(idx)}
+                    className={`group flex items-center justify-between p-2.5 border rounded-sm cursor-pointer transition-all ${
+                      isActive 
+                        ? 'bg-[#fcfaf7] border-[#b87333] text-[#b87333]' 
+                        : 'bg-white border-stone-150 hover:bg-stone-50 text-stone-700'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <span className="font-mono text-xs font-bold w-6 text-stone-400">Q{idx + 1}</span>
+                      <span className="text-xs truncate max-w-[150px] font-serif italic">
+                        {q.questionText || <span className="text-stone-300 italic">No question text</span>}
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-600 border border-stone-200 uppercase">
+                        Ans: {q.correctAnswer || '-'}
+                      </span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteQuestion(idx);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-sm transition-all"
+                        title="Delete this question"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Question Editor Details Panel */}
+          <div className="lg:col-span-8 bg-white border border-stone-200 p-6 rounded-sm space-y-5 shadow-xs">
+            {currentQ ? (
+              <>
+                <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                  <h3 className="font-serif font-black italic text-lg text-stone-800">
+                    Question Details <span className="font-mono font-normal text-stone-400 text-sm ml-1">(#{editingQuizSelectIndex + 1})</span>
+                  </h3>
+                  <button 
+                    onClick={() => handleDeleteQuestion(editingQuizSelectIndex)}
+                    className="flex items-center text-[10px] font-bold uppercase tracking-widest text-rose-600 hover:text-[#cc0000] hover:bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xs"
+                  >
+                    <Trash className="w-3 h-3 mr-1" /> Delete Question
+                  </button>
+                </div>
+
+                {/* Question text textarea */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Question Text (English & Tamil)</label>
+                  <textarea 
+                    value={currentQ.questionText || ''} 
+                    onChange={(e) => handleEditQuestionText(e.target.value)}
+                    className="w-full h-24 border border-stone-300 p-2.5 text-sm font-serif leading-relaxed focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs"
+                    placeholder="Enter question text here..."
+                  />
+                </div>
+
+                {/* MCQ Options */}
+                <div className="space-y-3">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-0.5">Define Multiple-Choice Options</label>
+                  
+                  {['A', 'B', 'C', 'D'].map((key) => (
+                    <div key={key} className="flex items-center space-x-3">
+                      <span className={`w-8 h-8 rounded-full font-mono font-bold text-xs flex items-center justify-center border transition-all ${
+                        currentQ.correctAnswer === key 
+                          ? 'bg-[#b87333] text-white border-[#b87333]' 
+                          : 'bg-stone-50 text-stone-600 border-stone-200'
+                      }`}>
+                        {key}
+                      </span>
+                      <input 
+                        type="text" 
+                        value={currentQ.options?.[key] || ''} 
+                        onChange={(e) => handleEditOptionText(key, e.target.value)}
+                        className="flex-1 border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs"
+                        placeholder={`Option ${key} text`}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Correct Answer Section */}
+                <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Set Correct Answer Keys</label>
+                    <p className="text-[11px] text-stone-500 leading-normal max-w-sm">
+                      Select one of the quick options or enter any string (like <b>A|B</b> for multiple valid answers) in the textbox.
+                    </p>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Quick options A, B, C, D */}
+                    <div className="flex space-x-1 bg-stone-50 p-1 border border-stone-200 rounded-sm">
+                      {['A', 'B', 'C', 'D'].map((key) => (
+                        <button 
+                          key={key}
+                          type="button"
+                          onClick={() => handleEditCorrectAnswer(key)}
+                          className={`w-8 h-8 rounded-sm font-mono font-bold text-xs transition-colors ${
+                            currentQ.correctAnswer === key 
+                              ? 'bg-[#1a1a1a] text-white' 
+                              : 'text-stone-600 hover:bg-stone-150'
+                          }`}
+                        >
+                          {key}
+                        </button>
+                      ))}
+                    </div>
+                    
+                    {/* Raw Input field for overrides like A|B */}
+                    <div className="flex items-center space-x-2">
+                      <span className="text-xs text-stone-400 font-mono">Custom:</span>
+                      <input 
+                        type="text" 
+                        value={currentQ.correctAnswer || ''} 
+                        onChange={(e) => handleEditCorrectAnswer(e.target.value)}
+                        className="w-20 border border-stone-300 px-2 py-1.5 text-center text-sm font-mono uppercase focus:ring-1 focus:ring-[#b87333] outline-none rounded-sm"
+                        placeholder="A|B"
+                        title="Enter any combinations or answers"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-24 text-stone-400">
+                <p>No question is selected. Choose or add a question from the left sidebar navigator.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // View: Add New Quiz (Admin)
   if (isAddingQuiz) {
@@ -435,10 +763,30 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           {quizzes.map(quiz => (
             <div key={quiz.id} className="bg-white border hover:border-[#b87333]/50 shadow-sm hover:shadow-md transition-all rounded-sm flex flex-col p-6">
               <h3 className="text-lg font-serif italic text-stone-800 mb-2 leading-tight pr-4">{quiz.title}</h3>
-              <div className="flex items-center text-xs text-stone-500 font-mono mb-6 space-x-4">
-                <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1" /> {quiz.durationMinutes} min</span>
-                <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1" /> {quiz.questions.length} questions</span>
+              <div className="flex items-center text-xs text-stone-500 font-mono mb-6 space-x-4 border-b border-stone-100 pb-3">
+                <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.durationMinutes} min</span>
+                <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.questions.length} questions</span>
               </div>
+              
+              {currentUser?.role === 'admin' && (
+                <div className="flex items-center justify-end space-x-2 mb-4 bg-[#fcfaf7] p-2 border border-[#b87333]/15 rounded-sm">
+                  <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-wider mr-auto pl-1">Admin Panel</span>
+                  <button 
+                    onClick={() => handleStartEditQuiz(quiz)} 
+                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    title="Edit Quiz details and questions"
+                  >
+                    <Edit className="w-3 h-3 mr-1 text-[#b87333]" /> Edit
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteQuiz(quiz.id)} 
+                    className="flex items-center text-rose-600 hover:text-white hover:bg-rose-600 hover:border-rose-600 transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 rounded-sm shadow-xs"
+                    title="Permanently Delete Quiz"
+                  >
+                    <Trash2 className="w-3 h-3 mr-1" /> Delete
+                  </button>
+                </div>
+              )}
               
               <div className="mt-auto pt-4 border-t border-stone-100 flex flex-col space-y-3">
                 <input 

@@ -21,6 +21,7 @@ import {
   orderBy, 
   limit, 
   getDocFromServer,
+  getDocsFromServer,
   Timestamp
 } from 'firebase/firestore';
 import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt } from './types';
@@ -1857,6 +1858,21 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
     if (existingIndex >= 0) list[existingIndex] = updated;
     else list.push(updated);
     saveSimData<QuizDefinition>('quiz_definitions', list);
+  }
+}
+
+export async function deleteQuizDefinition(id: string): Promise<void> {
+  if (!useSimulation && db) {
+    const path = `quiz_definitions/${id}`;
+    try {
+      await deleteDoc(doc(db, 'quiz_definitions', id));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    const list = getSimData<QuizDefinition>('quiz_definitions', []);
+    const filtered = list.filter(q => q.id !== id);
+    saveSimData<QuizDefinition>('quiz_definitions', filtered);
   }
 }
 

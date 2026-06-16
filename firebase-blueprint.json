@@ -73,6 +73,54 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "content", "type", "createdAt"]
+    },
+    "tomorrowExamResult": {
+      "title": "Tomorrow Exam Result",
+      "description": "Result of tomorrow's exam with +5/-2 system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "studentName": { "type": "string" },
+        "answers": { "type": "object" },
+        "score": { "type": "number" },
+        "percentage": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "incorrectCount": { "type": "number" },
+        "unattemptedCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "registrationNumber", "studentName", "answers", "score", "percentage", "correctCount", "incorrectCount", "unattemptedCount", "createdAt"]
+    },
+    "quizDefinition": {
+      "title": "Quiz Definition",
+      "description": "Interactive multi-question quiz definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "durationMinutes", "questions", "createdAt"]
+    },
+    "quizAttempt": {
+      "title": "Quiz Attempt",
+      "description": "Active or completed attempt of a student on a quiz.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "quizId": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "studentName": { "type": "string" },
+        "startTime": { "type": "number" },
+        "remainingSeconds": { "type": "number" },
+        "answers": { "type": "object" },
+        "isCompleted": { "type": "boolean" },
+        "lastUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizId", "registrationNumber", "startTime", "remainingSeconds", "answers", "isCompleted", "lastUpdatedAt"]
     }
   },
   "firestore": {
@@ -80,6 +128,9 @@
     "/posts/{postId}": { "schema": "post", "description": "Commentary posts." },
     "/resources/{resourceId}": { "schema": "resource", "description": "Library resources." },
     "/quiz_results/{quizId}": { "schema": "quizResult", "description": "Student quiz results." },
-    "/announcements/{announcementId}": { "schema": "announcement", "description": "System announcements." }
+    "/announcements/{announcementId}": { "schema": "announcement", "description": "System announcements." },
+    "/tomorrow_exam_results/{id}": { "schema": "tomorrowExamResult", "description": "Tomorrow's exam results (+5/-2)." },
+    "/quiz_definitions/{id}": { "schema": "quizDefinition", "description": "Interactive quiz definitions." },
+    "/quiz_attempts/{id}": { "schema": "quizAttempt", "description": "Active student quiz attempt logs." }
   }
 }

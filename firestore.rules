@@ -57,7 +57,24 @@ service cloud.firestore {
     // 7. Quiz Attempts
     match /quiz_attempts/{id} {
       allow read: if true;
-      allow write: if true; // In this system, any student can start a quiz without being logged in if needed, but they should only update their own. For simplicity as prior:
+      allow write: if true;
+    }
+
+    // 8. Tomorrow Exam Results
+    match /tomorrow_exam_results/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 9. Exam Settings (Tomorrow Answer Key)
+    match /exam_settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 10. Connection test collection
+    match /test/{id} {
+      allow read, write: if true;
     }
   }
 }

@@ -126,7 +126,9 @@ export default function App() {
 
       {/* 3. Primary Workspace Area */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8" id="app-workspace">
-        {renderActiveTab()}
+        <div key={activeTab}>
+          {renderActiveTab()}
+        </div>
       </main>
 
       {/* 4. Academy Footer */}
