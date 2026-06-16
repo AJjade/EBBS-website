@@ -16,8 +16,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [activeQuiz, setActiveQuiz] = useState<QuizDefinition | null>(null);
   
   // Registration
-  const [regNum, setRegNum] = useState('');
-  const [studentName, setStudentName] = useState('');
+  const [quizRegNums, setQuizRegNums] = useState<Record<string, string>>({});
+  const [quizStudentNames, setQuizStudentNames] = useState<Record<string, string>>({});
   
   // Attempt handling
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
@@ -99,13 +99,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const handleStartQuiz = async (q: QuizDefinition) => {
-    const regNumTrimmed = regNum.trim();
-    if (!regNumTrimmed) {
+    const quizReg = (quizRegNums[q.id] || '').trim();
+    if (!quizReg) {
       alert("Please enter your Registration Number.");
       return;
     }
     
-    const regNumInt = parseInt(regNumTrimmed);
+    const regNumInt = parseInt(quizReg);
     if (isNaN(regNumInt)) {
       alert("Invalid Registration Number format.");
       return;
@@ -117,14 +117,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
 
-    const attemptId = `${q.id}_${regNumTrimmed.toUpperCase()}`;
+    const attemptId = `${q.id}_${quizReg.toUpperCase()}`;
     let existing = await getQuizAttempt(attemptId);
     
     if (!existing) {
       existing = {
         id: attemptId,
         quizId: q.id,
-        registrationNumber: regNumTrimmed.toUpperCase(),
+        registrationNumber: quizReg.toUpperCase(),
         studentName: student.name,
         startTime: Date.now(),
         remainingSeconds: q.durationMinutes * 60,
@@ -136,7 +136,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     
     setAttempt(existing);
-    setStudentName(student.name);
+    setQuizStudentNames(prev => ({ ...prev, [q.id]: student.name }));
     setActiveQuiz(q);
     setCurrentQuestionIdx(0);
   };
@@ -272,7 +272,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
-            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{regNum} • {studentName}</p>
+            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{attempt.registrationNumber} • {attempt.studentName}</p>
           </div>
           <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
             <Clock className="w-5 h-5" />
@@ -371,7 +371,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <CheckCircle className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
-          <p className="text-sm text-stone-500 mb-8 uppercase tracking-widest">{regNum} • {activeQuiz.title}</p>
+          <p className="text-sm text-stone-500 mb-8 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
           
           <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto mb-6">
             <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm relative overflow-hidden flex flex-col justify-center items-center">
@@ -398,7 +398,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
           </div>
 
-          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setRegNum(''); }} className="inline-block mt-4 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
+          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); setQuizStudentNames({}); }} className="inline-block mt-4 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
             Return to Dashboard
           </button>
         </div>
@@ -443,17 +443,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <div className="mt-auto pt-4 border-t border-stone-100 flex flex-col space-y-3">
                 <input 
                   type="text"
-                  placeholder="Enter Reg Number (e.g. 745518)"
+                  placeholder="Enter Reg Number (e.g. XXXXXX)"
                   className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
-                  value={regNum}
-                  onChange={(e) => setRegNum(e.target.value)}
+                  value={quizRegNums[quiz.id] || ''}
+                  onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
                 />
                 <input 
                   type="text"
                   placeholder="Your Name (Optional)"
                   className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
-                  value={studentName}
-                  onChange={(e) => setStudentName(e.target.value)}
+                  value={quizStudentNames[quiz.id] || ''}
+                  onChange={(e) => setQuizStudentNames(prev => ({ ...prev, [quiz.id]: e.target.value }))}
                 />
                 <button 
                   onClick={() => handleStartQuiz(quiz)}
