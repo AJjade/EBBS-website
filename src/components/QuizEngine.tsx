@@ -257,7 +257,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     
     setAttempt(existing);
     setActiveQuiz(q);
-    setCurrentQuestionIdx(0);
+
+    // Resume progress: go to the highest index answered
+    const answeredIndices = Object.keys(existing.answers).map(Number);
+    if (answeredIndices.length > 0) {
+      setCurrentQuestionIdx(Math.max(...answeredIndices));
+    } else {
+      setCurrentQuestionIdx(0);
+    }
   };
 
   // Timer effect
