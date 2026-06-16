@@ -11,6 +11,15 @@ import {
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
+const getDynamicScore = (attempt: QuizAttempt, quiz: QuizDefinition) => {
+  let corr = 0;
+  quiz.questions.forEach((q, idx) => {
+    if (attempt.answers[idx] === q.correctAnswer) corr++;
+  });
+  const total = quiz.questions.length || 1;
+  return Math.round((corr / total) * 100);
+};
+
 export default function QuizEngine({ currentUser }: { currentUser: SimulatedUserState | null }) {
   const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,8 +234,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     if (quizReg === 'Onemoment150905' && currentUser?.role === 'admin') {
       setLeaderboardLoading(true);
       const attempts = await getAllQuizAttempts(q.id);
-      // Sort attempts by score descending
-      attempts.sort((a, b) => (b.score || 0) - (a.score || 0));
+      // Sort attempts dynamically by calculated dynamic percentage score descending
+      attempts.sort((a, b) => getDynamicScore(b, q) - getDynamicScore(a, q));
       setAdminLeaderboardAttempts(attempts);
       setAdminLeaderboardQuiz(q);
       setLeaderboardLoading(false);
@@ -352,6 +361,191 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   if (loading || leaderboardLoading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
 
+  // View: In-Progress Quiz Attempt
+  if (attempt && activeQuiz && !attempt.isCompleted) {
+    const q = activeQuiz.questions[currentQuestionIdx];
+    return (
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
+        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
+            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{attempt.registrationNumber} • {attempt.studentName}</p>
+          </div>
+          <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
+            <Clock className="w-5 h-5" />
+            <span className="font-mono text-lg font-bold">{formatTime(attempt.remainingSeconds)}</span>
+          </div>
+        </div>
+
+        <div className="bg-white shadow-sm border border-stone-200">
+          <div className="p-4 sm:p-6 lg:p-8">
+            <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
+              <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
+              {q.questionText}
+            </h3>
+            
+            <div className="space-y-3">
+              {['A', 'B', 'C', 'D'].map(optKey => {
+                const optVal = q.options[optKey];
+                if (!optVal) return null;
+                const isSelected = attempt.answers[currentQuestionIdx] === optKey;
+                return (
+                  <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                    <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
+                    <div className="flex">
+                      <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
+                        {optKey}.
+                      </span>
+                      <span className="text-stone-700 text-sm leading-relaxed">{optVal}</span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            
+            <div className="mt-4 flex justify-end">
+              {attempt.answers[currentQuestionIdx] && attempt.answers[currentQuestionIdx] !== 'Blank' && (
+                <button 
+                  onClick={() => handleSelectAnswer('Blank')}
+                  className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
+                >
+                  Clear selection
+                </button>
+              )}
+            </div>
+            
+            <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
+              <button 
+                onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
+                disabled={currentQuestionIdx === 0}
+                className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+              </button>
+              
+              <div className="text-xs font-mono text-stone-400">
+                {currentQuestionIdx + 1} / {activeQuiz.questions.length}
+              </div>
+
+              {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
+                <button 
+                  onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
+                  className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors"
+                >
+                  Next <ChevronRight className="w-4 h-4 ml-1" />
+                </button>
+              ) : (
+                <button 
+                  onClick={() => handleCompleteQuiz()}
+                  className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // View: Completed Quiz Results
+  if (attempt && activeQuiz && attempt.isCompleted) {
+    let corr = 0;
+    let wrg = 0;
+    let blnk = 0;
+    
+    // Recalculate based on requested logic
+    activeQuiz.questions.forEach((q, idx) => {
+      const ans = attempt.answers[idx];
+      if (ans === q.correctAnswer) corr++;
+      else if (ans && ans !== 'Blank') wrg++;
+      else blnk++;
+    });
+
+    const totalQuestions = activeQuiz.questions.length;
+    const finalScore = Math.round((corr / totalQuestions) * 100);
+
+    return (
+      <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
+        <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
+          <p className="text-xs sm:text-sm text-stone-500 mb-6 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
+          
+          {/* Results Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
+            <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
+              <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
+                {finalScore}
+                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ 100</span>
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
+            </div>
+            
+            <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-emerald-700">Correct</span>
+                  <span className="font-mono text-stone-600">{corr}</span>
+               </div>
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-rose-700">Incorrect</span>
+                  <span className="font-mono text-stone-600">{wrg}</span>
+               </div>
+               <div className="flex justify-between items-center text-xs sm:text-sm">
+                  <span className="font-bold text-stone-500">Unanswered</span>
+                  <span className="font-mono text-stone-600">{blnk}</span>
+               </div>
+            </div>
+          </div>
+
+          {/* Detailed Question View */}
+          <div className="text-left mt-8 border-t pt-6">
+            <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
+            <div className="space-y-2">
+              {activeQuiz.questions.map((q, idx) => {
+                const ans = attempt.answers[idx];
+                const isCorrect = ans === q.correctAnswer;
+                return (
+                  <div key={idx} className={`p-3 rounded-sm border ${isCorrect ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
+                    <div className="flex justify-between items-start text-xs sm:text-sm mb-1">
+                      <span className="font-bold text-stone-800">Q{idx + 1}</span>
+                      <span className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        {isCorrect ? 'Correct' : 'Incorrect'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-stone-600 mb-1">{q.questionText}</div>
+                    <div className="text-xs font-mono">
+                      Your Answer: <span className="font-bold">{ans || '---'}</span>
+                      {!isCorrect && q.correctAnswer && (
+                        <span className="ml-4 text-emerald-700">Correct: <span className="font-bold">{q.correctAnswer}</span></span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <button 
+            onClick={() => {
+              setAttempt(null);
+              if (!adminLeaderboardQuiz) {
+                setActiveQuiz(null);
+                setQuizRegNums({});
+              }
+            }} 
+            className="inline-block mt-8 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm animate-pulse"
+          >
+            {adminLeaderboardQuiz ? 'Back to Leaderboard' : 'Return to Dashboard'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // View: Admin Leaderboard
   if (adminLeaderboardQuiz) {
     return (
@@ -396,13 +590,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
                     <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
                     <td className="p-3 font-mono text-[#b87333] font-bold">
-                      {(() => {
-                         let corr = 0;
-                         activeQuiz.questions.forEach((q, idx) => {
-                           if (attempt.answers[idx] === q.correctAnswer) corr++;
-                         });
-                         return Math.round((corr / activeQuiz.questions.length) * 100);
-                      })()} / 100
+                      {getDynamicScore(attempt, adminLeaderboardQuiz)} / 100
                     </td>
                     <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
                       {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}
@@ -702,181 +890,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     );
   }
 
-  // View: In-Progress Quiz Attempt
-  if (attempt && activeQuiz && !attempt.isCompleted) {
-    const q = activeQuiz.questions[currentQuestionIdx];
-    return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
-        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
-            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{attempt.registrationNumber} • {attempt.studentName}</p>
-          </div>
-          <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
-            <Clock className="w-5 h-5" />
-            <span className="font-mono text-lg font-bold">{formatTime(attempt.remainingSeconds)}</span>
-          </div>
-        </div>
-
-        <div className="bg-white shadow-sm border border-stone-200">
-          <div className="p-4 sm:p-6 lg:p-8">
-            <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
-              <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
-              {q.questionText}
-            </h3>
-            
-            <div className="space-y-3">
-              {['A', 'B', 'C', 'D'].map(optKey => {
-                const optVal = q.options[optKey];
-                if (!optVal) return null;
-                const isSelected = attempt.answers[currentQuestionIdx] === optKey;
-                return (
-                  <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
-                    <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
-                    <div className="flex">
-                      <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
-                        {optKey}.
-                      </span>
-                      <span className="text-stone-700 text-sm leading-relaxed">{optVal}</span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-            
-            <div className="mt-4 flex justify-end">
-              {attempt.answers[currentQuestionIdx] && attempt.answers[currentQuestionIdx] !== 'Blank' && (
-                <button 
-                  onClick={() => handleSelectAnswer('Blank')}
-                  className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
-                >
-                  Clear selection
-                </button>
-              )}
-            </div>
-            
-            <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
-              <button 
-                onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
-                disabled={currentQuestionIdx === 0}
-                className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" /> Previous
-              </button>
-              
-              <div className="text-xs font-mono text-stone-400">
-                {currentQuestionIdx + 1} / {activeQuiz.questions.length}
-              </div>
-
-              {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
-                <button 
-                  onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
-                  className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors"
-                >
-                  Next <ChevronRight className="w-4 h-4 ml-1" />
-                </button>
-              ) : (
-                <button 
-                  onClick={() => handleCompleteQuiz()}
-                  className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors"
-                >
-                  <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // View: Completed Quiz Results
-  if (attempt && activeQuiz && attempt.isCompleted) {
-    let corr = 0;
-    let wrg = 0;
-    let blnk = 0;
-    
-    // Recalculate based on requested logic
-    activeQuiz.questions.forEach((q, idx) => {
-      const ans = attempt.answers[idx];
-      if (ans === q.correctAnswer) corr++;
-      else if (ans && ans !== 'Blank') wrg++;
-      else blnk++;
-    });
-
-    const totalQuestions = activeQuiz.questions.length;
-    const finalScore = Math.round((corr / totalQuestions) * 100);
-
-    return (
-      <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
-        <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
-          <p className="text-xs sm:text-sm text-stone-500 mb-6 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
-          
-          {/* Results Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
-            <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
-              <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
-                {finalScore}
-                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ 100</span>
-              </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
-            </div>
-            
-            <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-emerald-700">Correct</span>
-                  <span className="font-mono text-stone-600">{corr}</span>
-               </div>
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-rose-700">Incorrect</span>
-                  <span className="font-mono text-stone-600">{wrg}</span>
-               </div>
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-stone-500">Unanswered</span>
-                  <span className="font-mono text-stone-600">{blnk}</span>
-               </div>
-            </div>
-          </div>
-
-          {/* Detailed Question View */}
-          <div className="text-left mt-8 border-t pt-6">
-            <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
-            <div className="space-y-2">
-              {activeQuiz.questions.map((q, idx) => {
-                const ans = attempt.answers[idx];
-                const isCorrect = ans === q.correctAnswer;
-                return (
-                  <div key={idx} className={`p-3 rounded-sm border ${isCorrect ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
-                    <div className="flex justify-between items-start text-xs sm:text-sm mb-1">
-                      <span className="font-bold text-stone-800">Q{idx + 1}</span>
-                      <span className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {isCorrect ? 'Correct' : 'Incorrect'}
-                      </span>
-                    </div>
-                    <div className="text-xs text-stone-600 mb-1">{q.questionText}</div>
-                    <div className="text-xs font-mono">
-                      Your Answer: <span className="font-bold">{ans || '---'}</span>
-                      {!isCorrect && q.correctAnswer && (
-                        <span className="ml-4 text-emerald-700">Correct: <span className="font-bold">{q.correctAnswer}</span></span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); }} className="inline-block mt-8 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
-            Return to Dashboard
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // Note: Attempt and Completed Quiz blocks have been moved higher up in the component rendering sequence.
 
   // View: Overview Dashboard
   return (
