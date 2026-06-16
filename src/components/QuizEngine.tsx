@@ -18,7 +18,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   
   // Registration
   const [quizRegNums, setQuizRegNums] = useState<Record<string, string>>({});
-  const [quizStudentNames, setQuizStudentNames] = useState<Record<string, string>>({});
+  
+  // Admin Leaderboard states
+  const [adminLeaderboardQuiz, setAdminLeaderboardQuiz] = useState<QuizDefinition | null>(null);
+  const [adminLeaderboardAttempts, setAdminLeaderboardAttempts] = useState<QuizAttempt[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   
   // Attempt handling
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
@@ -209,6 +213,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
     
+    // Admin check for leaderboard
+    if (quizReg === 'Onemoment150905' && currentUser?.role === 'admin') {
+      setLeaderboardLoading(true);
+      const attempts = await getAllQuizAttempts(q.id);
+      // Sort attempts by score descending
+      attempts.sort((a, b) => (b.score || 0) - (a.score || 0));
+      setAdminLeaderboardAttempts(attempts);
+      setAdminLeaderboardQuiz(q);
+      setLeaderboardLoading(false);
+      return;
+    }
+    
     const regNumInt = parseInt(quizReg);
     if (isNaN(regNumInt)) {
       alert("Invalid Registration Number format.");
@@ -240,7 +256,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     
     setAttempt(existing);
-    setQuizStudentNames(prev => ({ ...prev, [q.id]: student.name }));
     setActiveQuiz(q);
     setCurrentQuestionIdx(0);
   };
@@ -320,7 +335,63 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     return `${m}m ${s}s`;
   };
 
-  if (loading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
+  if (loading || leaderboardLoading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
+
+  // View: Admin Leaderboard
+  if (adminLeaderboardQuiz) {
+    return (
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
+        <button 
+          onClick={() => setAdminLeaderboardQuiz(null)} 
+          className="text-[#b87333] mb-4 text-sm font-bold flex items-center hover:underline"
+        >
+          <ChevronLeft className="w-4 h-4 mr-1" /> Back
+        </button>
+        <div className="bg-white border-t border-[#b87333]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
+          <Database className="w-8 h-8 text-[#b87333] mb-2" />
+          <h2 className="text-xl font-serif font-black italic text-stone-800 uppercase tracking-widest text-center">
+            {adminLeaderboardQuiz.title} - Leaderboard
+          </h2>
+          <p className="text-sm text-stone-500 font-mono mt-2">Total Participants: {adminLeaderboardAttempts.length}</p>
+        </div>
+
+        <div className="bg-white border border-stone-200 shadow-sm overflow-hidden text-sm">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-stone-50 border-b border-stone-200 text-xs uppercase tracking-wider text-stone-500 font-bold">
+                <th className="p-3">Rank</th>
+                <th className="p-3">Reg. No</th>
+                <th className="p-3">Name</th>
+                <th className="p-3">Score</th>
+                <th className="p-3">Submitted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adminLeaderboardAttempts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
+                </tr>
+              ) : (
+                adminLeaderboardAttempts.map((attempt, index) => (
+                  <tr key={attempt.id} className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/50">
+                    <td className="p-3 font-mono text-stone-600">#{index + 1}</td>
+                    <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
+                    <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
+                    <td className="p-3 font-mono text-[#b87333] font-bold">
+                      {attempt.score ?? '-'} / {attempt.totalMarks || (adminLeaderboardQuiz.questions.length * 5)}
+                    </td>
+                    <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
+                      {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
 
   // View: Edit Quiz Module (Admin)
   if (editingQuiz) {
@@ -726,7 +797,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
           </div>
 
-          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); setQuizStudentNames({}); }} className="inline-block mt-4 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
+          <button onClick={() => { setAttempt(null); setActiveQuiz(null); setQuizRegNums({}); }} className="inline-block mt-4 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm">
             Return to Dashboard
           </button>
         </div>
@@ -795,13 +866,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
                   value={quizRegNums[quiz.id] || ''}
                   onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
-                />
-                <input 
-                  type="text"
-                  placeholder="Your Name (Optional)"
-                  className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
-                  value={quizStudentNames[quiz.id] || ''}
-                  onChange={(e) => setQuizStudentNames(prev => ({ ...prev, [quiz.id]: e.target.value }))}
                 />
                 <button 
                   onClick={() => handleStartQuiz(quiz)}

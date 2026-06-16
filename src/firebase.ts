@@ -7,8 +7,6 @@ import { initializeApp, getApp, getApps } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, User } from 'firebase/auth';
 import { 
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   getFirestore, 
   doc, 
   getDoc, 
@@ -160,11 +158,7 @@ if (firebaseConfig) {
 if (firebaseConfig && firebaseConfig.apiKey) {
   try {
     firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-    db = initializeFirestore(firebaseApp, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
-    }, firebaseConfig.firestoreDatabaseId || undefined);
+    db = initializeFirestore(firebaseApp, {}, firebaseConfig.firestoreDatabaseId || undefined);
     auth = getAuth(firebaseApp);
     
     // Allow forcing simulation mode to bypass sandbox/iframe Google Auth blocks
