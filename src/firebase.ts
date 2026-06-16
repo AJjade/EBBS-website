@@ -23,9 +23,10 @@ import {
   getDocFromServer,
   Timestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
+import { REVELATION_QUIZ } from './data/revelationQuiz';
 
 // Operation Types defined by specs
 export enum OperationType {
@@ -1740,4 +1741,143 @@ export async function importAllData(data: BackupData): Promise<{ successCovers: 
   }
   return { successCovers: covers };
 }
+
+// --- QUIZ ENGINE SERVICES ---
+export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
+  if (!useSimulation && db) {
+    const path = 'quiz_definitions';
+    try {
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: QuizDefinition[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({ ...d, createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt } as QuizDefinition);
+      });
+      if (list.length === 0) {
+        console.log("Seeding empty quiz_definitions in Firestore...");
+        const isAdminUser = auth?.currentUser?.email === 'aruljudah17@gmail.com';
+        if (isAdminUser && REVELATION_QUIZ.length > 0) {
+          try {
+            await saveQuizDefinition(REVELATION_QUIZ[0]);
+          } catch (e) {}
+        }
+        return REVELATION_QUIZ;
+      }
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return getSimData<QuizDefinition>('quiz_definitions', REVELATION_QUIZ);
+  }
+}
+
+export async function getQuizDefinition(id: string): Promise<QuizDefinition | null> {
+  if (!useSimulation && db) {
+    const path = `quiz_definitions/${id}`;
+    try {
+      const docRef = doc(db, 'quiz_definitions', id);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const d = snapshot.data();
+        return { ...d, createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt } as QuizDefinition;
+      }
+      return null;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.GET, path);
+      return null;
+    }
+  } else {
+    const list = getSimData<QuizDefinition>('quiz_definitions', REVELATION_QUIZ);
+    return list.find(q => q.id === id) || null;
+  }
+}
+
+export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
+  if (!useSimulation && db) {
+    const path = `quiz_definitions/${quiz.id}`;
+    try {
+      const createdAtDate = quiz.createdAt ? new Date(quiz.createdAt) : new Date();
+      const payload = { ...quiz, createdAt: Timestamp.fromDate(createdAtDate) };
+      await setDoc(doc(db, 'quiz_definitions', quiz.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<QuizDefinition>('quiz_definitions', []);
+    const existingIndex = list.findIndex(q => q.id === quiz.id);
+    const updated = { ...quiz, createdAt: quiz.createdAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<QuizDefinition>('quiz_definitions', list);
+  }
+}
+
+export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
+  if (!useSimulation && db) {
+    const path = `quiz_attempts/${id}`;
+    try {
+      const docRef = doc(db, 'quiz_attempts', id);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const d = snapshot.data();
+        return { ...d, lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt } as QuizAttempt;
+      }
+      return null;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.GET, path);
+      return null;
+    }
+  } else {
+    const list = getSimData<QuizAttempt>('quiz_attempts', []);
+    return list.find(a => a.id === id) || null;
+  }
+}
+
+export async function saveQuizAttempt(attempt: QuizAttempt): Promise<void> {
+  if (!useSimulation && db) {
+    const path = `quiz_attempts/${attempt.id}`;
+    try {
+      const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
+      const payload = { ...attempt, lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate) };
+      await setDoc(doc(db, 'quiz_attempts', attempt.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<QuizAttempt>('quiz_attempts', []);
+    const existingIndex = list.findIndex(a => a.id === attempt.id);
+    const updated = { ...attempt, lastUpdatedAt: attempt.lastUpdatedAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<QuizAttempt>('quiz_attempts', list);
+  }
+}
+
+export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
+  if (!useSimulation && db) {
+    const path = 'quiz_attempts';
+    try {
+      const q = query(collection(db, path), orderBy('lastUpdatedAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: QuizAttempt[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        if (d.quizId === quizId) {
+          list.push({ ...d, lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt } as QuizAttempt);
+        }
+      });
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    const list = getSimData<QuizAttempt>('quiz_attempts', []);
+    return list.filter(a => a.quizId === quizId);
+  }
+}
+
 

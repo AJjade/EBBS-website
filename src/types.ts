@@ -74,3 +74,29 @@ export interface TomorrowExamResult {
   createdAt: any;
 }
 
+export interface QuizDefinition {
+  id: string; // The quiz ID, e.g. 'revelation-tamil'
+  title: string; // E.g. 'வெளிப்படுத்தின விசேஷம் – 100 கடினமான வினா விடைகள்'
+  durationMinutes: number; // E.g. 120
+  questions: {
+    questionText: string;
+    options: Record<string, string>; // e.g. { A: 'மோசேக்கு', B: 'யோவானுக்கு', C: ... }
+    correctAnswer: string; // e.g. 'B'
+  }[];
+  createdAt: any;
+}
+
+export interface QuizAttempt {
+  id: string; // e.g. "revelation-tamil_student-reg"
+  quizId: string;
+  registrationNumber: string;
+  studentName?: string;
+  startTime: number; // Client timestamp or Date.now() when started
+  remainingSeconds: number; // We update this every 10 seconds or when moving to next question
+  answers: Record<number, string>; // Maps question index to selected answer option ('A', 'B', 'C', 'D')
+  isCompleted: boolean;
+  score?: number; // Calculated only when completed
+  totalMarks?: number;
+  lastUpdatedAt: any; // Firestore server timestamp or local Date.now()
+}
+

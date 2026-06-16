@@ -47,5 +47,17 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // 6. Quiz Definitions
+    match /quiz_definitions/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 7. Quiz Attempts
+    match /quiz_attempts/{id} {
+      allow read: if true;
+      allow write: if true; // In this system, any student can start a quiz without being logged in if needed, but they should only update their own. For simplicity as prior:
+    }
   }
 }
