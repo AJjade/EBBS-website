@@ -451,17 +451,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               })}
             </div>
             
-            <div className="mt-4 flex justify-end">
-              {attempt.answers[currentQuestionIdx] && attempt.answers[currentQuestionIdx] !== 'Blank' && (
-                <button 
-                  onClick={() => handleSelectAnswer('Blank')}
-                  className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
-                >
-                  Clear selection
-                </button>
-              )}
-            </div>
-            
             <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
               <button 
                 onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
@@ -470,6 +459,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               >
                 <ChevronLeft className="w-4 h-4 mr-1" /> Previous
               </button>
+
+              {attempt.answers[currentQuestionIdx] && attempt.answers[currentQuestionIdx] !== 'Blank' && (
+                <button 
+                  onClick={() => handleSelectAnswer('Blank')}
+                  className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
+                >
+                  Clear selection
+                </button>
+              )}
               
               <div className="text-xs font-mono text-stone-400">
                 {currentQuestionIdx + 1} / {activeQuiz.questions.length}
