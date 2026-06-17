@@ -84,6 +84,8 @@ export interface QuizDefinition {
     correctAnswer: string; // e.g. 'B'
   }[];
   createdAt: any;
+  showSeconds?: boolean;
+  showDurationInPortal?: boolean;
 }
 
 export interface QuizAttempt {
