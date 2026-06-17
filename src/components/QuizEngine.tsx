@@ -46,6 +46,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizNoOfQuestions, setNewQuizNoOfQuestions] = useState('');
   const [newQuizShowSeconds, setNewQuizShowSeconds] = useState(false);
   const [newQuizShowDurationInPortal, setNewQuizShowDurationInPortal] = useState(false);
+  const [newQuizShowTimer, setNewQuizShowTimer] = useState(true);
+  const [newQuizShowTimerHrs, setNewQuizShowTimerHrs] = useState(true);
+  const [newQuizShowTimerMins, setNewQuizShowTimerMins] = useState(true);
+  const [newQuizShowTimerSecs, setNewQuizShowTimerSecs] = useState(false);
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -116,7 +120,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       createdAt: new Date().toISOString(),
       questions,
       showSeconds: newQuizShowSeconds,
-      showDurationInPortal: newQuizShowDurationInPortal
+      showDurationInPortal: newQuizShowDurationInPortal,
+      showTimer: newQuizShowTimer,
+      showTimerHrs: newQuizShowTimerHrs,
+      showTimerMins: newQuizShowTimerMins,
+      showTimerSecs: newQuizShowTimerSecs
     };
 
     await saveQuizDefinition(newQuiz);
@@ -127,6 +135,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizNoOfQuestions('');
     setNewQuizShowSeconds(false);
     setNewQuizShowDurationInPortal(false);
+    setNewQuizShowTimer(true);
+    setNewQuizShowTimerHrs(true);
+    setNewQuizShowTimerMins(true);
+    setNewQuizShowTimerSecs(false);
     loadQuizzes();
   };
 
@@ -358,20 +370,39 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const formatTime = (secs: number) => {
-    const h = Math.floor(secs / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
-    
-    if (activeQuiz?.showSeconds) {
-      if (h > 0) return `${h}h ${m}m ${s}s`;
-      return `${m}m ${s}s`;
-    } else {
-      const totalMinutes = Math.ceil(secs / 60);
-      const rh = Math.floor(totalMinutes / 60);
-      const rm = totalMinutes % 60;
-      if (rh > 0) return `${rh}h ${rm}m`;
-      return `${rm}m`;
+    const isHrs = activeQuiz?.showTimerHrs ?? true;
+    const isMins = activeQuiz?.showTimerMins ?? true;
+    const isSecs = activeQuiz?.showTimerSecs ?? activeQuiz?.showSeconds ?? false;
+
+    if (!isHrs && !isMins && !isSecs) return '';
+
+    let remaining = secs;
+    let parts: string[] = [];
+
+    if (isHrs) {
+      const h = Math.floor(remaining / 3600);
+      if (h > 0) {
+        parts.push(`${h}h`);
+        remaining %= 3600;
+      }
     }
+
+    if (isMins) {
+      if (isSecs) {
+        const m = Math.floor(remaining / 60);
+        parts.push(`${m}m`);
+        remaining %= 60;
+      } else {
+        const m = Math.ceil(remaining / 60);
+        parts.push(`${m}m`);
+      }
+    }
+
+    if (isSecs) {
+      parts.push(`${remaining}s`);
+    }
+
+    return parts.join(' ') || '0m';
   };
 
   if (loading || leaderboardLoading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
@@ -386,10 +417,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
             <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{attempt.registrationNumber} • {attempt.studentName}</p>
           </div>
-          <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
-            <Clock className="w-5 h-5" />
-            <span className="font-mono text-lg font-bold">{formatTime(attempt.remainingSeconds)}</span>
-          </div>
+          {activeQuiz.showTimer !== false && (
+            <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
+              <Clock className="w-5 h-5" />
+              <span className="font-mono text-lg font-bold">{formatTime(attempt.remainingSeconds)}</span>
+            </div>
+          )}
         </div>
 
         <div className="bg-white shadow-sm border border-stone-200">
@@ -519,24 +552,60 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           {/* Detailed Question View */}
           <div className="text-left mt-8 border-t pt-6">
             <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
-            <div className="space-y-2">
+            <div className="space-y-4">
               {activeQuiz.questions.map((q, idx) => {
                 const ans = attempt.answers[idx];
                 const isCorrect = ans === q.correctAnswer;
                 return (
-                  <div key={idx} className={`p-3 rounded-sm border ${isCorrect ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
-                    <div className="flex justify-between items-start text-xs sm:text-sm mb-1">
-                      <span className="font-bold text-stone-800">Q{idx + 1}</span>
-                      <span className={`font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${isCorrect ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} space-y-3`}>
+                    <div className="flex justify-between items-start text-xs sm:text-sm">
+                      <span className="font-semibold text-stone-800 bg-stone-100 px-2 py-0.5 rounded-sm font-mono">Q{idx + 1}</span>
+                      <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-sm ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                         {isCorrect ? 'Correct' : 'Incorrect'}
                       </span>
                     </div>
-                    <div className="text-xs text-stone-600 mb-1">{q.questionText}</div>
-                    <div className="text-xs font-mono">
-                      Your Answer: <span className="font-bold">{ans || '---'}</span>
-                      {!isCorrect && q.correctAnswer && (
-                        <span className="ml-4 text-emerald-700">Correct: <span className="font-bold">{q.correctAnswer}</span></span>
-                      )}
+                    
+                    <div className="text-sm font-medium text-stone-900 leading-relaxed">{q.questionText}</div>
+                    
+                    {/* Render the options */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200/40">
+                      {['A', 'B', 'C', 'D'].map(optKey => {
+                        const optVal = q.options[optKey];
+                        if (!optVal) return null;
+                        
+                        const isStudentAnswer = ans === optKey;
+                        const isCorrectAnswer = q.correctAnswer === optKey;
+                        
+                        let optionStyle = 'border-stone-200 bg-white/70 text-stone-700';
+                        let labelStyle = 'text-stone-400 font-bold';
+                        let checkDot = null;
+                        
+                        if (isCorrectAnswer) {
+                          optionStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-900 shadow-xs';
+                          labelStyle = 'text-emerald-700 font-bold';
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Correct Answer</span>;
+                        } else if (isStudentAnswer) {
+                          optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
+                          labelStyle = 'text-rose-700 font-bold';
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer</span>;
+                        }
+                        
+                        if (isStudentAnswer && isCorrectAnswer) {
+                          optionStyle = 'border-emerald-600 bg-emerald-100/90 text-emerald-950 shadow-xs';
+                          labelStyle = 'text-emerald-800 font-bold';
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-700 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer</span>;
+                        }
+                        
+                        return (
+                          <div key={optKey} className={`p-3 border text-xs flex items-center justify-between gap-2.5 rounded-sm transition-all ${optionStyle}`}>
+                            <div className="flex items-start gap-2.5 flex-1 pr-1">
+                              <span className={`font-mono text-xs ${labelStyle}`}>{optKey}.</span>
+                              <div className="text-stone-800">{optVal}</div>
+                            </div>
+                            {checkDot}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -680,25 +749,61 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               />
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-6 pt-2 border-t border-stone-100">
-            <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
-              <input 
-                type="checkbox" 
-                checked={editingQuiz.showSeconds || false} 
-                onChange={(e) => setEditingQuiz({ ...editingQuiz, showSeconds: e.target.checked })}
-                className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
-              />
-              <span>Show seconds in quiz timer</span>
-            </label>
-            <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
-              <input 
-                type="checkbox" 
-                checked={editingQuiz.showDurationInPortal || false} 
-                onChange={(e) => setEditingQuiz({ ...editingQuiz, showDurationInPortal: e.target.checked })}
-                className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
-              />
-              <span>Show time duration in portal dashboard</span>
-            </label>
+          <div className="space-y-3 pt-2 border-t border-stone-100">
+            <div className="flex flex-col sm:flex-row gap-6">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={editingQuiz.showTimer ?? true} 
+                  onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimer: e.target.checked })}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span>Show Timer</span>
+              </label>
+
+              <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={editingQuiz.showDurationInPortal || false} 
+                  onChange={(e) => setEditingQuiz({ ...editingQuiz, showDurationInPortal: e.target.checked })}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span>Show time duration in portal dashboard</span>
+              </label>
+            </div>
+
+            {(editingQuiz.showTimer ?? true) && (
+              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
+                <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.showTimerHrs ?? true} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerHrs: e.target.checked })}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>hrs</span>
+                </label>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.showTimerMins ?? true} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerMins: e.target.checked })}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>minutes</span>
+                </label>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.showTimerSecs ?? editingQuiz.showSeconds ?? false} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerSecs: e.target.checked, showSeconds: e.target.checked })}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>seconds</span>
+                </label>
+              </div>
+            )}
           </div>
         </div>
 
@@ -907,25 +1012,61 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               />
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-6 p-1 border-t border-b border-stone-100 py-3">
-            <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
-              <input 
-                type="checkbox" 
-                checked={newQuizShowSeconds} 
-                onChange={(e) => setNewQuizShowSeconds(e.target.checked)}
-                className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
-              />
-              <span>Show seconds in quiz timer</span>
-            </label>
-            <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
-              <input 
-                type="checkbox" 
-                checked={newQuizShowDurationInPortal} 
-                onChange={(e) => setNewQuizShowDurationInPortal(e.target.checked)}
-                className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
-              />
-              <span>Show time duration in portal dashboard</span>
-            </label>
+          <div className="space-y-3 p-2 border-t border-b border-stone-100 py-4">
+            <div className="flex flex-col sm:flex-row gap-6">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={newQuizShowTimer} 
+                  onChange={(e) => setNewQuizShowTimer(e.target.checked)}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span>Show Timer</span>
+              </label>
+
+              <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={newQuizShowDurationInPortal} 
+                  onChange={(e) => setNewQuizShowDurationInPortal(e.target.checked)}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span>Show time duration in portal dashboard</span>
+              </label>
+            </div>
+
+            {newQuizShowTimer && (
+              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
+                <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizShowTimerHrs} 
+                    onChange={(e) => setNewQuizShowTimerHrs(e.target.checked)}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>hrs</span>
+                </label>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizShowTimerMins} 
+                    onChange={(e) => setNewQuizShowTimerMins(e.target.checked)}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>minutes</span>
+                </label>
+                <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizShowTimerSecs} 
+                    onChange={(e) => setNewQuizShowTimerSecs(e.target.checked)}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>seconds</span>
+                </label>
+              </div>
+            )}
           </div>
           <textarea
             placeholder="Paste raw questions here..."
@@ -1012,6 +1153,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
                   value={quizRegNums[quiz.id] || ''}
                   onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleStartQuiz(quiz);
+                    }
+                  }}
                 />
                 <button 
                   onClick={() => handleStartQuiz(quiz)}

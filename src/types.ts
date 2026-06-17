@@ -86,6 +86,10 @@ export interface QuizDefinition {
   createdAt: any;
   showSeconds?: boolean;
   showDurationInPortal?: boolean;
+  showTimer?: boolean;
+  showTimerHrs?: boolean;
+  showTimerMins?: boolean;
+  showTimerSecs?: boolean;
 }
 
 export interface QuizAttempt {
