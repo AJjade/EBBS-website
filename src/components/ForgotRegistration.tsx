@@ -105,10 +105,9 @@ export default function ForgotRegistration() {
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-stone-500 mb-1">WhatsApp Number</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-stone-500 mb-1">WhatsApp Number (Optional)</label>
             <input 
               type="text"
-              required
               placeholder="e.g. 9876543210"
               value={phoneInput}
               onChange={(e) => {
@@ -197,12 +196,14 @@ export default function ForgotRegistration() {
                       <p className="text-xs text-stone-500 leading-relaxed max-w-lg mb-3">
                         Don't worry! You can text our administrator directly on WhatsApp. We will lookup your registration details manually and help you get started immediately.
                       </p>
-                      <button
-                        onClick={handleSupportWhatsAppClick}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 font-bold uppercase tracking-wider text-[10.5px] rounded-sm transition-all duration-200 flex items-center justify-center gap-1.5 shadow-sm"
+                      <a
+                        href={`https://wa.me/${cleanedAdminPhone}?text=${encodeURIComponent(`Hello! I am trying to verify my registration details on the exam portal.\nMy Name: ${nameInput}\nMy Contact Phone: ${phoneInput || '(Not provided)'}\nGroup: Group ${groupSelect}\n\nPlease help me retrieve my Registration Number.`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 font-bold uppercase tracking-wider text-[10.5px] rounded-sm transition-all duration-200 items-center justify-center gap-1.5 shadow-sm"
                       >
                         <Phone className="h-3.5 w-3.5" /> Contact Admin on WhatsApp
-                      </button>
+                      </a>
                     </div>
                   )}
                 </div>
