@@ -288,17 +288,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
             <span>Retrieve</span>
           </button>
         </form>
-
-        <div className="mt-3 text-center">
-          <button 
-            type="button"
-            onClick={() => document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth' })}
-            className="text-[10px] text-stone-500 hover:text-[#b87333] uppercase font-bold tracking-widest transition-colors cursor-pointer border-b border-transparent hover:border-[#b87333]/30"
-          >
-            Forgot My Register Number
-          </button>
-        </div>
       </div>
+
+      {/* Forgot registration helpline */}
+      <ForgotRegistration />
 
       {/* Results Area */}
       {searchTriggered && (
@@ -327,9 +320,6 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
           )}
         </div>
       )}
-
-      {/* Forgot registration helpline */}
-      <ForgotRegistration />
 
       {/* Footer Note */}
       <div className="w-full max-w-md mx-auto text-center pt-8 border-t border-[#1a1a1a]/10 mt-8">

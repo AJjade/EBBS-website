@@ -1469,21 +1469,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </button>
                     </div>
 
-                    {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
-                      <div className="text-center pt-2 border-t border-dashed border-stone-100 mt-2">
-                        <button 
-                          type="button"
-                          onClick={() => document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth' })}
-                          className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-emerald-600 hover:text-emerald-700 uppercase transition-all duration-200 cursor-pointer"
-                        >
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                          </span>
-                          Forgot My Register Number
-                        </button>
-                      </div>
-                    )}
+                    <div className="text-center pt-2 border-t border-dashed border-stone-100 mt-2">
+                      <button 
+                        type="button"
+                        onClick={() => {
+                          if (typeof (window as any).openForgotRegistrationHelpline === 'function') {
+                            (window as any).openForgotRegistrationHelpline();
+                          }
+                        }}
+                        className="text-emerald-600 hover:underline text-xs font-sans font-medium cursor-pointer transition-colors"
+                      >
+                        forgot my register number
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col space-y-2 w-full">
@@ -1494,17 +1492,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       <Play className="w-3.5 h-3.5 mr-1.5" /> Start the quiz now
                     </button>
                     
-                    {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
-                      <div className="text-center pt-1.5">
-                        <button 
-                          type="button"
-                          onClick={() => document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth' })}
-                          className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-stone-500 hover:text-emerald-600 uppercase transition-all duration-200 border-b border-transparent hover:border-emerald-600 cursor-pointer"
-                        >
-                          Forgot My Register Number
-                        </button>
-                      </div>
-                    )}
+                    <div className="text-center pt-1.5">
+                      <button 
+                        type="button"
+                        onClick={() => {
+                          if (typeof (window as any).openForgotRegistrationHelpline === 'function') {
+                            (window as any).openForgotRegistrationHelpline();
+                          }
+                        }}
+                        className="text-stone-500 hover:text-emerald-700 hover:underline text-xs font-sans font-medium cursor-pointer transition-colors"
+                      >
+                        forgot my register number
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

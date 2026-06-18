@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import { getQuizBannerSettings, saveHelplineRequest } from '../firebase';
 import { QuizBannerSettings, HelplineRequest } from '../types';
-import { HelpCircle, Search, CheckCircle, AlertCircle, Phone, Mail, ShieldCheck, RefreshCw, KeyRound, Sparkles } from 'lucide-react';
+import { HelpCircle, Search, CheckCircle, AlertCircle, Phone, Mail, ShieldCheck, RefreshCw, KeyRound, Sparkles, X } from 'lucide-react';
 
 export default function ForgotRegistration() {
+  const [isOpen, setIsOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [groupSelect, setGroupSelect] = useState<'A' | 'B'>('A');
@@ -21,6 +22,20 @@ export default function ForgotRegistration() {
   const [matchedStudentTemp, setMatchedStudentTemp] = useState<any | null>(null);
   const [verifiedStudent, setVerifiedStudent] = useState<any | null>(null);
   const [currentRequestId, setCurrentRequestId] = useState('');
+
+  useEffect(() => {
+    // Expose a global hook so clicking from parent components can open this helpline
+    (window as any).openForgotRegistrationHelpline = () => {
+      setIsOpen(true);
+      setCurStep('WARNING');
+      setTimeout(() => {
+        document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+    };
+    return () => {
+      delete (window as any).openForgotRegistrationHelpline;
+    };
+  }, []);
 
   useEffect(() => {
     async function loadBanner() {
@@ -161,9 +176,26 @@ export default function ForgotRegistration() {
   const hasConfiguredSupport = bannerSettings?.whatsappEnabled && bannerSettings?.whatsappNumber;
   const cleanedAdminPhone = bannerSettings?.whatsappNumber ? bannerSettings.whatsappNumber.replace(/[^0-9]/g, '') : '';
 
+  if (!isOpen) {
+    return (
+      <div id="forgot-reg-helpline" className="w-full text-center py-4">
+        <button
+          type="button"
+          onClick={() => {
+            setIsOpen(true);
+            setCurStep('WARNING');
+          }}
+          className="text-emerald-600 hover:underline text-xs font-sans font-medium cursor-pointer transition-colors"
+        >
+          forgot my register number
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div id="forgot-reg-helpline" className="w-full max-w-2xl mx-auto bg-white border border-stone-200 shadow-xs p-5 sm:p-6 text-left mt-8">
-      {/* Header section with step badges */}
+      {/* Header section with step badges and close button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-4 mb-4">
         <div className="flex items-start gap-2.5">
           <div className="p-2 bg-emerald-50 text-emerald-700 rounded-sm">
@@ -178,16 +210,30 @@ export default function ForgotRegistration() {
         </div>
 
         {/* Step progress labels */}
-        <div className="flex gap-1.5 self-start sm:self-center">
-          <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'WARNING' || curStep === 'INPUT' ? 'bg-[#1a1a1a] text-white' : 'bg-stone-100 text-stone-400'}`}>
-            Step 1
-          </span>
-          <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'OTP' ? 'bg-[#b87333] text-white' : 'bg-stone-100 text-stone-400'}`}>
-            Step 2
-          </span>
-          <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'VERIFIED' || curStep === 'FAILED' ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-400'}`}>
-            Revealed
-          </span>
+        <div className="flex items-center gap-3 self-start sm:self-center">
+          <div className="flex gap-1.5">
+            <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'WARNING' || curStep === 'INPUT' ? 'bg-[#1a1a1a] text-white' : 'bg-stone-100 text-stone-400'}`}>
+              Step 1
+            </span>
+            <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'OTP' ? 'bg-[#b87333] text-white' : 'bg-stone-100 text-stone-400'}`}>
+              Step 2
+            </span>
+            <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'VERIFIED' || curStep === 'FAILED' ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-400'}`}>
+              Revealed
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              handleReset();
+            }}
+            className="p-1 hover:bg-stone-100 text-stone-400 hover:text-stone-700 rounded-sm transition-colors cursor-pointer"
+            title="Close helpline"
+          >
+            <X className="h-4.5 w-4.5" />
+          </button>
         </div>
       </div>
 
