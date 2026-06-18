@@ -1557,35 +1557,44 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
-                      {quizLogs.map(log => (
-                        <tr key={log.id} className="hover:bg-stone-50/50">
-                          <td className="p-3">
-                            <div className="font-sans font-bold text-stone-800 text-sm">
-                              {STUDENTS_A[Number(log.registrationNumber)]?.name || STUDENTS_B[Number(log.registrationNumber)]?.name || 'Unknown Student'}
-                            </div>
-                            <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
-                              Reg: {log.registrationNumber}
-                            </div>
-                          </td>
-                          <td className="p-3 font-mono text-stone-600">
-                            {new Date(log.startTime).toLocaleString()}
-                          </td>
-                          <td className="p-3">
-                            {log.isCompleted ? (
-                              <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-sm">
-                                <CheckCircle className="w-3 h-3 mr-1" /> Submitted
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded-sm">
-                                <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3 font-mono text-stone-500 text-[10px]">
-                            {new Date(log.lastUpdatedAt).toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
+                      {quizLogs.map(log => {
+                        const regNum = log.registrationNumber ? String(log.registrationNumber).trim() : '';
+                        const displayName = STUDENTS_A[regNum]?.name || 
+                                            STUDENTS_B[regNum]?.name || 
+                                            STUDENTS_A[Number(regNum)]?.name || 
+                                            STUDENTS_B[Number(regNum)]?.name || 
+                                            log.studentName || 
+                                            'Unknown Student';
+                        return (
+                          <tr key={log.id} className="hover:bg-stone-50/50">
+                            <td className="p-3">
+                              <div className="font-sans font-bold text-stone-800 text-sm">
+                                {displayName}
+                              </div>
+                              <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
+                                Reg: {log.registrationNumber}
+                              </div>
+                            </td>
+                            <td className="p-3 font-mono text-stone-600">
+                              {new Date(log.startTime).toLocaleString()}
+                            </td>
+                            <td className="p-3">
+                              {log.isCompleted ? (
+                                <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-sm">
+                                  <CheckCircle className="w-3 h-3 mr-1" /> Submitted
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded-sm">
+                                  <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-3 font-mono text-stone-500 text-[10px]">
+                              {new Date(log.lastUpdatedAt).toLocaleString()}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
