@@ -1567,26 +1567,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                             log.studentName || 
                                             'Unknown Student';
 
-                        // Calculate dynamic marks/score based on answers
-                        let calculatedScore = 0;
-                        if (log.isCompleted && typeof log.score === 'number') {
-                          calculatedScore = log.score;
-                        } else {
-                          Object.keys(log.answers || {}).forEach(qIdxStr => {
+                        // Calculate correct answers count out of total
+                        let correctCount = 0;
+                        if (log.answers) {
+                          Object.keys(log.answers).forEach(qIdxStr => {
                             const idx = parseInt(qIdxStr);
                             const q = viewingLogsForQuiz?.questions[idx];
                             if (q) {
                               const ans = log.answers[idx];
                               if (ans === q.correctAnswer) {
-                                calculatedScore += 5;
-                              } else if (ans !== 'Blank' && ans) {
-                                calculatedScore -= 2;
+                                correctCount += 1;
                               }
                             }
                           });
                         }
 
-                        const maxMarks = (viewingLogsForQuiz?.questions.length || 0) * 5;
+                        const totalQuestions = viewingLogsForQuiz?.questions.length || 0;
 
                         return (
                           <tr key={log.id} className="hover:bg-stone-50/50">
@@ -1614,10 +1610,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             </td>
                             <td className="p-3">
                               <div className="font-mono text-sm">
-                                <span className={`font-bold ${calculatedScore >= 0 ? 'text-[#b87333]' : 'text-rose-600'}`}>
-                                  {calculatedScore}
+                                <span className="font-bold text-[#b87333]">
+                                  {correctCount}
                                 </span>
-                                <span className="text-stone-400 font-bold"> / {maxMarks}</span>
+                                <span className="text-stone-400 font-bold"> / {totalQuestions}</span>
                               </div>
                             </td>
                             <td className="p-3 font-mono text-stone-500 text-[10px]">
