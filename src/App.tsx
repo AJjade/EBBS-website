@@ -12,7 +12,7 @@ import AnnouncementBulletin from './components/AnnouncementBulletin';
 import QuizEngine from './components/QuizEngine';
 import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser, getQuizBannerSettings } from './firebase';
 import { QuizBannerSettings } from './types';
-import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, Activity, X } from 'lucide-react';
+import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, Activity, X, Award } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<SimulatedUserState | null>(null);
@@ -136,28 +136,55 @@ export default function App() {
 
 
 
-      {/* 2. Quiz Banner Popup */}
+      {/* 2. Beautiful Centered Quiz Popup Modal */}
       {quizBanner?.enabled && showQuizBanner && activeTab !== 'quiz' && (
-        <div className="bg-[#b87333] text-white overflow-hidden shadow-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-            <div 
-              className="flex items-center space-x-3 cursor-pointer group flex-1"
-              onClick={() => {
-                setActiveTab('quiz');
-                setShowQuizBanner(false);
-              }}
-            >
-              <Activity className="h-5 w-5 shrink-0 group-hover:scale-110 transition-transform" />
-              <div className="font-serif italic font-bold text-sm sm:text-base">
-                {quizBanner.titleEn} / {quizBanner.titleTa}
-              </div>
-            </div>
+        <div className="fixed inset-0 bg-stone-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
+          <div className="bg-white border-2 border-[#b87333] max-w-lg w-full p-6 sm:p-8 rounded-sm shadow-2xl relative flex flex-col items-center text-center animate-[scaleIn_0.3s_ease_out]">
+            {/* Close button with 'X' */}
             <button 
               onClick={() => setShowQuizBanner(false)}
-              className="p-1 hover:bg-[#8b5a2b] transition-colors rounded-sm ml-4 shrink-0"
+              className="absolute top-4 right-4 p-1 rounded-full text-stone-400 hover:text-stone-800 hover:bg-stone-100 transition-all cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
+
+            {/* Icon / Emblem */}
+            <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-[#b87333] p-3.5 mb-5 rounded-sm flex items-center justify-center w-14 h-14 shadow-xs">
+              <Award className="h-7 w-7 animate-pulse" />
+            </div>
+
+            {/* Header Titles */}
+            <h2 className="font-serif italic text-2xl sm:text-3xl font-bold text-[#1a1a1a] tracking-tight leading-snug">
+              {quizBanner.titleEn}
+            </h2>
+            <h3 className="font-serif italic text-xl sm:text-2xl font-bold text-[#b87333] mt-1 tracking-wide">
+              {quizBanner.titleTa}
+            </h3>
+
+            {/* Instruction Description */}
+            <p className="text-xs text-stone-500 max-w-sm mx-auto mt-4 leading-relaxed font-sans font-medium">
+              Join our online scripture examination portal. Explore interactive quizzes, test your bible study progress, and obtain official transcripts instantly!
+            </p>
+
+            {/* Call to action buttons */}
+            <div className="mt-8 space-y-3 w-full max-w-sm">
+              <button
+                onClick={() => {
+                  setActiveTab('quiz');
+                  setShowQuizBanner(false);
+                }}
+                className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-3.5 px-6 font-serif italic text-sm font-bold tracking-wide transition-all duration-200 shadow-md cursor-pointer flex items-center justify-center gap-2 rounded-xs"
+              >
+                <span>Write Online Quiz Now / ஆன்லைன் தேர்வு எழுத</span>
+              </button>
+              
+              <button
+                onClick={() => setShowQuizBanner(false)}
+                className="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 py-3 text-[11px] font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer rounded-xs"
+              >
+                Continue to Homepage / இணையதளத்திற்கு செல்ல
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -9,6 +9,7 @@ import { GraduationCap, Search, CheckCircle2, AlertCircle, ChevronDown, BookOpen
 import { getResources, saveResource, removeResource, SimulatedUserState, getAllQuizResults, saveQuizResult, removeQuizResult } from '../firebase';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
+import ForgotRegistration from './ForgotRegistration';
 import {
   AK_A,
   AK_B,
@@ -316,6 +317,9 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
           )}
         </div>
       )}
+
+      {/* Forgot registration helpline */}
+      <ForgotRegistration />
 
       {/* Footer Note */}
       <div className="w-full max-w-md mx-auto text-center pt-8 border-t border-[#1a1a1a]/10 mt-8">

@@ -3,8 +3,9 @@ import {
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState,
   getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings
-} from '../firebase';
+ } from '../firebase';
 import { QuizDefinition, QuizAttempt, QuizBannerSettings } from '../types';
+import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen,
   Edit, Trash2, Plus, X, Trash
@@ -1136,7 +1137,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               onClick={() => setIsEditingBanner(!isEditingBanner)}
               className="flex items-center bg-stone-100 text-stone-700 border border-stone-300 px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-stone-200 transition-colors rounded-xs shadow-sm"
             >
-              Banner Settings
+              Settings
             </button>
             <button 
               onClick={() => setIsAddingQuiz(true)}
@@ -1152,15 +1153,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="bg-white border-2 border-[#b87333]/30 p-6 rounded-sm shadow-sm mb-6 space-y-5">
           <div className="flex justify-between items-center mb-1">
             <div>
-              <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a]">Exam Portal Notification & Support</h2>
-              <p className="text-xs text-stone-500 mt-0.5">Customize your announcement banner and registration help options.</p>
+              <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a]">Exam Portal Popup & Support Settings</h2>
+              <p className="text-xs text-stone-500 mt-0.5">Customize your bilingual entry popup dialog as well as local & WhatsApp registration support channels.</p>
             </div>
             <button onClick={() => setIsEditingBanner(false)}><X className="w-5 h-5 text-stone-400 hover:text-stone-800" /></button>
           </div>
 
           {/* Banner configuration */}
           <div className="space-y-3 bg-[#fcfaf7] p-4 border border-[#b87333]/15 rounded-sm">
-            <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Notification Banner Details</h3>
+            <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Interactive On-Load Popup Settings</h3>
             <div className="flex flex-col md:flex-row gap-4 items-end">
               <label className="flex items-center space-x-2 text-stone-800 cursor-pointer shrink-0 pb-2">
                 <input 
@@ -1169,10 +1170,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   onChange={(e) => setBannerSettings({...bannerSettings, enabled: e.target.checked})}
                   className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]" 
                 />
-                <span className="text-xs font-bold uppercase tracking-wider">Show Banner</span>
+                <span className="text-xs font-bold uppercase tracking-wider">Show On-Load Dialog</span>
               </label>
               <div className="w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Banner Title (English)</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Popup Title (English)</label>
                 <input
                   type="text"
                   value={bannerSettings.titleEn}
@@ -1181,7 +1182,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 />
               </div>
               <div className="w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Banner Title (Tamil)</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Popup Title (Tamil)</label>
                 <input
                   type="text"
                   value={bannerSettings.titleTa}
@@ -1215,7 +1216,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Admin Phone Number</label>
                   <input
                     type="text"
-                    placeholder="e.g. 919876543210 (with Country Code)"
+                    placeholder="e.g. 861xxxxxxx (with Country Code)"
                     value={bannerSettings.whatsappNumber || ''}
                     onChange={(e) => setBannerSettings({...bannerSettings, whatsappNumber: e.target.value})}
                     className="w-full bg-white border border-stone-300 p-2 text-xs font-mono placeholder:font-sans focus:ring-1 focus:ring-[#b87333] outline-none"
@@ -1360,6 +1361,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           ))}
         </div>
       )}
+
+      {/* Forgot registration helpline */}
+      <ForgotRegistration />
     </div>
   );
 }
