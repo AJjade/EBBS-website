@@ -11,7 +11,7 @@ export default function ForgotRegistration() {
   const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings | null>(null);
   
   // State for step-by-step OTP lookup
-  const [curStep, setCurStep] = useState<'INPUT' | 'OTP' | 'VERIFIED' | 'FAILED'>('INPUT');
+  const [curStep, setCurStep] = useState<'WARNING' | 'INPUT' | 'OTP' | 'VERIFIED' | 'FAILED'>('WARNING');
   const [emailInput, setEmailInput] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
@@ -155,14 +155,14 @@ export default function ForgotRegistration() {
     setMatchedStudentTemp(null);
     setVerifiedStudent(null);
     setOtpSent(false);
-    setCurStep('INPUT');
+    setCurStep('WARNING');
   };
 
   const hasConfiguredSupport = bannerSettings?.whatsappEnabled && bannerSettings?.whatsappNumber;
   const cleanedAdminPhone = bannerSettings?.whatsappNumber ? bannerSettings.whatsappNumber.replace(/[^0-9]/g, '') : '';
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white border border-stone-200 shadow-xs p-5 sm:p-6 text-left mt-8">
+    <div id="forgot-reg-helpline" className="w-full max-w-2xl mx-auto bg-white border border-stone-200 shadow-xs p-5 sm:p-6 text-left mt-8">
       {/* Header section with step badges */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-4 mb-4">
         <div className="flex items-start gap-2.5">
@@ -179,7 +179,7 @@ export default function ForgotRegistration() {
 
         {/* Step progress labels */}
         <div className="flex gap-1.5 self-start sm:self-center">
-          <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'INPUT' ? 'bg-[#1a1a1a] text-white' : 'bg-stone-100 text-stone-400'}`}>
+          <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'WARNING' || curStep === 'INPUT' ? 'bg-[#1a1a1a] text-white' : 'bg-stone-100 text-stone-400'}`}>
             Step 1
           </span>
           <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-xs ${curStep === 'OTP' ? 'bg-[#b87333] text-white' : 'bg-stone-100 text-stone-400'}`}>
@@ -190,6 +190,32 @@ export default function ForgotRegistration() {
           </span>
         </div>
       </div>
+
+      {curStep === 'WARNING' && (
+        <div className="animate-[fadeIn_0.3s_ease_forwards] space-y-5">
+           <div className="p-4 sm:p-5 bg-rose-50 border border-rose-200 rounded-sm flex items-start gap-3">
+             <AlertCircle className="h-6 w-6 text-rose-600 shrink-0 mt-0.5" />
+             <div>
+               <h4 className="font-bold text-rose-900 text-sm mb-1 uppercase tracking-wider">Warning / எச்சரிக்கை</h4>
+               <p className="text-sm text-rose-800 leading-relaxed font-medium mb-3">
+                 If you are eager to know others' marks, remember you can cheat the website AI and even people, but you cannot cheat God. God is watching. So, be genuine to find your number alone. Be honest that you lost your number.
+               </p>
+               <p className="text-sm text-rose-800 leading-relaxed font-medium mb-2 opacity-90">
+                 மற்றவர்களின் மதிப்பெண்களைத் தெரிந்துகொள்ள உங்களுக்கு ஆவலாக இருந்தால், நீங்கள் இணையதள AI-ஐயும் மனிதர்களையும் ஏமாற்றலாம் என்பதை நினைவில் கொள்ளுங்கள், ஆனால் உங்களால் கடவுளை ஏமாற்ற முடியாது. கடவுள் பார்த்துக் கொண்டிருக்கிறார். எனவே, உங்கள் எண்ணை மட்டும் கண்டுபிடிக்க உண்மையாக இருங்கள். உங்கள் எண்ணை மறந்துவிட்டீர்கள் என்பதில் நேர்மையாக இருங்கள்.
+               </p>
+             </div>
+           </div>
+           
+           <div className="flex justify-end pt-2">
+             <button
+               onClick={() => setCurStep('INPUT')}
+               className="bg-[#1a1a1a] hover:bg-[#b87333] text-white px-6 py-3 font-bold uppercase tracking-wider text-xs rounded-sm transition-colors cursor-pointer flex items-center shadow-sm"
+             >
+               Yes, I am genuine. I lost my number. / ஆம், நான் உண்மையானவன்(ள்).
+             </button>
+           </div>
+        </div>
+      )}
 
       {curStep === 'INPUT' && (
         <form onSubmit={handleVerifyNamePhone} className="space-y-4">

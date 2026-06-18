@@ -65,10 +65,28 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Quiz Start Flow
   const [showRegInputFor, setShowRegInputFor] = useState<string | null>(null);
 
+  // Quiz Logs Flow
+  const [viewingLogsForQuiz, setViewingLogsForQuiz] = useState<QuizDefinition | null>(null);
+  const [quizLogs, setQuizLogs] = useState<QuizAttempt[]>([]);
+  const [loadingQuizLogs, setLoadingQuizLogs] = useState(false);
+
   useEffect(() => {
     loadQuizzes();
     loadBannerSettings();
   }, []);
+
+  const loadQuizLogs = async (quiz: QuizDefinition) => {
+    setViewingLogsForQuiz(quiz);
+    setLoadingQuizLogs(true);
+    try {
+      const logs = await getAllQuizAttempts(quiz.id);
+      setQuizLogs(logs);
+    } catch (e) {
+      console.warn("Failed loading quiz logs:", e);
+    } finally {
+      setLoadingQuizLogs(false);
+    }
+  };
 
   useEffect(() => {
     if (isEditingBanner && currentUser?.role === 'admin') {
@@ -1269,9 +1287,30 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 type="button" 
                 className="text-[10px] font-bold text-[#b87333] hover:underline flex items-center gap-1 bg-white border border-stone-200 px-2 py-1.5 rounded-sm shadow-xs cursor-pointer"
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Refresh Database Logs
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingHelpline ? 'animate-spin' : ''}`} /> Refresh Database Logs
               </button>
             </div>
+
+            {!loadingHelpline && helplineLogs.length > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-3 rounded-sm border border-stone-200">
+                <div className="bg-stone-50 p-2 rounded border border-stone-100 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-stone-800">{helplineLogs.length}</span>
+                  <span className="text-[9px] uppercase font-bold text-stone-500 tracking-wider">Total Requests</span>
+                </div>
+                <div className="bg-emerald-50 p-2 rounded border border-emerald-100 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-emerald-700">{helplineLogs.filter(l => l.isVerified).length}</span>
+                  <span className="text-[9px] uppercase font-bold text-emerald-600 tracking-wider">Verified/Mapped</span>
+                </div>
+                <div className="bg-rose-50 p-2 rounded border border-rose-100 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-rose-700">{helplineLogs.filter(l => !l.isVerified).length}</span>
+                  <span className="text-[9px] uppercase font-bold text-rose-600 tracking-wider">Abandoned/Pending</span>
+                </div>
+                <div className="bg-teal-50 p-2 rounded border border-teal-100 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-teal-700">{helplineLogs.filter(l => l.matchedId).length}</span>
+                  <span className="text-[9px] uppercase font-bold text-teal-600 tracking-wider">Linked to IDs</span>
+                </div>
+              </div>
+            )}
 
             {loadingHelpline ? (
               <div className="text-center py-6 text-xs text-stone-500 font-medium">Checking Firebase and Loading helpline databases...</div>
@@ -1376,6 +1415,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <div className="flex items-center justify-end space-x-2 mb-4 bg-[#fcfaf7] p-2 border border-[#b87333]/15 rounded-sm">
                   <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-wider mr-auto pl-1">Admin Panel</span>
                   <button 
+                    onClick={() => loadQuizLogs(quiz)} 
+                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    title="View Exam Takers / Login Logs"
+                  >
+                    <User className="w-3 h-3 mr-1 text-[#b87333]" /> View Logs
+                  </button>
+                  <button 
                     onClick={() => handleStartEditQuiz(quiz)} 
                     className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
                     title="Edit Quiz details and questions"
@@ -1425,18 +1471,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                     {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
                       <div className="text-center pt-2 border-t border-dashed border-stone-100 mt-2">
-                        <a 
-                          href={`https://wa.me/${bannerSettings.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(bannerSettings.whatsappMessage || "Hello! I forgot my registration number. Please help me retrieve it.")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-emerald-600 hover:text-emerald-700 uppercase transition-all duration-200"
+                        <button 
+                          type="button"
+                          onClick={() => document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth' })}
+                          className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-emerald-600 hover:text-emerald-700 uppercase transition-all duration-200 cursor-pointer"
                         >
                           <span className="relative flex h-2 w-2">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                           </span>
-                          Forgot Registration Number?
-                        </a>
+                          Forgot My Register Number
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1451,14 +1496,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     
                     {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
                       <div className="text-center pt-1.5">
-                        <a 
-                          href={`https://wa.me/${bannerSettings.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(bannerSettings.whatsappMessage || "Hello! I forgot my registration number. Please help me retrieve it.")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-stone-500 hover:text-emerald-600 uppercase transition-all duration-200"
+                        <button 
+                          type="button"
+                          onClick={() => document.getElementById('forgot-reg-helpline')?.scrollIntoView({ behavior: 'smooth' })}
+                          className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-stone-500 hover:text-emerald-600 uppercase transition-all duration-200 border-b border-transparent hover:border-emerald-600 cursor-pointer"
                         >
-                          Forgot Reg Number Support
-                        </a>
+                          Forgot My Register Number
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1471,6 +1515,108 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
       {/* Forgot registration helpline */}
       <ForgotRegistration />
+
+      {/* Quiz Logs Modal (Admin) */}
+      {viewingLogsForQuiz && (
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
+          <div className="bg-white border text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-[scaleIn_0.2s_ease_out]">
+            <div className="sticky top-0 bg-[#fcfaf7] border-b border-[#b87333]/20 p-5 flex justify-between items-start z-10">
+              <div>
+                <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a] flex items-center gap-2">
+                  <User className="h-5 w-5 text-[#b87333]" />
+                  Exam Takers / Login Logs
+                </h2>
+                <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
+              </div>
+              <button 
+                onClick={() => setViewingLogsForQuiz(null)}
+                className="p-1 hover:bg-stone-200 text-stone-500 hover:text-stone-800 transition-colors rounded-sm"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {!loadingQuizLogs && quizLogs.length > 0 && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-stone-50 border border-stone-200 p-3 rounded-sm text-center shadow-xs">
+                    <div className="text-2xl font-bold text-stone-800">{quizLogs.length}</div>
+                    <div className="text-[9px] uppercase font-bold text-stone-500 tracking-wider">Total Logins</div>
+                  </div>
+                  <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-sm text-center shadow-xs">
+                    <div className="text-2xl font-bold text-emerald-700">{quizLogs.filter(a => a.isCompleted).length}</div>
+                    <div className="text-[9px] uppercase font-bold text-emerald-600 tracking-wider">Completed Exam</div>
+                  </div>
+                  <div className="bg-amber-50 border border-amber-200 p-3 rounded-sm text-center shadow-xs">
+                    <div className="text-2xl font-bold text-amber-700">{quizLogs.filter(a => !a.isCompleted).length}</div>
+                    <div className="text-[9px] uppercase font-bold text-amber-600 tracking-wider">In-Progress</div>
+                  </div>
+                  <div className="bg-stone-100 border border-stone-200 p-3 rounded-sm flex items-center justify-center">
+                    <button 
+                      onClick={() => loadQuizLogs(viewingLogsForQuiz)}
+                      className="flex flex-col items-center justify-center text-stone-500 hover:text-[#b87333] transition-colors cursor-pointer w-full h-full"
+                    >
+                      <RefreshCw className="h-5 w-5 mb-1" />
+                      <span className="text-[9px] uppercase font-bold tracking-wider">Refresh</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {loadingQuizLogs ? (
+                <div className="text-center py-10 text-stone-500 text-sm">
+                  <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#b87333]" />
+                  Loading logs from database...
+                </div>
+              ) : quizLogs.length === 0 ? (
+                <div className="text-center py-12 border border-dashed border-stone-200 rounded-sm">
+                  <Database className="h-8 w-8 text-stone-300 mx-auto mb-2" />
+                  <p className="text-sm text-stone-500 font-mono">No students have started this exam yet.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-stone-200 rounded-sm shadow-xs">
+                  <table className="w-full text-left text-xs bg-white">
+                    <thead className="bg-[#fcfaf7] border-b border-stone-200">
+                      <tr>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student Reg #</th>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Start Time</th>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {quizLogs.map(log => (
+                        <tr key={log.id} className="hover:bg-stone-50/50">
+                          <td className="p-3 font-mono font-bold text-[#b87333] text-sm">
+                            {log.registrationNumber}
+                          </td>
+                          <td className="p-3 font-mono text-stone-600">
+                            {new Date(log.startTime).toLocaleString()}
+                          </td>
+                          <td className="p-3">
+                            {log.isCompleted ? (
+                              <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-sm">
+                                <CheckCircle className="w-3 h-3 mr-1" /> Submitted
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded-sm">
+                                <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 font-mono text-stone-500 text-[10px]">
+                            {new Date(log.lastUpdatedAt).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
