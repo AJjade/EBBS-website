@@ -22,7 +22,7 @@ import {
   getDocsFromServer,
   Timestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 import { REVELATION_QUIZ } from './data/revelationQuiz';
@@ -1763,6 +1763,53 @@ export async function importAllData(data: BackupData): Promise<{ successCovers: 
     covers.push(`tomorrow exam answer key`);
   }
   return { successCovers: covers };
+}
+
+// --- QUIZ BANNER SERVICES ---
+export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
+  const defaultSettings: QuizBannerSettings = { 
+    enabled: true, 
+    titleEn: "Online Quiz", 
+    titleTa: "ஆன்லைன் தேர்வு",
+    whatsappEnabled: true,
+    whatsappNumber: "", // Empty by default, allows admin to insert theirs
+    whatsappMessage: "Hello! I forgot my registration number. Please help me retrieve it.\nMy Name is: \nMy Email is: "
+  };
+  if (!useSimulation && db) {
+    const docRef = doc(db, 'exam_settings', 'quiz_banner');
+    try {
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        return {
+          ...defaultSettings,
+          ...data
+        } as QuizBannerSettings;
+      }
+      return defaultSettings;
+    } catch (e) {
+      return defaultSettings;
+    }
+  } else {
+    const local = localStorage.getItem(STORAGE_PREFIX + 'quiz_banner');
+    if (local) {
+      try { 
+        return {
+          ...defaultSettings,
+          ...JSON.parse(local)
+        } as QuizBannerSettings; 
+      } catch (e) {}
+    }
+    return defaultSettings;
+  }
+}
+
+export async function saveQuizBannerSettings(settings: QuizBannerSettings): Promise<void> {
+  if (!useSimulation && db) {
+    await setDoc(doc(db, 'exam_settings', 'quiz_banner'), settings);
+  } else {
+    localStorage.setItem(STORAGE_PREFIX + 'quiz_banner', JSON.stringify(settings));
+  }
 }
 
 // --- QUIZ ENGINE SERVICES ---

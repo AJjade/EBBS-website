@@ -10,8 +10,9 @@ import MediaLibrary from './components/MediaLibrary';
 import ResultLookup from './components/ResultLookup';
 import AnnouncementBulletin from './components/AnnouncementBulletin';
 import QuizEngine from './components/QuizEngine';
-import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser } from './firebase';
-import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, Activity } from 'lucide-react';
+import { subscribeToAuth, SimulatedUserState, isSimulated, loginWithGoogle, setSimulatedUser, getQuizBannerSettings } from './firebase';
+import { QuizBannerSettings } from './types';
+import { BookOpen, Film, GraduationCap, Megaphone, ShieldAlert, LogIn, Activity, X } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<SimulatedUserState | null>(null);
@@ -26,6 +27,17 @@ export default function App() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  
+  const [quizBanner, setQuizBanner] = useState<QuizBannerSettings | null>(null);
+  const [showQuizBanner, setShowQuizBanner] = useState(true);
+
+  useEffect(() => {
+    async function loadBanner() {
+      const banner = await getQuizBannerSettings();
+      setQuizBanner(banner);
+    }
+    loadBanner();
+  }, []);
 
   const handleGoogleLogin = async () => {
     try {
@@ -123,6 +135,32 @@ export default function App() {
       />
 
 
+
+      {/* 2. Quiz Banner Popup */}
+      {quizBanner?.enabled && showQuizBanner && activeTab !== 'quiz' && (
+        <div className="bg-[#b87333] text-white overflow-hidden shadow-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+            <div 
+              className="flex items-center space-x-3 cursor-pointer group flex-1"
+              onClick={() => {
+                setActiveTab('quiz');
+                setShowQuizBanner(false);
+              }}
+            >
+              <Activity className="h-5 w-5 shrink-0 group-hover:scale-110 transition-transform" />
+              <div className="font-serif italic font-bold text-sm sm:text-base">
+                {quizBanner.titleEn} / {quizBanner.titleTa}
+              </div>
+            </div>
+            <button 
+              onClick={() => setShowQuizBanner(false)}
+              className="p-1 hover:bg-[#8b5a2b] transition-colors rounded-sm ml-4 shrink-0"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3. Primary Workspace Area */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8" id="app-workspace">

@@ -92,6 +92,15 @@ export interface QuizDefinition {
   showTimerSecs?: boolean;
 }
 
+export interface QuizBannerSettings {
+  enabled: boolean;
+  titleEn: string;
+  titleTa: string;
+  whatsappNumber?: string;
+  whatsappEnabled?: boolean;
+  whatsappMessage?: string;
+}
+
 export interface QuizAttempt {
   id: string; // e.g. "revelation-tamil_student-reg"
   quizId: string;

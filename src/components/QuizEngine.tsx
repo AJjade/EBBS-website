@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState,
-  getAllQuizAttempts
+  getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings
 } from '../firebase';
-import { QuizDefinition, QuizAttempt } from '../types';
+import { QuizDefinition, QuizAttempt, QuizBannerSettings } from '../types';
 import { 
   Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen,
   Edit, Trash2, Plus, X, Trash
@@ -55,9 +55,28 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
   const [editingQuizSelectIndex, setEditingQuizSelectIndex] = useState(0);
 
+  // Admin Banner Settings
+  const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings>({ enabled: false, titleEn: '', titleTa: '' });
+  const [isEditingBanner, setIsEditingBanner] = useState(false);
+
+  // Quiz Start Flow
+  const [showRegInputFor, setShowRegInputFor] = useState<string | null>(null);
+
   useEffect(() => {
     loadQuizzes();
+    loadBannerSettings();
   }, []);
+
+  const loadBannerSettings = async () => {
+    const s = await getQuizBannerSettings();
+    setBannerSettings(s);
+  };
+
+  const handleSaveBannerSettings = async () => {
+    await saveQuizBannerSettings(bannerSettings);
+    setIsEditingBanner(false);
+    alert('Banner settings saved.');
+  };
 
   const loadQuizzes = async () => {
     setLoading(true);
@@ -410,8 +429,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // View: In-Progress Quiz Attempt
   if (attempt && activeQuiz && !attempt.isCompleted) {
     const q = activeQuiz.questions[currentQuestionIdx];
+    
+    // Prevent Copy/Screenshot handlers
+    const disableCopyEvents = currentUser?.role !== 'admin' ? {
+      onCopy: (e: React.ClipboardEvent) => e.preventDefault(),
+      onCut: (e: React.ClipboardEvent) => e.preventDefault(),
+      onPaste: (e: React.ClipboardEvent) => e.preventDefault(),
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+      onDragStart: (e: React.DragEvent) => e.preventDefault(),
+    } : {};
+    const selectStyle = currentUser?.role !== 'admin' ? "select-none" : "";
+
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
+      <div 
+        className={`max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
+        {...disableCopyEvents}
+      >
         <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
@@ -1098,14 +1131,121 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <p className="text-[#5a5a40] text-sm mt-1">Select an examination module to begin.</p>
         </div>
         {currentUser?.role === 'admin' && (
-          <button 
-            onClick={() => setIsAddingQuiz(true)}
-            className="mt-4 sm:mt-0 flex items-center bg-[#1a1a1a] text-white px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors rounded-xs shadow-sm"
-          >
-            + Create New Quiz
-          </button>
+          <div className="mt-4 sm:mt-0 flex gap-2">
+            <button 
+              onClick={() => setIsEditingBanner(!isEditingBanner)}
+              className="flex items-center bg-stone-100 text-stone-700 border border-stone-300 px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-stone-200 transition-colors rounded-xs shadow-sm"
+            >
+              Banner Settings
+            </button>
+            <button 
+              onClick={() => setIsAddingQuiz(true)}
+              className="flex items-center bg-[#1a1a1a] text-white px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors rounded-xs shadow-sm"
+            >
+              + Create New Quiz
+            </button>
+          </div>
         )}
       </div>
+
+      {isEditingBanner && currentUser?.role === 'admin' && (
+        <div className="bg-white border-2 border-[#b87333]/30 p-6 rounded-sm shadow-sm mb-6 space-y-5">
+          <div className="flex justify-between items-center mb-1">
+            <div>
+              <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a]">Exam Portal Notification & Support</h2>
+              <p className="text-xs text-stone-500 mt-0.5">Customize your announcement banner and registration help options.</p>
+            </div>
+            <button onClick={() => setIsEditingBanner(false)}><X className="w-5 h-5 text-stone-400 hover:text-stone-800" /></button>
+          </div>
+
+          {/* Banner configuration */}
+          <div className="space-y-3 bg-[#fcfaf7] p-4 border border-[#b87333]/15 rounded-sm">
+            <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Notification Banner Details</h3>
+            <div className="flex flex-col md:flex-row gap-4 items-end">
+              <label className="flex items-center space-x-2 text-stone-800 cursor-pointer shrink-0 pb-2">
+                <input 
+                  type="checkbox" 
+                  checked={bannerSettings.enabled}
+                  onChange={(e) => setBannerSettings({...bannerSettings, enabled: e.target.checked})}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]" 
+                />
+                <span className="text-xs font-bold uppercase tracking-wider">Show Banner</span>
+              </label>
+              <div className="w-full">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Banner Title (English)</label>
+                <input
+                  type="text"
+                  value={bannerSettings.titleEn}
+                  onChange={(e) => setBannerSettings({...bannerSettings, titleEn: e.target.value})}
+                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                />
+              </div>
+              <div className="w-full">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Banner Title (Tamil)</label>
+                <input
+                  type="text"
+                  value={bannerSettings.titleTa}
+                  onChange={(e) => setBannerSettings({...bannerSettings, titleTa: e.target.value})}
+                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Free WhatsApp Support Integration */}
+          <div className="space-y-4 bg-[#fcfaf7] p-4 border border-[#b87333]/15 rounded-sm">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Free WhatsApp Registration Helpline</h3>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-mono px-2 py-0.5 font-bold uppercase rounded-sm">100% Free Support</span>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-1 space-y-3">
+                <label className="flex items-center space-x-2 text-[#1a1a1a] cursor-pointer mt-2 select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={bannerSettings.whatsappEnabled ?? true}
+                    onChange={(e) => setBannerSettings({...bannerSettings, whatsappEnabled: e.target.checked})}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]" 
+                  />
+                  <span className="text-xs font-bold uppercase tracking-widest">Enable WhatsApp Help</span>
+                </label>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Admin Phone Number</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 919876543210 (with Country Code)"
+                    value={bannerSettings.whatsappNumber || ''}
+                    onChange={(e) => setBannerSettings({...bannerSettings, whatsappNumber: e.target.value})}
+                    className="w-full bg-white border border-stone-300 p-2 text-xs font-mono placeholder:font-sans focus:ring-1 focus:ring-[#b87333] outline-none"
+                  />
+                  <span className="text-[9px] text-stone-400 mt-1 block">Include country code without + or spaces (e.g., 91 for India).</span>
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Pre-filled Chat Template Message</label>
+                <textarea
+                  placeholder="Template message content..."
+                  value={bannerSettings.whatsappMessage || ''}
+                  onChange={(e) => setBannerSettings({...bannerSettings, whatsappMessage: e.target.value})}
+                  className="w-full bg-white border border-stone-300 p-2 text-xs font-sans h-[90px] focus:ring-1 focus:ring-[#b87333]0 outline-none resize-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button 
+              onClick={handleSaveBannerSettings}
+              className="bg-[#b87333] text-white px-8 py-2.5 font-bold uppercase tracking-wider text-[11px] hover:bg-[#a6682e] transition-colors rounded-sm shadow-sm"
+            >
+              Save All Settings
+            </button>
+          </div>
+        </div>
+      )}
 
       {quizzes.length === 0 ? (
         <div className="text-center py-20 bg-white border border-dashed border-stone-300">
@@ -1145,24 +1285,76 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               )}
               
               <div className="mt-auto pt-4 border-t border-stone-100 flex flex-col space-y-3">
-                <input 
-                  type="text"
-                  placeholder="Enter Reg Number (e.g. XXXXXX)"
-                  className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
-                  value={quizRegNums[quiz.id] || ''}
-                  onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleStartQuiz(quiz);
-                    }
-                  }}
-                />
-                <button 
-                  onClick={() => handleStartQuiz(quiz)}
-                  className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
-                >
-                  <Play className="w-3.5 h-3.5 mr-1.5" /> Start Exam Exam Phase
-                </button>
+                {showRegInputFor === quiz.id ? (
+                  <div className="flex flex-col space-y-3 slide-down">
+                    <input 
+                      type="text"
+                      placeholder="Enter Reg Number (e.g. XXXXXX)"
+                      className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
+                      value={quizRegNums[quiz.id] || ''}
+                      onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          handleStartQuiz(quiz);
+                        }
+                      }}
+                      autoFocus
+                    />
+                    <div className="flex gap-2">
+                      <button 
+                        onClick={() => setShowRegInputFor(null)}
+                        className="bg-stone-100 hover:bg-stone-200 text-stone-700 py-2.5 px-3 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button 
+                        onClick={() => handleStartQuiz(quiz)}
+                        className="flex-1 bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                      >
+                        <Play className="w-3.5 h-3.5 mr-1.5" /> Start Exam
+                      </button>
+                    </div>
+
+                    {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
+                      <div className="text-center pt-2 border-t border-dashed border-stone-100 mt-2">
+                        <a 
+                          href={`https://wa.me/${bannerSettings.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(bannerSettings.whatsappMessage || "Hello! I forgot my registration number. Please help me retrieve it.")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-emerald-600 hover:text-emerald-700 uppercase transition-all duration-200"
+                        >
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                          </span>
+                          Forgot Registration Number?
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col space-y-2 w-full">
+                    <button 
+                      onClick={() => setShowRegInputFor(quiz.id)}
+                      className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                    >
+                      <Play className="w-3.5 h-3.5 mr-1.5" /> Start the quiz now
+                    </button>
+                    
+                    {bannerSettings.whatsappEnabled && bannerSettings.whatsappNumber && (
+                      <div className="text-center pt-1.5">
+                        <a 
+                          href={`https://wa.me/${bannerSettings.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(bannerSettings.whatsappMessage || "Hello! I forgot my registration number. Please help me retrieve it.")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-stone-500 hover:text-emerald-600 uppercase transition-all duration-200"
+                        >
+                          Forgot Reg Number Support
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
