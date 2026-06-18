@@ -22,7 +22,7 @@ import {
   getDocsFromServer,
   Timestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 import { REVELATION_QUIZ } from './data/revelationQuiz';
@@ -1964,5 +1964,52 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
     return list.filter(a => a.quizId === quizId);
   }
 }
+
+export async function saveHelplineRequest(requestData: HelplineRequest): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'helpline_requests';
+    try {
+      const payload = {
+        ...requestData,
+        createdAt: requestData.createdAt ? Timestamp.fromDate(new Date(requestData.createdAt)) : Timestamp.now()
+      };
+      await setDoc(doc(db, 'helpline_requests', requestData.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<HelplineRequest>('helpline_requests', []);
+    const existingIndex = list.findIndex(r => r.id === requestData.id);
+    const updated = { ...requestData, createdAt: requestData.createdAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<HelplineRequest>('helpline_requests', list);
+  }
+}
+
+export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
+  if (!useSimulation && db) {
+    const path = 'helpline_requests';
+    try {
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: HelplineRequest[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt
+        } as HelplineRequest);
+      });
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return getSimData<HelplineRequest>('helpline_requests', []);
+  }
+}
+
 
 

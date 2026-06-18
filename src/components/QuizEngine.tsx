@@ -2,13 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState,
-  getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings
+  getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
  } from '../firebase';
-import { QuizDefinition, QuizAttempt, QuizBannerSettings } from '../types';
+import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen,
-  Edit, Trash2, Plus, X, Trash
+  Edit, Trash2, Plus, X, Trash, RefreshCw
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -59,6 +59,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Admin Banner Settings
   const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings>({ enabled: false, titleEn: '', titleTa: '' });
   const [isEditingBanner, setIsEditingBanner] = useState(false);
+  const [helplineLogs, setHelplineLogs] = useState<HelplineRequest[]>([]);
+  const [loadingHelpline, setLoadingHelpline] = useState(false);
 
   // Quiz Start Flow
   const [showRegInputFor, setShowRegInputFor] = useState<string | null>(null);
@@ -67,6 +69,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     loadQuizzes();
     loadBannerSettings();
   }, []);
+
+  useEffect(() => {
+    if (isEditingBanner && currentUser?.role === 'admin') {
+      loadHelplineLogs();
+    }
+  }, [isEditingBanner]);
+
+  const loadHelplineLogs = async () => {
+    setLoadingHelpline(true);
+    try {
+      const logs = await getAllHelplineRequests();
+      setHelplineLogs(logs);
+    } catch (e) {
+      console.warn("Failed loading registration helpline logs:", e);
+    } finally {
+      setLoadingHelpline(false);
+    }
+  };
 
   const loadBannerSettings = async () => {
     const s = await getQuizBannerSettings();
@@ -1235,6 +1255,93 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 />
               </div>
             </div>
+          </div>
+
+          {/* Admin-only Helpline Mapping Access */}
+          <div className="space-y-4 bg-[#fbf9f4] p-4 border border-amber-200/50 rounded-sm">
+            <div className="flex justify-between items-center border-b border-amber-200/20 pb-2">
+              <div>
+                <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">🔐 Secure Student Registration Lookup Logs (Admin Audit Only)</h3>
+                <p className="text-[10px] text-stone-500 mt-0.5">Students cannot view these logs. Matches are recorded here for easy admin registry maintenance.</p>
+              </div>
+              <button 
+                onClick={loadHelplineLogs}
+                type="button" 
+                className="text-[10px] font-bold text-[#b87333] hover:underline flex items-center gap-1 bg-white border border-stone-200 px-2 py-1.5 rounded-sm shadow-xs cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Refresh Database Logs
+              </button>
+            </div>
+
+            {loadingHelpline ? (
+              <div className="text-center py-6 text-xs text-stone-500 font-medium">Checking Firebase and Loading helpline databases...</div>
+            ) : helplineLogs.length === 0 ? (
+              <div className="text-center py-6 text-xs text-stone-400 font-mono">No lookup requests logged yet in the database.</div>
+            ) : (
+              <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
+                <table className="w-full text-left text-xs bg-white border border-stone-200 rounded-sm">
+                  <thead>
+                    <tr className="bg-stone-50 text-[10px] uppercase font-bold tracking-wider text-stone-500 border-b border-stone-200 font-sans">
+                      <th className="p-2">Date / Time</th>
+                      <th className="p-2">Entered Name</th>
+                      <th className="p-2">WhatsApp Phone</th>
+                      <th className="p-2">Grp</th>
+                      <th className="p-2">Email Input</th>
+                      <th className="p-2">Verification Maps</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 font-medium font-sans">
+                    {helplineLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-amber-50/20">
+                        <td className="p-2 text-stone-500 font-mono text-[10px]">
+                          {new Date(log.createdAt).toLocaleString()}
+                        </td>
+                        <td className="p-2 font-bold text-stone-900 text-xs">
+                          {log.enteredName}
+                        </td>
+                        <td className="p-2 font-mono text-stone-700 text-xs select-all">
+                          {log.enteredPhone}
+                        </td>
+                        <td className="p-2">
+                          <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded-sm ${log.group === 'A' ? 'bg-indigo-55 text-indigo-700' : 'bg-semibold text-[#b87333]'}`}>
+                            {log.group}
+                          </span>
+                        </td>
+                        <td className="p-2 text-stone-600 text-xs select-all">
+                          {log.enteredEmail || <span className="text-stone-400 italic">No email</span>}
+                        </td>
+                        <td className="p-2 text-[10.5px]">
+                          <div className="flex flex-col gap-1">
+                            <div>
+                              {log.isVerified ? (
+                                <span className="inline-flex items-center text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-sm">
+                                  <CheckCircle className="h-2.5 w-2.5 mr-0.5 shrink-0" /> Verified (OTP Match!)
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center text-[9px] font-bold text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded-sm">
+                                  <Clock className="h-2.5 w-2.5 mr-0.5 shrink-0" /> OTP Abandoned
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              {log.matchedId ? (
+                                <span className="inline-flex items-center text-[9px] font-semibold text-teal-800 bg-teal-50 px-1.5 py-0.5 rounded-sm" title={`Matched ID: ${log.matchedId}`}>
+                                  🎯 ID: {log.matchedId} ({log.matchedName})
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center text-[9px] font-semibold text-rose-800 bg-rose-50 px-1.5 py-0.5 rounded-sm">
+                                  ⚠ Unmatched (Review details!)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end pt-2">

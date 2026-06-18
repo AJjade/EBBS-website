@@ -115,3 +115,17 @@ export interface QuizAttempt {
   lastUpdatedAt: any; // Firestore server timestamp or local Date.now()
 }
 
+export interface HelplineRequest {
+  id: string; // unique ID
+  enteredName: string;
+  enteredPhone: string;
+  enteredEmail?: string;
+  group: 'A' | 'B';
+  matchedId?: number | null;
+  matchedName?: string | null;
+  otpCode?: string;
+  isVerified: boolean;
+  createdAt: any;
+}
+
+
