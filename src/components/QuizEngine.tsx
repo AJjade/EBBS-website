@@ -1468,20 +1468,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         <Play className="w-3.5 h-3.5 mr-1.5" /> Start Exam
                       </button>
                     </div>
-
-                    <div className="text-center pt-2 border-t border-dashed border-stone-100 mt-2">
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          if (typeof (window as any).openForgotRegistrationHelpline === 'function') {
-                            (window as any).openForgotRegistrationHelpline();
-                          }
-                        }}
-                        className="text-emerald-600 hover:underline text-xs font-sans font-medium cursor-pointer transition-colors"
-                      >
-                        forgot my register number
-                      </button>
-                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col space-y-2 w-full">
@@ -1491,20 +1477,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     >
                       <Play className="w-3.5 h-3.5 mr-1.5" /> Start the quiz now
                     </button>
-                    
-                    <div className="text-center pt-1.5">
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          if (typeof (window as any).openForgotRegistrationHelpline === 'function') {
-                            (window as any).openForgotRegistrationHelpline();
-                          }
-                        }}
-                        className="text-stone-500 hover:text-emerald-700 hover:underline text-xs font-sans font-medium cursor-pointer transition-colors"
-                      >
-                        forgot my register number
-                      </button>
-                    </div>
                   </div>
                 )}
               </div>
@@ -1578,7 +1550,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <table className="w-full text-left text-xs bg-white">
                     <thead className="bg-[#fcfaf7] border-b border-stone-200">
                       <tr>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student Reg #</th>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student / Reg #</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Start Time</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
@@ -1587,8 +1559,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <tbody className="divide-y divide-stone-100">
                       {quizLogs.map(log => (
                         <tr key={log.id} className="hover:bg-stone-50/50">
-                          <td className="p-3 font-mono font-bold text-[#b87333] text-sm">
-                            {log.registrationNumber}
+                          <td className="p-3">
+                            <div className="font-sans font-bold text-stone-800 text-sm">
+                              {STUDENTS_A[Number(log.registrationNumber)]?.name || STUDENTS_B[Number(log.registrationNumber)]?.name || 'Unknown Student'}
+                            </div>
+                            <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
+                              Reg: {log.registrationNumber}
+                            </div>
                           </td>
                           <td className="p-3 font-mono text-stone-600">
                             {new Date(log.startTime).toLocaleString()}
