@@ -1553,6 +1553,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student / Reg #</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Start Time</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
+                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Total Marks</th>
                         <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
                       </tr>
                     </thead>
@@ -1565,6 +1566,28 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                             STUDENTS_B[Number(regNum)]?.name || 
                                             log.studentName || 
                                             'Unknown Student';
+
+                        // Calculate dynamic marks/score based on answers
+                        let calculatedScore = 0;
+                        if (log.isCompleted && typeof log.score === 'number') {
+                          calculatedScore = log.score;
+                        } else {
+                          Object.keys(log.answers || {}).forEach(qIdxStr => {
+                            const idx = parseInt(qIdxStr);
+                            const q = viewingLogsForQuiz?.questions[idx];
+                            if (q) {
+                              const ans = log.answers[idx];
+                              if (ans === q.correctAnswer) {
+                                calculatedScore += 5;
+                              } else if (ans !== 'Blank' && ans) {
+                                calculatedScore -= 2;
+                              }
+                            }
+                          });
+                        }
+
+                        const maxMarks = (viewingLogsForQuiz?.questions.length || 0) * 5;
+
                         return (
                           <tr key={log.id} className="hover:bg-stone-50/50">
                             <td className="p-3">
@@ -1588,6 +1611,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                   <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
                                 </span>
                               )}
+                            </td>
+                            <td className="p-3">
+                              <div className="font-mono text-sm">
+                                <span className={`font-bold ${calculatedScore >= 0 ? 'text-[#b87333]' : 'text-rose-600'}`}>
+                                  {calculatedScore}
+                                </span>
+                                <span className="text-stone-400 font-bold"> / {maxMarks}</span>
+                              </div>
                             </td>
                             <td className="p-3 font-mono text-stone-500 text-[10px]">
                               {new Date(log.lastUpdatedAt).toLocaleString()}
