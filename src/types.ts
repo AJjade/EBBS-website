@@ -91,6 +91,7 @@ export interface QuizDefinition {
   showTimerMins?: boolean;
   showTimerSecs?: boolean;
   hasNoTimeLimit?: boolean;
+  studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number }>;
 }
 
 export interface QuizBannerSettings {

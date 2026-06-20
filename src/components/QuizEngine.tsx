@@ -7,7 +7,7 @@ import {
 import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
-  Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Database, BookOpen,
+  Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
   Edit, Trash2, Plus, X, Trash, RefreshCw
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
@@ -56,6 +56,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
   const [editingQuizSelectIndex, setEditingQuizSelectIndex] = useState(0);
+  const [overrideStudentId, setOverrideStudentId] = useState("");
+  const [overrideMode, setOverrideMode] = useState("unlimited");
+  const [overrideDuration, setOverrideDuration] = useState("120");
 
   // Admin Banner Settings
   const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings>({ enabled: false, titleEn: '', titleTa: '' });
@@ -337,13 +340,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     let existing = await getQuizAttempt(attemptId);
     
     if (!existing) {
+      const regUpper = quizReg.toUpperCase();
+      const studentOverride = q.studentOverrides?.[regUpper];
+      const isUnlimited = q.hasNoTimeLimit || studentOverride?.hasNoTimeLimit;
+      const duration = isUnlimited ? 0 : (studentOverride?.durationMinutes ?? q.durationMinutes);
+
       existing = {
         id: attemptId,
         quizId: q.id,
-        registrationNumber: quizReg.toUpperCase(),
+        registrationNumber: regUpper,
         studentName: student.name,
         startTime: Date.now(),
-        remainingSeconds: q.durationMinutes * 60,
+        remainingSeconds: duration * 60,
         answers: {},
         isCompleted: false,
         lastUpdatedAt: new Date().toISOString()
@@ -366,7 +374,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Timer effect
   useEffect(() => {
     if (attempt && !attempt.isCompleted && activeQuiz) {
-      if (activeQuiz.hasNoTimeLimit) {
+      const activeReg = attempt.registrationNumber;
+      const isOverrideUnlimited = activeQuiz.hasNoTimeLimit || activeQuiz.studentOverrides?.[activeReg]?.hasNoTimeLimit;
+      if (isOverrideUnlimited) {
         return;
       }
       const interval = setInterval(() => {
@@ -499,7 +509,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
               <Clock className="w-5 h-5" />
               <span className="font-mono text-lg font-bold">
-                {activeQuiz.hasNoTimeLimit ? "No Time Limit" : formatTime(attempt.remainingSeconds)}
+                {activeQuiz.hasNoTimeLimit || activeQuiz.studentOverrides?.[attempt.registrationNumber]?.hasNoTimeLimit ? "No Time Limit" : formatTime(attempt.remainingSeconds)}
               </span>
             </div>
           )}
@@ -897,6 +907,163 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </label>
               </div>
             )}
+          </div>
+
+          {/* Student Specific Time Overrides Section */}
+          <div className="mt-6 border-t border-stone-200 pt-5">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center">
+              <Users className="w-4 h-4 mr-1.5 text-[#b87333]" />
+              Student-Specific Time Limits (Overrides)
+            </h4>
+            <p className="text-xs text-[#5a5a40]/70 mb-4">
+              Set different time limits (e.g. No Time Limit, or custom minutes) for specific students. This overrides the default quiz timing.
+            </p>
+
+            {/* Current Overrides List */}
+            <div className="space-y-2 mb-4">
+              {Object.entries(editingQuiz.studentOverrides || {}).map(([regNum, rawOverride]) => {
+                const override = rawOverride as { hasNoTimeLimit: boolean; durationMinutes?: number };
+                const regNumInt = parseInt(regNum);
+                const studentObj = STUDENTS_A[regNumInt] || STUDENTS_B[regNumInt];
+                const studentName = studentObj ? studentObj.name : `Student #${regNum}`;
+                const groupLabel = studentObj ? `Group ${studentObj.group}` : '';
+
+                return (
+                  <div key={regNum} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-stone-50 border border-stone-200">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-stone-850 text-sm">{studentName}</span>
+                      <span className="text-[10px] font-mono bg-stone-200 px-1.5 py-0.5 rounded text-stone-600">ID: {regNum}</span>
+                      {groupLabel && (
+                        <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-1.5 py-0.5 font-bold uppercase tracking-wider">{groupLabel}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center space-x-3 mt-2 sm:mt-0">
+                      <span className="text-xs font-bold px-2 py-1 bg-white border border-stone-300 rounded-sm text-stone-700">
+                        {override.hasNoTimeLimit ? "No Time Limit" : `${override.durationMinutes} min`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updatedOverrides = { ...editingQuiz.studentOverrides };
+                          delete updatedOverrides[regNum];
+                          setEditingQuiz({ ...editingQuiz, studentOverrides: updatedOverrides });
+                        }}
+                        className="text-rose-700 hover:text-rose-900 font-bold uppercase tracking-wider text-xs transition-colors"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {(!editingQuiz.studentOverrides || Object.keys(editingQuiz.studentOverrides).length === 0) && (
+                <div className="text-center py-6 border-2 border-dashed border-stone-200 text-stone-400 text-xs">
+                  No custom student overrides set. Everyone gets the default quiz settings.
+                </div>
+              )}
+            </div>
+
+            {/* Helper to add/update an override */}
+            <div className="bg-[#fcfaf7] border border-stone-200 p-4 rounded-sm">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Select Student</label>
+                  <select
+                    value={overrideStudentId}
+                    onChange={(e) => setOverrideStudentId(e.target.value)}
+                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                  >
+                    <option value="">-- Choose a student --</option>
+                    {[
+                      ...Object.values(STUDENTS_A).map(s => ({ ...s, group: 'A' })),
+                      ...Object.values(STUDENTS_B).map(s => ({ ...s, group: 'B' }))
+                    ]
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map(s => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.id}) [Group {s.group}]
+                        </option>
+                      ))
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Limit Type</label>
+                  <div className="flex gap-2">
+                    <select
+                      value={overrideMode}
+                      onChange={(e) => {
+                        setOverrideMode(e.target.value);
+                        if (e.target.value === "unlimited") {
+                          setOverrideDuration("");
+                        } else {
+                          setOverrideDuration("120");
+                        }
+                      }}
+                      className="flex-1 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                    >
+                      <option value="unlimited">No Time Limit</option>
+                      <option value="limited">Custom limit (min)</option>
+                    </select>
+                    {overrideMode === "limited" && (
+                      <input
+                        type="number"
+                        placeholder="Mins"
+                        value={overrideDuration}
+                        onChange={(e) => setOverrideDuration(e.target.value)}
+                        className="w-18 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none font-mono"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!overrideStudentId) {
+                        alert("Please select a student.");
+                        return;
+                      }
+
+                      const isUnlimited = overrideMode === "unlimited";
+                      let durationInt = 120;
+                      if (!isUnlimited) {
+                        durationInt = parseInt(overrideDuration) || 0;
+                        if (durationInt <= 0) {
+                          alert("Please enter a valid duration in minutes.");
+                          return;
+                        }
+                      }
+
+                      const currentOverrides = editingQuiz.studentOverrides || {};
+                      const updatedOverrides = {
+                        ...currentOverrides,
+                        [overrideStudentId]: {
+                          hasNoTimeLimit: isUnlimited,
+                          durationMinutes: isUnlimited ? 0 : durationInt
+                        }
+                      };
+
+                      setEditingQuiz({
+                        ...editingQuiz,
+                        studentOverrides: updatedOverrides
+                      });
+
+                      // Clear selectors
+                      setOverrideStudentId("");
+                      setOverrideMode("unlimited");
+                      setOverrideDuration("");
+                    }}
+                    className="w-full bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-xs py-2 px-4 transition-colors rounded-sm shadow-xs h-[38px]"
+                  >
+                    Apply Override
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
