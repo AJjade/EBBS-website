@@ -90,6 +90,7 @@ export interface QuizDefinition {
   showTimerHrs?: boolean;
   showTimerMins?: boolean;
   showTimerSecs?: boolean;
+  hasNoTimeLimit?: boolean;
 }
 
 export interface QuizBannerSettings {

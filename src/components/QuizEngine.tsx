@@ -51,6 +51,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizShowTimerHrs, setNewQuizShowTimerHrs] = useState(true);
   const [newQuizShowTimerMins, setNewQuizShowTimerMins] = useState(true);
   const [newQuizShowTimerSecs, setNewQuizShowTimerSecs] = useState(false);
+  const [newQuizHasNoTimeLimit, setNewQuizHasNoTimeLimit] = useState(false);
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -174,7 +175,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const newQuiz: QuizDefinition = {
       id: `quiz-${Date.now()}`,
       title: newQuizTitle || 'Untitled Quiz',
-      durationMinutes: parseInt(newQuizDuration) || 120,
+      durationMinutes: newQuizHasNoTimeLimit ? 0 : (parseInt(newQuizDuration) || 120),
       createdAt: new Date().toISOString(),
       questions,
       showSeconds: newQuizShowSeconds,
@@ -182,7 +183,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       showTimer: newQuizShowTimer,
       showTimerHrs: newQuizShowTimerHrs,
       showTimerMins: newQuizShowTimerMins,
-      showTimerSecs: newQuizShowTimerSecs
+      showTimerSecs: newQuizShowTimerSecs,
+      hasNoTimeLimit: newQuizHasNoTimeLimit
     };
 
     await saveQuizDefinition(newQuiz);
@@ -197,6 +199,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizShowTimerHrs(true);
     setNewQuizShowTimerMins(true);
     setNewQuizShowTimerSecs(false);
+    setNewQuizHasNoTimeLimit(false);
     loadQuizzes();
   };
 
@@ -363,6 +366,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Timer effect
   useEffect(() => {
     if (attempt && !attempt.isCompleted && activeQuiz) {
+      if (activeQuiz.hasNoTimeLimit) {
+        return;
+      }
       const interval = setInterval(() => {
         setAttempt(prev => {
           if (!prev || prev.isCompleted) return prev;
@@ -492,7 +498,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           {activeQuiz.showTimer !== false && (
             <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
               <Clock className="w-5 h-5" />
-              <span className="font-mono text-lg font-bold">{formatTime(attempt.remainingSeconds)}</span>
+              <span className="font-mono text-lg font-bold">
+                {activeQuiz.hasNoTimeLimit ? "No Time Limit" : formatTime(attempt.remainingSeconds)}
+              </span>
             </div>
           )}
         </div>
@@ -809,13 +817,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Duration (Minutes)</label>
+              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${editingQuiz.hasNoTimeLimit ? 'text-stone-400' : 'text-[#5a5a40]'}`}>
+                Duration (Minutes)
+              </label>
               <input 
                 type="number" 
-                value={editingQuiz.durationMinutes} 
+                value={editingQuiz.hasNoTimeLimit ? "" : editingQuiz.durationMinutes} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, durationMinutes: parseInt(e.target.value) || 0 })}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
-                placeholder="E.g. 120"
+                disabled={editingQuiz.hasNoTimeLimit}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono disabled:bg-stone-50 disabled:text-stone-400 font-bold"
+                placeholder={editingQuiz.hasNoTimeLimit ? "Unlimited Time" : "E.g. 120"}
               />
             </div>
           </div>
@@ -824,12 +835,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
                 <input 
                   type="checkbox" 
-                  checked={editingQuiz.showTimer ?? true} 
-                  onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimer: e.target.checked })}
+                  checked={editingQuiz.hasNoTimeLimit || false} 
+                  onChange={(e) => setEditingQuiz({ ...editingQuiz, hasNoTimeLimit: e.target.checked, durationMinutes: e.target.checked ? 0 : (editingQuiz.durationMinutes || 120) })}
                   className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
                 />
-                <span>Show Timer</span>
+                <span className="text-rose-700 font-bold">No Time Limit (Unlimited Time)</span>
               </label>
+
+              {!editingQuiz.hasNoTimeLimit && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.showTimer ?? true} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimer: e.target.checked })}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>Show Timer</span>
+                </label>
+              )}
 
               <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
                 <input 
@@ -842,7 +865,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </label>
             </div>
 
-            {(editingQuiz.showTimer ?? true) && (
+            {(editingQuiz.showTimer ?? true) && !editingQuiz.hasNoTimeLimit && (
               <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
                 <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
                 <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
@@ -1062,13 +1085,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Duration (Minutes)</label>
+              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1 ${newQuizHasNoTimeLimit ? 'text-stone-400' : 'text-[#5a5a40]'}`}>
+                Duration (Minutes)
+              </label>
               <input 
                 type="number" 
-                placeholder="Duration in Minutes (e.g. 120)" 
-                value={newQuizDuration} 
+                placeholder={newQuizHasNoTimeLimit ? "UnlimitedTime (Timer Disabled)" : "Duration in Minutes (e.g. 120)"} 
+                value={newQuizHasNoTimeLimit ? "" : newQuizDuration} 
                 onChange={(e) => setNewQuizDuration(e.target.value)}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                disabled={newQuizHasNoTimeLimit}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none disabled:bg-stone-50 disabled:text-stone-400 font-bold"
               />
             </div>
             <div>
@@ -1087,12 +1113,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
                 <input 
                   type="checkbox" 
-                  checked={newQuizShowTimer} 
-                  onChange={(e) => setNewQuizShowTimer(e.target.checked)}
+                  checked={newQuizHasNoTimeLimit} 
+                  onChange={(e) => setNewQuizHasNoTimeLimit(e.target.checked)}
                   className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
                 />
-                <span>Show Timer</span>
+                <span className="text-rose-700 font-bold">No Time Limit (Unlimited Time)</span>
               </label>
+
+              {!newQuizHasNoTimeLimit && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizShowTimer} 
+                    onChange={(e) => setNewQuizShowTimer(e.target.checked)}
+                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <span>Show Timer</span>
+                </label>
+              )}
 
               <label className="flex items-center space-x-2 text-stone-700 text-sm cursor-pointer select-none">
                 <input 
@@ -1105,7 +1143,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </label>
             </div>
 
-            {newQuizShowTimer && (
+            {newQuizShowTimer && !newQuizHasNoTimeLimit && (
               <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
                 <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
                 <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
@@ -1406,7 +1444,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <h3 className="text-lg font-serif italic text-stone-800 mb-2 leading-tight pr-4">{quiz.title}</h3>
               <div className="flex items-center text-xs text-stone-500 font-mono mb-6 space-x-4 border-b border-stone-100 pb-3">
                 {quiz.showDurationInPortal && (
-                  <span className="flex items-center"><Clock className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.durationMinutes} min</span>
+                  <span className="flex items-center">
+                    <Clock className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> 
+                    {quiz.hasNoTimeLimit ? "No Time Limit" : `${quiz.durationMinutes} min`}
+                  </span>
                 )}
                 <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.questions.length} questions</span>
               </div>
