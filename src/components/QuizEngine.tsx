@@ -73,6 +73,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [viewingLogsForQuiz, setViewingLogsForQuiz] = useState<QuizDefinition | null>(null);
   const [quizLogs, setQuizLogs] = useState<QuizAttempt[]>([]);
   const [loadingQuizLogs, setLoadingQuizLogs] = useState(false);
+  const [logsSubTab, setLogsSubTab] = useState<'view' | 'upload_offline'>('view');
+  const [offlineStudentId, setOfflineStudentId] = useState("");
+  const [offlineAnswersRaw, setOfflineAnswersRaw] = useState("");
+  const [offlineSubmitError, setOfflineSubmitError] = useState("");
+  const [offlineSubmitSuccess, setOfflineSubmitSuccess] = useState("");
 
   useEffect(() => {
     loadQuizzes();
@@ -1363,6 +1368,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     );
   }
 
+  const getParsedOfflineAnswers = () => {
+    const parsed: Record<number, string> = {};
+    if (!viewingLogsForQuiz) return parsed;
+    const matches = [...offlineAnswersRaw.matchAll(/(\d+)\s*[-.:]?\s*([A-D])\b/gi)];
+    for (const match of matches) {
+      const qNum = parseInt(match[1]);
+      const option = match[2].toUpperCase();
+      const idx = qNum - 1;
+      if (idx >= 0 && idx < viewingLogsForQuiz.questions.length) {
+        parsed[idx] = option;
+      }
+    }
+    return parsed;
+  };
+
   // Note: Attempt and Completed Quiz blocks have been moved higher up in the component rendering sequence.
 
   // View: Overview Dashboard
@@ -1717,121 +1737,356 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             <div className="p-6">
-              {!loadingQuizLogs && quizLogs.length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-stone-50 border border-stone-200 p-3 rounded-sm text-center shadow-xs">
-                    <div className="text-2xl font-bold text-stone-800">{quizLogs.length}</div>
-                    <div className="text-[9px] uppercase font-bold text-stone-500 tracking-wider">Total Logins</div>
-                  </div>
-                  <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-sm text-center shadow-xs">
-                    <div className="text-2xl font-bold text-emerald-700">{quizLogs.filter(a => a.isCompleted).length}</div>
-                    <div className="text-[9px] uppercase font-bold text-emerald-600 tracking-wider">Completed Exam</div>
-                  </div>
-                  <div className="bg-amber-50 border border-amber-200 p-3 rounded-sm text-center shadow-xs">
-                    <div className="text-2xl font-bold text-amber-700">{quizLogs.filter(a => !a.isCompleted).length}</div>
-                    <div className="text-[9px] uppercase font-bold text-amber-600 tracking-wider">In-Progress</div>
-                  </div>
-                  <div className="bg-stone-100 border border-stone-200 p-3 rounded-sm flex items-center justify-center">
-                    <button 
-                      onClick={() => loadQuizLogs(viewingLogsForQuiz)}
-                      className="flex flex-col items-center justify-center text-stone-500 hover:text-[#b87333] transition-colors cursor-pointer w-full h-full"
-                    >
-                      <RefreshCw className="h-5 w-5 mb-1" />
-                      <span className="text-[9px] uppercase font-bold tracking-wider">Refresh</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Logs Sub-Tabs */}
+              <div className="flex border-b border-stone-200 mb-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogsSubTab('view');
+                    setOfflineSubmitSuccess('');
+                    setOfflineSubmitError('');
+                  }}
+                  className={`py-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                    logsSubTab === 'view'
+                      ? 'border-[#b87333] text-[#b87333] border-[#b87333]'
+                      : 'border-transparent text-stone-500 hover:text-stone-800'
+                  }`}
+                >
+                  <Users className="h-4 w-4" /> Live Exam Logs ({quizLogs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogsSubTab('upload_offline');
+                    setOfflineSubmitSuccess('');
+                    setOfflineSubmitError('');
+                  }}
+                  className={`py-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                    logsSubTab === 'upload_offline'
+                      ? 'border-[#b87333] text-[#b87333] border-[#b87333]'
+                      : 'border-transparent text-stone-500 hover:text-stone-800'
+                  }`}
+                >
+                  <Plus className="h-4 w-4" /> Upload Offline Answers
+                </button>
+              </div>
 
-              {loadingQuizLogs ? (
-                <div className="text-center py-10 text-stone-500 text-sm">
-                  <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#b87333]" />
-                  Loading logs from database...
-                </div>
-              ) : quizLogs.length === 0 ? (
-                <div className="text-center py-12 border border-dashed border-stone-200 rounded-sm">
-                  <Database className="h-8 w-8 text-stone-300 mx-auto mb-2" />
-                  <p className="text-sm text-stone-500 font-mono">No students have started this exam yet.</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto border border-stone-200 rounded-sm shadow-xs">
-                  <table className="w-full text-left text-xs bg-white">
-                    <thead className="bg-[#fcfaf7] border-b border-stone-200">
-                      <tr>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student / Reg #</th>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Start Time</th>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Total Marks</th>
-                        <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100">
-                      {quizLogs.map(log => {
-                        const regNum = log.registrationNumber ? String(log.registrationNumber).trim() : '';
-                        const displayName = STUDENTS_A[regNum]?.name || 
-                                            STUDENTS_B[regNum]?.name || 
-                                            STUDENTS_A[Number(regNum)]?.name || 
-                                            STUDENTS_B[Number(regNum)]?.name || 
-                                            log.studentName || 
-                                            'Unknown Student';
+              {logsSubTab === 'view' ? (
+                <>
+                  {!loadingQuizLogs && quizLogs.length > 0 && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                      <div className="bg-stone-50 border border-stone-200 p-3 rounded-sm text-center shadow-xs">
+                        <div className="text-2xl font-bold text-stone-800">{quizLogs.length}</div>
+                        <div className="text-[9px] uppercase font-bold text-stone-500 tracking-wider">Total Logins</div>
+                      </div>
+                      <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-sm text-center shadow-xs">
+                        <div className="text-2xl font-bold text-emerald-700">{quizLogs.filter(a => a.isCompleted).length}</div>
+                        <div className="text-[9px] uppercase font-bold text-emerald-600 tracking-wider">Completed Exam</div>
+                      </div>
+                      <div className="bg-amber-50 border border-amber-200 p-3 rounded-sm text-center shadow-xs">
+                        <div className="text-2xl font-bold text-amber-700">{quizLogs.filter(a => !a.isCompleted).length}</div>
+                        <div className="text-[9px] uppercase font-bold text-amber-600 tracking-wider">In-Progress</div>
+                      </div>
+                      <div className="bg-stone-100 border border-stone-200 p-3 rounded-sm flex items-center justify-center">
+                        <button 
+                          onClick={() => loadQuizLogs(viewingLogsForQuiz)}
+                          className="flex flex-col items-center justify-center text-stone-500 hover:text-[#b87333] transition-colors cursor-pointer w-full h-full"
+                        >
+                          <RefreshCw className="h-5 w-5 mb-1" />
+                          <span className="text-[9px] uppercase font-bold tracking-wider">Refresh</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
-                        // Calculate correct answers count out of total
-                        let correctCount = 0;
-                        if (log.answers) {
-                          Object.keys(log.answers).forEach(qIdxStr => {
-                            const idx = parseInt(qIdxStr);
-                            const q = viewingLogsForQuiz?.questions[idx];
-                            if (q) {
-                              const ans = log.answers[idx];
-                              if (ans === q.correctAnswer) {
-                                correctCount += 1;
-                              }
-                            }
-                          });
-                        }
-
-                        const totalQuestions = viewingLogsForQuiz?.questions.length || 0;
-
-                        return (
-                          <tr key={log.id} className="hover:bg-stone-50/50">
-                            <td className="p-3">
-                              <div className="font-sans font-bold text-stone-800 text-sm">
-                                {displayName}
-                              </div>
-                              <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
-                                Reg: {log.registrationNumber}
-                              </div>
-                            </td>
-                            <td className="p-3 font-mono text-stone-600">
-                              {new Date(log.startTime).toLocaleString()}
-                            </td>
-                            <td className="p-3">
-                              {log.isCompleted ? (
-                                <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-sm">
-                                  <CheckCircle className="w-3 h-3 mr-1" /> Submitted
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded-sm">
-                                  <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-3">
-                              <div className="font-mono text-sm">
-                                <span className="font-bold text-[#b87333]">
-                                  {correctCount}
-                                </span>
-                                <span className="text-stone-400 font-bold"> / {totalQuestions}</span>
-                              </div>
-                            </td>
-                            <td className="p-3 font-mono text-stone-500 text-[10px]">
-                              {new Date(log.lastUpdatedAt).toLocaleString()}
-                            </td>
+                  {loadingQuizLogs ? (
+                    <div className="text-center py-10 text-stone-500 text-sm">
+                      <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#b87333]" />
+                      Loading logs from database...
+                    </div>
+                  ) : quizLogs.length === 0 ? (
+                    <div className="text-center py-12 border border-dashed border-stone-200 rounded-sm">
+                      <Database className="h-8 w-8 text-stone-300 mx-auto mb-2" />
+                      <p className="text-sm text-stone-500 font-mono">No students have started this exam yet.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto border border-stone-200 rounded-sm shadow-xs">
+                      <table className="w-full text-left text-xs bg-white">
+                        <thead className="bg-[#fcfaf7] border-b border-stone-200">
+                          <tr>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Student / Reg #</th>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Start Time</th>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Total Marks</th>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                          {quizLogs.map(log => {
+                            const regNum = log.registrationNumber ? String(log.registrationNumber).trim() : '';
+                            const displayName = STUDENTS_A[regNum]?.name || 
+                                                STUDENTS_B[regNum]?.name || 
+                                                STUDENTS_A[Number(regNum)]?.name || 
+                                                STUDENTS_B[Number(regNum)]?.name || 
+                                                log.studentName || 
+                                                'Unknown Student';
+
+                            // Calculate correct answers count out of total
+                            let correctCount = 0;
+                            if (log.answers) {
+                              Object.keys(log.answers).forEach(qIdxStr => {
+                                const idx = parseInt(qIdxStr);
+                                const q = viewingLogsForQuiz?.questions[idx];
+                                if (q) {
+                                  const ans = log.answers[idx];
+                                  if (ans === q.correctAnswer) {
+                                    correctCount += 1;
+                                  }
+                                }
+                              });
+                            }
+
+                            const totalQuestions = viewingLogsForQuiz?.questions.length || 0;
+
+                            return (
+                              <tr key={log.id} className="hover:bg-stone-50/50">
+                                <td className="p-3">
+                                  <div className="font-sans font-bold text-stone-800 text-sm">
+                                    {displayName}
+                                  </div>
+                                  <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
+                                    Reg: {log.registrationNumber}
+                                  </div>
+                                </td>
+                                <td className="p-3 font-mono text-stone-600">
+                                  {new Date(log.startTime).toLocaleString()}
+                                </td>
+                                <td className="p-3">
+                                  {log.isCompleted ? (
+                                    <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-sm">
+                                      <CheckCircle className="w-3 h-3 mr-1" /> Submitted
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 border border-amber-200 rounded-sm">
+                                      <Clock className="w-3 h-3 mr-1" /> Active ({Object.keys(log.answers || {}).length}/{viewingLogsForQuiz.questions.length})
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3">
+                                  <div className="font-mono text-sm">
+                                    <span className="font-bold text-[#b87333]">
+                                      {correctCount}
+                                    </span>
+                                    <span className="text-stone-400 font-bold"> / {totalQuestions}</span>
+                                  </div>
+                                </td>
+                                <td className="p-3 font-mono text-stone-500 text-[10px]">
+                                  {new Date(log.lastUpdatedAt).toLocaleString()}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* UPLOAD OFFLINE ANSWERS VIEW */
+                <div className="space-y-6">
+                  {offlineSubmitSuccess && (
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-sm font-sans flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5 text-emerald-600" />
+                      <span>{offlineSubmitSuccess}</span>
+                    </div>
+                  )}
+
+                  {offlineSubmitError && (
+                    <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-sm font-sans flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-rose-600" />
+                      <span>{offlineSubmitError}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <div className="mb-4">
+                        <label className="block text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                          1. Select Student for Offline Answers
+                        </label>
+                        <select
+                          value={offlineStudentId}
+                          onChange={(e) => {
+                            setOfflineStudentId(e.target.value);
+                            setOfflineSubmitSuccess('');
+                            setOfflineSubmitError('');
+                          }}
+                          className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                        >
+                          <option value="">-- Choose student who wrote offline --</option>
+                          {[
+                            ...Object.values(STUDENTS_A).map(s => ({ ...s, group: 'A' })),
+                            ...Object.values(STUDENTS_B).map(s => ({ ...s, group: 'B' }))
+                          ]
+                            .sort((a, b) => a.name.localeCompare(b.name))
+                            .map(s => (
+                              <option key={s.id} value={s.id}>
+                                {s.name} ({s.id}) [Group {s.group}]
+                              </option>
+                            ))
+                          }
+                        </select>
+                      </div>
+
+                      <div className="mb-4">
+                        <label className="block text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                          2. Enter Answers in Format "1-A"
+                        </label>
+                        <p className="text-[11px] text-stone-500 mb-2 font-sans">
+                          Type or paste answers. e.g. <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">1-A</strong>, <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">2-C</strong>. Multi-line, spacing, or custom delimiters like commas are automatically parsed.
+                        </p>
+                        <textarea
+                          rows={6}
+                          value={offlineAnswersRaw}
+                          onChange={(e) => {
+                            setOfflineAnswersRaw(e.target.value);
+                            setOfflineSubmitSuccess('');
+                            setOfflineSubmitError('');
+                          }}
+                          placeholder="Example:&#10;1-A&#10;2-C&#10;3-B&#10;4-D"
+                          className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-stone-50/50 outline-none rounded-sm min-h-[140px]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border border-stone-200 rounded-sm bg-stone-50/30 p-4 flex flex-col justify-between">
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
+                          <span>Live Extraction Preview</span>
+                          <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-2 py-0.5 font-bold font-mono">
+                            {Object.keys(getParsedOfflineAnswers()).length} parsed
+                          </span>
+                        </h4>
+
+                        <div className="max-h-[200px] overflow-y-auto divide-y divide-stone-100 space-y-1 text-xs">
+                          {(() => {
+                            const parsed = getParsedOfflineAnswers();
+                            return viewingLogsForQuiz.questions.map((q, qIndex) => {
+                              const studentAns = parsed[qIndex];
+                              const isCorrect = studentAns === q.correctAnswer;
+                              const hasAns = !!studentAns;
+
+                              return (
+                                <div key={qIndex} className="flex justify-between items-center py-1.5 font-sans">
+                                  <div className="flex items-center space-x-2">
+                                    <span className="font-mono text-stone-500 font-bold">Q{qIndex + 1}:</span>
+                                    <span className="text-stone-700 truncate max-w-[150px] italic text-[11px]">
+                                      {q.questionText}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center space-x-3 font-mono text-[11px]">
+                                    <span className="text-stone-400">Key: <strong className="text-stone-800 font-bold">{q.correctAnswer}</strong></span>
+                                    {hasAns ? (
+                                      <span className={`px-1.5 py-0.5 font-bold rounded-xs flex items-center gap-0.5 ${
+                                        isCorrect 
+                                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
+                                          : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                      }`}>
+                                        Given: <strong className="font-black text-xs">{studentAns}</strong>
+                                        <span>{isCorrect ? "✅" : "❌"}</span>
+                                      </span>
+                                    ) : (
+                                      <span className="text-stone-400 italic">No ans</span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
+                        </div>
+                      </div>
+
+                      {/* Summary score of preview */}
+                      <div className="mt-4 border-t pt-3 border-stone-200 flex justify-between items-center bg-white p-3 border rounded-sm">
+                        <div>
+                          <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Calculated Marks</span>
+                          <span className="font-mono text-lg font-bold text-[#b87333]">
+                            {(() => {
+                              const parsed = getParsedOfflineAnswers();
+                              let score = 0;
+                              viewingLogsForQuiz.questions.forEach((q, idx) => {
+                                if (parsed[idx] === q.correctAnswer) {
+                                  score++;
+                                }
+                              });
+                              return `${score} / ${viewingLogsForQuiz.questions.length}`;
+                            })()}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!offlineStudentId) {
+                              setOfflineSubmitError("Please select a student from the dropdown first.");
+                              return;
+                            }
+                            const parsed = getParsedOfflineAnswers();
+                            if (Object.keys(parsed).length === 0) {
+                              setOfflineSubmitError("Please write at least one valid answer (e.g. 1-A) in the text field.");
+                              return;
+                            }
+
+                            try {
+                              setOfflineSubmitError("");
+                              setOfflineSubmitSuccess("");
+                              
+                              const regNumUpper = offlineStudentId.toUpperCase();
+                              const attemptId = `${viewingLogsForQuiz.id}_${regNumUpper}`;
+                              
+                              const studentObj = STUDENTS_A[parseInt(offlineStudentId)] || STUDENTS_B[parseInt(offlineStudentId)];
+                              const studentName = studentObj ? studentObj.name : `Student #${offlineStudentId}`;
+                              
+                              // Calculate score
+                              let scoreCount = 0;
+                              viewingLogsForQuiz.questions.forEach((q, idx) => {
+                                if (parsed[idx] === q.correctAnswer) {
+                                  scoreCount++;
+                                }
+                              });
+
+                              const offlineAttempt: QuizAttempt = {
+                                id: attemptId,
+                                quizId: viewingLogsForQuiz.id,
+                                registrationNumber: regNumUpper,
+                                studentName: studentName,
+                                startTime: Date.now() - 30 * 60 * 1000, // 30 mins ago
+                                remainingSeconds: 0,
+                                answers: parsed,
+                                isCompleted: true,
+                                score: scoreCount,
+                                totalMarks: viewingLogsForQuiz.questions.length,
+                                lastUpdatedAt: new Date().toISOString()
+                              };
+
+                              await saveQuizAttempt(offlineAttempt);
+                              setOfflineSubmitSuccess(`Successfully uploaded offline answers for ${studentName} (${regNumUpper})! Marks: ${scoreCount}/${viewingLogsForQuiz.questions.length}`);
+                              setOfflineAnswersRaw("");
+                              setOfflineStudentId("");
+                              
+                              // Reload quiz logs table
+                              await loadQuizLogs(viewingLogsForQuiz);
+                            } catch (e: any) {
+                              console.error("Failed uploading offline entry:", e);
+                              setOfflineSubmitError(`Failed to save to database: ${e.message || e}`);
+                            }
+                          }}
+                          className="bg-[#5a5a40] hover:bg-stone-850 text-white font-bold uppercase tracking-widest text-[#e8e8e3] text-xs py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-10"
+                        >
+                          <Save className="h-4 w-4" /> Save Offline Attempt
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
