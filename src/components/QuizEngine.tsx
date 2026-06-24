@@ -446,16 +446,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     if (quizReg.toLowerCase() === 'onemoment150905' || quizReg.toLowerCase() === 'onemoment') {
       setLeaderboardLoading(true);
       const attempts = await getAllQuizAttempts(q.id);
-      // Sort attempts dynamically by calculated dynamic percentage score descending, then earliest submission ascending
+      // Sort attempts dynamically by calculated dynamic percentage score descending, then minimum time taken (completion - start duration) ascending
       attempts.sort((a, b) => {
         const scoreA = getDynamicScore(a, q);
         const scoreB = getDynamicScore(b, q);
         if (scoreB !== scoreA) {
           return scoreB - scoreA;
         }
-        const timeA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
-        const timeB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
-        return timeA - timeB;
+        const endA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
+        const startA = a.startTime || 0;
+        const durationA = Math.max(0, endA - startA);
+
+        const endB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
+        const startB = b.startTime || 0;
+        const durationB = Math.max(0, endB - startB);
+
+        return durationA - durationB;
       });
       setAdminLeaderboardAttempts(attempts);
       setAdminLeaderboardQuiz(q);
@@ -713,43 +719,49 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 })}
               </div>
               
-              <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
-                <button 
-                  onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
-                  disabled={currentQuestionIdx === 0}
-                  className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" /> Previous
-                </button>
-
+              <div className="mt-6 pt-6 border-t border-stone-100 flex flex-col gap-4">
+                {/* Clear selection on its own row above the main navigation (full-width on mobile, right-aligned on desktop) */}
                 {(attempt.answers || {})[currentQuestionIdx] && (attempt.answers || {})[currentQuestionIdx] !== 'Blank' && (
-                  <button 
-                    onClick={() => handleSelectAnswer('Blank')}
-                    className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
-                  >
-                    Clear selection
-                  </button>
+                  <div className="flex justify-end w-full">
+                    <button 
+                      onClick={() => handleSelectAnswer('Blank')}
+                      className="w-full sm:w-auto text-[10px] uppercase font-bold tracking-widest text-[#b87333] hover:text-white border border-[#b87333]/30 hover:bg-[#b87333] px-4 py-2 rounded-sm transition-all shadow-xs cursor-pointer text-center"
+                    >
+                      Clear selection
+                    </button>
+                  </div>
                 )}
-                
-                <div className="text-xs font-mono text-stone-400">
-                  {currentQuestionIdx + 1} / {activeQuiz.questions.length}
-                </div>
 
-                {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
+                {/* Primary navigation at the bottom */}
+                <div className="flex justify-between items-center w-full">
                   <button 
-                    onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
-                    className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors"
+                    onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
+                    disabled={currentQuestionIdx === 0}
+                    className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer"
                   >
-                    Next <ChevronRight className="w-4 h-4 ml-1" />
+                    <ChevronLeft className="w-4 h-4 mr-1" /> Previous
                   </button>
-                ) : (
-                  <button 
-                    onClick={() => handleCompleteQuiz()}
-                    className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
-                  </button>
-                )}
+
+                  <div className="text-xs font-mono text-stone-400 font-bold">
+                    {currentQuestionIdx + 1} / {activeQuiz.questions.length}
+                  </div>
+
+                  {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
+                    <button 
+                      onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
+                      className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
+                    >
+                      Next <ChevronRight className="w-4 h-4 ml-1" />
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={() => handleCompleteQuiz()}
+                      className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -976,16 +988,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   if (adminLeaderboardQuiz) {
     const handleDownloadMarks = () => {
       const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
-      // Sort completed exactly same way: score descending, then earliest submission ascending
+      // Sort completed exactly same way: score descending, then minimum time taken (completion - start duration) ascending
       completed.sort((a, b) => {
         const scoreA = getDynamicScore(a, adminLeaderboardQuiz);
         const scoreB = getDynamicScore(b, adminLeaderboardQuiz);
         if (scoreB !== scoreA) {
           return scoreB - scoreA;
         }
-        const timeA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
-        const timeB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
-        return timeA - timeB;
+        const endA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
+        const startA = a.startTime || 0;
+        const durationA = Math.max(0, endA - startA);
+
+        const endB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
+        const startB = b.startTime || 0;
+        const durationB = Math.max(0, endB - startB);
+
+        return durationA - durationB;
       });
 
       const lines = completed.map((a, index) => {
