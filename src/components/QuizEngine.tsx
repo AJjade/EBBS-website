@@ -13,12 +13,12 @@ import {
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
 const getDynamicScore = (attempt: QuizAttempt, quiz: QuizDefinition) => {
+  if (!attempt || !attempt.answers || !quiz || !quiz.questions) return 0;
   let corr = 0;
   quiz.questions.forEach((q, idx) => {
     if (attempt.answers[idx] === q.correctAnswer) corr++;
   });
-  const total = quiz.questions.length || 1;
-  return Math.round((corr / total) * 100);
+  return corr;
 };
 
 export default function QuizEngine({ currentUser }: { currentUser: SimulatedUserState | null }) {
@@ -368,7 +368,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setActiveQuiz(q);
 
     // Resume progress: go to the highest index answered
-    const answeredIndices = Object.keys(existing.answers).map(Number);
+    const answeredIndices = Object.keys(existing.answers || {}).map(Number);
     if (answeredIndices.length > 0) {
       setCurrentQuestionIdx(Math.max(...answeredIndices));
     } else {
@@ -410,7 +410,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     if (!attempt || attempt.isCompleted) return;
     const updated = {
       ...attempt,
-      answers: { ...attempt.answers, [currentQuestionIdx]: optKey },
+      answers: { ...(attempt.answers || {}), [currentQuestionIdx]: optKey },
       lastUpdatedAt: new Date().toISOString()
     };
     setAttempt(updated);
@@ -421,20 +421,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const attToComplete = currentAtt || attempt;
     if (!attToComplete || !activeQuiz) return;
     
-    // Calculate score. Note: +5/-2 logic.
+    // Calculate score. 1 mark per question.
     let score = 0;
-    Object.keys(attToComplete.answers).forEach(qIdxStr => {
-      const idx = parseInt(qIdxStr);
-      const q = activeQuiz.questions[idx];
-      const ans = attToComplete.answers[idx];
+    const answers = attToComplete.answers || {};
+    activeQuiz.questions.forEach((q, idx) => {
+      const ans = answers[idx];
       if (ans === q.correctAnswer) {
-        score += 5;
-      } else if (ans !== 'Blank' && ans) {
-        score -= 2;
+        score += 1;
       }
     });
 
-    const completionMarks = activeQuiz.questions.length * 5;
+    const completionMarks = activeQuiz.questions.length;
 
     const finalAttempt = {
       ...attToComplete,
@@ -488,6 +485,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   // View: In-Progress Quiz Attempt
   if (attempt && activeQuiz && !attempt.isCompleted) {
+    if (!activeQuiz.questions) return null;
     const q = activeQuiz.questions[currentQuestionIdx];
     
     // Prevent Copy/Screenshot handlers
@@ -531,7 +529,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               {['A', 'B', 'C', 'D'].map(optKey => {
                 const optVal = q.options[optKey];
                 if (!optVal) return null;
-                const isSelected = attempt.answers[currentQuestionIdx] === optKey;
+                const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
                 return (
                   <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
                     <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
@@ -555,7 +553,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <ChevronLeft className="w-4 h-4 mr-1" /> Previous
               </button>
 
-              {attempt.answers[currentQuestionIdx] && attempt.answers[currentQuestionIdx] !== 'Blank' && (
+              {(attempt.answers || {})[currentQuestionIdx] && (attempt.answers || {})[currentQuestionIdx] !== 'Blank' && (
                 <button 
                   onClick={() => handleSelectAnswer('Blank')}
                   className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
@@ -597,15 +595,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     let blnk = 0;
     
     // Recalculate based on requested logic
+    const answers = attempt.answers || {};
     activeQuiz.questions.forEach((q, idx) => {
-      const ans = attempt.answers[idx];
+      const ans = answers[idx];
       if (ans === q.correctAnswer) corr++;
       else if (ans && ans !== 'Blank') wrg++;
       else blnk++;
     });
 
     const totalQuestions = activeQuiz.questions.length;
-    const finalScore = Math.round((corr / totalQuestions) * 100);
 
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
@@ -620,8 +618,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
             <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
               <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
-                {finalScore}
-                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ 100</span>
+                {corr}
+                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ {totalQuestions}</span>
               </div>
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
             </div>
@@ -647,7 +645,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
             <div className="space-y-4">
               {activeQuiz.questions.map((q, idx) => {
-                const ans = attempt.answers[idx];
+               const answers = attempt.answers || {};
+                const ans = answers[idx];
                 const isCorrect = ans === q.correctAnswer;
                 return (
                   <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${isCorrect ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} space-y-3`}>
@@ -767,7 +766,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
                     <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
                     <td className="p-3 font-mono text-[#b87333] font-bold">
-                      {getDynamicScore(attempt, adminLeaderboardQuiz)} / 100
+                      {getDynamicScore(attempt, adminLeaderboardQuiz)} / {adminLeaderboardQuiz.questions.length}
                     </td>
                     <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
                       {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}

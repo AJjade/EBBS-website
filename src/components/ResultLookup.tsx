@@ -378,7 +378,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
   let blankCount = 0;
   let wrong: number[] = [];
   for (let i = 0; i < 100; i++) {
-    const ans = student.answers[i];
+    const ans = (student.answers || [])[i];
     const key = AK[i];
     if (isAnswerCorrect(ans, key)) {
       correct++;
@@ -555,7 +555,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
             let bc = 0;
             let bw: number[] = [];
             for (const q of b.qs) {
-              if (isAnswerCorrect(student.answers[q - 1], AK[q - 1])) bc++;
+              if (isAnswerCorrect((student.answers || [])[q - 1], AK[q - 1])) bc++;
               else bw.push(q);
             }
             const bp = pct(bc, b.qs.length);
@@ -629,7 +629,7 @@ function ScoreCard({ student, AK, BOOKS, QS, grp, expandedSection, setExpandedSe
               <tbody className="divide-y divide-[#1a1a1a]/5">
                 {Array.from({ length: 100 }).map((_, i) => {
                   const q = i + 1;
-                  const marked = (student.answers[i] || '').trim().toUpperCase();
+                  const marked = ((student.answers || [])[i] || '').trim().toUpperCase();
                   const isBlank = marked === '' || marked === 'N' || marked === 'BLANK';
                   const key = AK[i];
                   const ok = isBlank ? false : isAnswerCorrect(marked, key);
@@ -810,7 +810,7 @@ function TeacherDashboard() {
 
       {editingStudent && (() => {
          const fbResult = results.find(r => r.id === `${editingStudent.group}_${editingStudent.id}`);
-         const studentAnswers = [...editingStudent.answers];
+         const studentAnswers = [...(editingStudent.answers || [])];
          if (fbResult?.answersOverride) {
             Object.entries(fbResult.answersOverride).forEach(([q, ans]) => {
                studentAnswers[Number(q)] = ans as string;
@@ -993,7 +993,7 @@ function TeacherDashboard() {
                         onClick={() => handleSaveActiveQuestionOverride(selectedQIndex, null)}
                         className="w-full mt-3.5 py-1.5 border border-dashed border-[#b87333]/40 text-[#b87333] hover:bg-[#b87333]/5 text-[9px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
                       >
-                        Reset to Original Answer ({editingStudent.answers[selectedQIndex]})
+                        Reset to Original Answer ({(editingStudent.answers || {})[selectedQIndex]})
                       </button>
                     )}
                   </div>
