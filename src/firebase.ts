@@ -1941,6 +1941,21 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<void> {
   }
 }
 
+export async function deleteQuizAttempt(id: string): Promise<void> {
+  if (!useSimulation && db) {
+    const path = `quiz_attempts/${id}`;
+    try {
+      await deleteDoc(doc(db, 'quiz_attempts', id));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    const list = getSimData<QuizAttempt>('quiz_attempts', []);
+    const filtered = list.filter(a => a.id !== id);
+    saveSimData<QuizAttempt>('quiz_attempts', filtered);
+  }
+}
+
 export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
   if (!useSimulation && db) {
     const path = 'quiz_attempts';

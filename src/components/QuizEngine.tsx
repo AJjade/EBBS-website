@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
-  SimulatedUserState,
+  SimulatedUserState, deleteQuizAttempt,
   getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
  } from '../firebase';
 import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from '../types';
@@ -98,6 +98,80 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       console.warn("Failed loading quiz logs:", e);
     } finally {
       setLoadingQuizLogs(false);
+    }
+  };
+
+  const handleUnlockAttempt = async (log: QuizAttempt) => {
+    if (!viewingLogsForQuiz) return;
+    const confirmUnlock = window.confirm(`Are you sure you want to unlock the attempt for ${log.studentName} (${log.registrationNumber})? This will let them resume the exam from where they left off.`);
+    if (!confirmUnlock) return;
+
+    try {
+      const regUpper = String(log.registrationNumber).toUpperCase();
+      const studentOverride = viewingLogsForQuiz.studentOverrides?.[regUpper];
+      const isUnlimited = viewingLogsForQuiz.hasNoTimeLimit || studentOverride?.hasNoTimeLimit;
+      const duration = isUnlimited ? 0 : (studentOverride?.durationMinutes ?? viewingLogsForQuiz.durationMinutes);
+      
+      const updated: QuizAttempt = {
+        ...log,
+        isCompleted: false,
+        remainingSeconds: duration * 60,
+        lastUpdatedAt: new Date().toISOString()
+      };
+      
+      await saveQuizAttempt(updated);
+      alert(`Attempt unlocked successfully for ${log.studentName}.`);
+      await loadQuizLogs(viewingLogsForQuiz);
+    } catch (err) {
+      console.error("Failed to unlock attempt:", err);
+      alert("Failed to unlock attempt.");
+    }
+  };
+
+  const handleResetAttempt = async (log: QuizAttempt) => {
+    if (!viewingLogsForQuiz) return;
+    const confirmReset = window.confirm(`Are you sure you want to COMPLETELY RESET the attempt for ${log.studentName} (${log.registrationNumber})? This will delete all their current answers, and they will start the exam fresh.`);
+    if (!confirmReset) return;
+
+    try {
+      await deleteQuizAttempt(log.id);
+      alert(`Attempt completely reset for ${log.studentName}.`);
+      await loadQuizLogs(viewingLogsForQuiz);
+    } catch (err) {
+      console.error("Failed to reset attempt:", err);
+      alert("Failed to reset attempt.");
+    }
+  };
+
+  const handleForceSubmitAttempt = async (log: QuizAttempt) => {
+    if (!viewingLogsForQuiz) return;
+    const confirmForceSubmit = window.confirm(`Are you sure you want to force submit the active attempt for ${log.studentName} (${log.registrationNumber})?`);
+    if (!confirmForceSubmit) return;
+
+    try {
+      let score = 0;
+      const answers = log.answers || {};
+      viewingLogsForQuiz.questions.forEach((q, idx) => {
+        const ans = answers[idx];
+        if (ans === q.correctAnswer) {
+          score += 1;
+        }
+      });
+
+      const finalAttempt: QuizAttempt = {
+        ...log,
+        isCompleted: true,
+        score,
+        totalMarks: viewingLogsForQuiz.questions.length,
+        lastUpdatedAt: new Date().toISOString()
+      };
+
+      await saveQuizAttempt(finalAttempt);
+      alert(`Exam successfully submitted for ${log.studentName}.`);
+      await loadQuizLogs(viewingLogsForQuiz);
+    } catch (err) {
+      console.error("Failed to force submit attempt:", err);
+      alert("Failed to force submit attempt.");
     }
   };
 
@@ -369,11 +443,20 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     
     // Admin check for leaderboard
-    if (quizReg.toLowerCase() === 'onemoment150905') {
+    if (quizReg.toLowerCase() === 'onemoment150905' || quizReg.toLowerCase() === 'onemoment') {
       setLeaderboardLoading(true);
       const attempts = await getAllQuizAttempts(q.id);
-      // Sort attempts dynamically by calculated dynamic percentage score descending
-      attempts.sort((a, b) => getDynamicScore(b, q) - getDynamicScore(a, q));
+      // Sort attempts dynamically by calculated dynamic percentage score descending, then earliest submission ascending
+      attempts.sort((a, b) => {
+        const scoreA = getDynamicScore(a, q);
+        const scoreB = getDynamicScore(b, q);
+        if (scoreB !== scoreA) {
+          return scoreB - scoreA;
+        }
+        const timeA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
+        const timeB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
+        return timeA - timeB;
+      });
       setAdminLeaderboardAttempts(attempts);
       setAdminLeaderboardQuiz(q);
       setLeaderboardLoading(false);
@@ -584,10 +667,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       >
         <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
-            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">
-              {attempt.registrationNumber} • {attempt.studentName}
-              {isMl && <span className="ml-2 bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded text-[10px]">Malayalam Version</span>}
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">
+              {attempt.studentName || 'Student'} <span className="text-stone-400 font-sans text-lg font-normal">({attempt.registrationNumber})</span>
+            </h2>
+            <p className="text-xs text-[#b87333] mt-1 uppercase tracking-widest font-bold">
+              {activeQuiz.title}
+              {isMl && <span className="ml-2 bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded text-[10px] normal-case tracking-normal">Malayalam Version</span>}
             </p>
           </div>
           {activeQuiz.showTimer !== false && (
@@ -891,14 +976,31 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   if (adminLeaderboardQuiz) {
     const handleDownloadMarks = () => {
       const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
-      const lines = completed.map(a => `${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${getDynamicScore(a, adminLeaderboardQuiz)}`);
-      const header = "Registration Number\tName\tScore\n";
-      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain' });
+      // Sort completed exactly same way: score descending, then earliest submission ascending
+      completed.sort((a, b) => {
+        const scoreA = getDynamicScore(a, adminLeaderboardQuiz);
+        const scoreB = getDynamicScore(b, adminLeaderboardQuiz);
+        if (scoreB !== scoreA) {
+          return scoreB - scoreA;
+        }
+        const timeA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
+        const timeB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
+        return timeA - timeB;
+      });
+
+      const lines = completed.map((a, index) => {
+        const score = getDynamicScore(a, adminLeaderboardQuiz);
+        const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
+        return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${subTime}`;
+      });
+
+      const header = "Rank\tRegistration Number\tName\tScore\tSubmission Time\n";
+      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
-      a.click();
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
+      link.click();
       URL.revokeObjectURL(url);
     };
 
@@ -2134,6 +2236,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Progress</th>
                             <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Total Marks</th>
                             <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px]">Last Updated</th>
+                            <th className="p-3 font-bold text-stone-600 uppercase tracking-widest text-[10px] text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100">
@@ -2197,6 +2300,34 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 </td>
                                 <td className="p-3 font-mono text-stone-500 text-[10px]">
                                   {new Date(log.lastUpdatedAt).toLocaleString()}
+                                </td>
+                                <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                                  {log.isCompleted ? (
+                                    <>
+                                      <button
+                                        onClick={() => handleUnlockAttempt(log)}
+                                        className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 hover:bg-teal-700 hover:text-white border border-teal-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                        title="Let student resume with current answers"
+                                      >
+                                        Unlock (Resume)
+                                      </button>
+                                      <button
+                                        onClick={() => handleResetAttempt(log)}
+                                        className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 hover:bg-rose-700 hover:text-white border border-rose-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                        title="Delete attempt completely so they start fresh"
+                                      >
+                                        Reset Fresh
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleForceSubmitAttempt(log)}
+                                      className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-stone-700 bg-stone-50 hover:bg-stone-700 hover:text-white border border-stone-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                      title="Force submit active attempt"
+                                    >
+                                      Force Submit
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             );
