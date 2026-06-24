@@ -573,9 +573,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     } : {};
     const selectStyle = currentUser?.role !== 'admin' ? "select-none" : "";
 
+    const totalQuestions = activeQuiz.questions.length;
+    const answeredCount = activeQuiz.questions.filter((_, idx) => (attempt.answers || {})[idx] && (attempt.answers || {})[idx] !== 'Blank').length;
+    const remainingCount = totalQuestions - answeredCount;
+
     return (
       <div 
-        className={`max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
+        className={`max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
         {...disableCopyEvents}
       >
         <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
@@ -596,69 +600,143 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           )}
         </div>
 
-        <div className="bg-white shadow-sm border border-stone-200">
-          <div className="p-4 sm:p-6 lg:p-8">
-            <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
-              <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
-              {dispQuestionText}
-            </h3>
-            
-            <div className="space-y-3">
-              {['A', 'B', 'C', 'D'].map(optKey => {
-                const optVal = dispOptions[optKey];
-                if (!optVal) return null;
-                const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Main Question Card */}
+          <div className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
+            <div className="p-4 sm:p-6 lg:p-8">
+              <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
+                <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
+                {dispQuestionText}
+              </h3>
+              
+              <div className="space-y-3">
+                {['A', 'B', 'C', 'D'].map(optKey => {
+                  const optVal = dispOptions[optKey];
+                  if (!optVal) return null;
+                  const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
+                  return (
+                    <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                      <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
+                      <div className="flex">
+                        <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
+                          {optKey}.
+                        </span>
+                        <span className="text-stone-700 text-sm leading-relaxed">{optVal}</span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+              
+              <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
+                <button 
+                  onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
+                  disabled={currentQuestionIdx === 0}
+                  className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+                </button>
+
+                {(attempt.answers || {})[currentQuestionIdx] && (attempt.answers || {})[currentQuestionIdx] !== 'Blank' && (
+                  <button 
+                    onClick={() => handleSelectAnswer('Blank')}
+                    className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
+                  >
+                    Clear selection
+                  </button>
+                )}
+                
+                <div className="text-xs font-mono text-stone-400">
+                  {currentQuestionIdx + 1} / {activeQuiz.questions.length}
+                </div>
+
+                {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
+                  <button 
+                    onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
+                    className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors"
+                  >
+                    Next <ChevronRight className="w-4 h-4 ml-1" />
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => handleCompleteQuiz()}
+                    className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors"
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Panel: Question Navigator Grid */}
+          <div className="lg:col-span-4 bg-white shadow-sm border border-stone-200 p-4 sm:p-6 space-y-5">
+            <div>
+              <h3 className="font-serif italic font-bold text-stone-800 uppercase tracking-wider text-sm mb-1">Questions Grid</h3>
+              <p className="text-[11px] text-stone-500 leading-relaxed">
+                Click any number to jump directly to that question.
+              </p>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="grid grid-cols-3 gap-2 text-center border-y border-stone-100 py-3">
+              <div className="bg-stone-50 p-2 border border-stone-150 rounded-sm">
+                <span className="block text-stone-400 font-bold uppercase tracking-wider text-[9px]">Total</span>
+                <span className="font-mono text-sm font-bold text-stone-800">{totalQuestions}</span>
+              </div>
+              <div className="bg-emerald-50/40 p-2 border border-emerald-100 rounded-sm">
+                <span className="block text-emerald-600 font-bold uppercase tracking-wider text-[9px]">Saved</span>
+                <span className="font-mono text-sm font-bold text-emerald-800">{answeredCount}</span>
+              </div>
+              <div className="bg-amber-50/40 p-2 border border-amber-100 rounded-sm">
+                <span className="block text-amber-700 font-bold uppercase tracking-wider text-[9px]">Left</span>
+                <span className="font-mono text-sm font-bold text-amber-900">{remainingCount}</span>
+              </div>
+            </div>
+
+            {/* Grid of numbers */}
+            <div className="grid grid-cols-5 gap-2 max-h-[250px] overflow-y-auto pr-1">
+              {activeQuiz.questions.map((_, idx) => {
+                const isSelected = currentQuestionIdx === idx;
+                const isAnswered = (attempt.answers || {})[idx] && (attempt.answers || {})[idx] !== 'Blank';
+                
+                let btnStyles = "border text-xs font-bold py-2 rounded-sm transition-all duration-150 cursor-pointer text-center ";
+                if (isSelected) {
+                  btnStyles += "border-[#b87333] bg-[#b87333] text-white ring-2 ring-[#b87333]/30 scale-105 z-10 shadow-xs";
+                } else if (isAnswered) {
+                  btnStyles += "border-stone-300 bg-[#5a5a40] text-white hover:bg-stone-800 hover:border-stone-400";
+                } else {
+                  btnStyles += "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:border-stone-300";
+                }
+
                 return (
-                  <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
-                    <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
-                    <div className="flex">
-                      <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
-                        {optKey}.
-                      </span>
-                      <span className="text-stone-700 text-sm leading-relaxed">{optVal}</span>
-                    </div>
-                  </label>
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setCurrentQuestionIdx(idx)}
+                    className={btnStyles}
+                    title={`Go to Question ${idx + 1}${isAnswered ? ' (Answered)' : ' (Not Answered)'}`}
+                  >
+                    {idx + 1}
+                  </button>
                 );
               })}
             </div>
-            
-            <div className="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
-              <button 
-                onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
-                disabled={currentQuestionIdx === 0}
-                className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" /> Previous
-              </button>
 
-              {(attempt.answers || {})[currentQuestionIdx] && (attempt.answers || {})[currentQuestionIdx] !== 'Blank' && (
-                <button 
-                  onClick={() => handleSelectAnswer('Blank')}
-                  className="text-[10px] uppercase font-bold tracking-widest text-[#b87333] border border-[#b87333]/30 px-3 py-1.5 hover:bg-[#b87333] hover:text-white rounded-sm transition-all shadow-sm"
-                >
-                  Clear selection
-                </button>
-              )}
-              
-              <div className="text-xs font-mono text-stone-400">
-                {currentQuestionIdx + 1} / {activeQuiz.questions.length}
+            {/* Legend */}
+            <div className="pt-2 border-t border-stone-100 flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-bold uppercase tracking-wider text-stone-500">
+              <div className="flex items-center space-x-1.5">
+                <span className="w-3 h-3 bg-[#b87333] border border-[#b87333]/30 rounded-xs block"></span>
+                <span>Current</span>
               </div>
-
-              {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
-                <button 
-                  onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
-                  className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors"
-                >
-                  Next <ChevronRight className="w-4 h-4 ml-1" />
-                </button>
-              ) : (
-                <button 
-                  onClick={() => handleCompleteQuiz()}
-                  className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors"
-                >
-                  <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
-                </button>
-              )}
+              <div className="flex items-center space-x-1.5">
+                <span className="w-3 h-3 bg-[#5a5a40] border border-stone-300 rounded-xs block"></span>
+                <span>Answered</span>
+              </div>
+              <div className="flex items-center space-x-1.5">
+                <span className="w-3 h-3 bg-stone-50 border border-stone-200 rounded-xs block"></span>
+                <span>Unanswered</span>
+              </div>
             </div>
           </div>
         </div>
