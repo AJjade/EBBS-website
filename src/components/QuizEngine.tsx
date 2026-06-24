@@ -59,6 +59,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [overrideStudentId, setOverrideStudentId] = useState("");
   const [overrideMode, setOverrideMode] = useState("unlimited");
   const [overrideDuration, setOverrideDuration] = useState("120");
+  const [overrideCanAccessAfterStop, setOverrideCanAccessAfterStop] = useState(false);
 
   // Admin Banner Settings
   const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings>({ enabled: false, titleEn: '', titleTa: '' });
@@ -185,6 +186,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       title: newQuizTitle || 'Untitled Quiz',
       durationMinutes: newQuizHasNoTimeLimit ? 0 : (parseInt(newQuizDuration) || 120),
       createdAt: new Date().toISOString(),
+      status: 'active',
       questions,
       showSeconds: newQuizShowSeconds,
       showDurationInPortal: newQuizShowDurationInPortal,
@@ -341,12 +343,31 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
 
-    const attemptId = `${q.id}_${quizReg.toUpperCase()}`;
+    const regUpper = quizReg.toUpperCase();
+    const attemptId = `${q.id}_${regUpper}`;
     let existing = await getQuizAttempt(attemptId);
     
+    const studentOverride = q.studentOverrides?.[regUpper];
+
+    if (q.status === 'stopped' && !studentOverride?.canAccessAfterStop) {
+      if (!existing || !existing.isCompleted) {
+         existing = {
+           id: attemptId,
+           quizId: q.id,
+           registrationNumber: regUpper,
+           studentName: student.name,
+           startTime: Date.now(),
+           remainingSeconds: 0,
+           answers: {}, // empty answers
+           isCompleted: true, // forced completion
+           lastUpdatedAt: new Date().toISOString()
+         };
+         await saveQuizAttempt(existing);
+         alert("This exam has been stopped. You can only view your result as 0.");
+      }
+    }
+
     if (!existing) {
-      const regUpper = quizReg.toUpperCase();
-      const studentOverride = q.studentOverrides?.[regUpper];
       const isUnlimited = q.hasNoTimeLimit || studentOverride?.hasNoTimeLimit;
       const duration = isUnlimited ? 0 : (studentOverride?.durationMinutes ?? q.durationMinutes);
 
@@ -724,14 +745,35 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   // View: Admin Leaderboard
   if (adminLeaderboardQuiz) {
+    const handleDownloadMarks = () => {
+      const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
+      const lines = completed.map(a => `${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${getDynamicScore(a, adminLeaderboardQuiz)}`);
+      const header = "Registration Number\tName\tScore\n";
+      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
     return (
       <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
-        <button 
-          onClick={() => setAdminLeaderboardQuiz(null)} 
-          className="text-[#b87333] mb-4 text-sm font-bold flex items-center hover:underline"
-        >
-          <ChevronLeft className="w-4 h-4 mr-1" /> Back
-        </button>
+        <div className="flex justify-between items-center mb-4">
+          <button 
+            onClick={() => setAdminLeaderboardQuiz(null)} 
+            className="text-[#b87333] text-sm font-bold flex items-center hover:underline"
+          >
+            <ChevronLeft className="w-4 h-4 mr-1" /> Back
+          </button>
+          <button 
+            onClick={handleDownloadMarks}
+            className="bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
+          >
+            Download Marks
+          </button>
+        </div>
         <div className="bg-white border-t border-[#b87333]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
           <Database className="w-8 h-8 text-[#b87333] mb-2" />
           <h2 className="text-xl font-serif font-black italic text-stone-800 uppercase tracking-widest text-center">
@@ -842,6 +884,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono disabled:bg-stone-50 disabled:text-stone-400 font-bold"
                 placeholder={editingQuiz.hasNoTimeLimit ? "Unlimited Time" : "E.g. 120"}
               />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Quiz Status</label>
+              <select 
+                value={editingQuiz.status || 'active'} 
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, status: e.target.value as 'active' | 'stopped' })}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-bold bg-white"
+              >
+                <option value="active">Active (Started)</option>
+                <option value="stopped">Stopped</option>
+              </select>
             </div>
           </div>
           <div className="space-y-3 pt-2 border-t border-stone-100">
@@ -1022,6 +1075,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     )}
                   </div>
                 </div>
+                
+                <div className="flex items-center space-x-2 pt-2">
+                  <input 
+                    type="checkbox"
+                    id="chkAccessAfterStop"
+                    checked={overrideCanAccessAfterStop}
+                    onChange={(e) => setOverrideCanAccessAfterStop(e.target.checked)}
+                    className="rounded text-[#b87333] focus:ring-[#b87333]"
+                  />
+                  <label htmlFor="chkAccessAfterStop" className="text-xs text-stone-600 font-medium">Allow after stop</label>
+                </div>
 
                 <div>
                   <button
@@ -1047,7 +1111,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         ...currentOverrides,
                         [overrideStudentId]: {
                           hasNoTimeLimit: isUnlimited,
-                          durationMinutes: isUnlimited ? 0 : durationInt
+                          durationMinutes: isUnlimited ? 0 : durationInt,
+                          canAccessAfterStop: overrideCanAccessAfterStop
                         }
                       };
 
@@ -1060,6 +1125,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOverrideStudentId("");
                       setOverrideMode("unlimited");
                       setOverrideDuration("");
+                      setOverrideCanAccessAfterStop(false);
                     }}
                     className="w-full bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-xs py-2 px-4 transition-colors rounded-sm shadow-xs h-[38px]"
                   >
@@ -1636,6 +1702,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   </span>
                 )}
                 <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.questions.length} questions</span>
+                <span className={`flex items-center font-bold px-1.5 py-0.5 rounded-sm ${quiz.status === 'stopped' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {quiz.status === 'stopped' ? 'STOPPED' : 'ACTIVE'}
+                </span>
               </div>
               
               {currentUser?.role === 'admin' && (

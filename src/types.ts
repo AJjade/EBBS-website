@@ -84,6 +84,7 @@ export interface QuizDefinition {
     correctAnswer: string; // e.g. 'B'
   }[];
   createdAt: any;
+  status?: 'active' | 'stopped';
   showSeconds?: boolean;
   showDurationInPortal?: boolean;
   showTimer?: boolean;
@@ -91,7 +92,7 @@ export interface QuizDefinition {
   showTimerMins?: boolean;
   showTimerSecs?: boolean;
   hasNoTimeLimit?: boolean;
-  studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number }>;
+  studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number; canAccessAfterStop?: boolean }>;
 }
 
 export interface QuizBannerSettings {
