@@ -8,7 +8,7 @@ import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
-  Edit, Trash2, Plus, X, Trash, RefreshCw
+  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -60,6 +60,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [overrideMode, setOverrideMode] = useState("unlimited");
   const [overrideDuration, setOverrideDuration] = useState("120");
   const [overrideCanAccessAfterStop, setOverrideCanAccessAfterStop] = useState(false);
+  const [overrideLanguage, setOverrideLanguage] = useState<'default' | 'ml'>('default');
+  const [bulkMalayalamText, setBulkMalayalamText] = useState("");
+  const [showMlFields, setShowMlFields] = useState(false);
 
   // Admin Banner Settings
   const [bannerSettings, setBannerSettings] = useState<QuizBannerSettings>({ enabled: false, titleEn: '', titleTa: '' });
@@ -299,6 +302,52 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setEditingQuizSelectIndex(updatedQs.length - 1);
   };
 
+  const handleParseMalayalamQuestions = (rawText: string) => {
+    if (!editingQuiz) return;
+    if (!rawText.trim()) {
+      alert("Please paste the Malayalam questions first.");
+      return;
+    }
+    const questionsMatch = rawText.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)\nC\)\s(.*?)\nD\)\s(.*?)(?=\n\n###|$)/gs);
+    if (!questionsMatch || questionsMatch.length === 0) {
+      alert("No questions matched. Please check your text format.");
+      return;
+    }
+
+    const updatedQs = [...editingQuiz.questions];
+    let mergedCount = 0;
+
+    questionsMatch.forEach(qm => {
+      const lines = qm.split('\n');
+      const numMatch = lines[0].match(/### (\d+)\./);
+      if (!numMatch) return;
+      const qIndex = parseInt(numMatch[1]) - 1; // 0-based index
+      if (qIndex >= 0 && qIndex < updatedQs.length) {
+        const text = lines[0].replace(/### \d+\.\s/, '').trim();
+        const aMatch = lines.find(l => l.startsWith('A) ') || l.startsWith('A)'));
+        const bMatch = lines.find(l => l.startsWith('B) ') || l.startsWith('B)'));
+        const cMatch = lines.find(l => l.startsWith('C) ') || l.startsWith('C)'));
+        const dMatch = lines.find(l => l.startsWith('D) ') || l.startsWith('D)'));
+
+        updatedQs[qIndex] = {
+          ...updatedQs[qIndex],
+          questionText_ml: text,
+          options_ml: {
+            A: aMatch ? aMatch.replace(/^A\)\s*/, '').trim() : '',
+            B: bMatch ? bMatch.replace(/^B\)\s*/, '').trim() : '',
+            C: cMatch ? cMatch.replace(/^C\)\s*/, '').trim() : '',
+            D: dMatch ? dMatch.replace(/^D\)\s*/, '').trim() : '',
+          }
+        };
+        mergedCount++;
+      }
+    });
+
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+    setBulkMalayalamText("");
+    alert(`Successfully parsed and merged Malayalam translations for ${mergedCount} questions!`);
+  };
+
   const handleSaveEditedQuiz = async () => {
     if (!editingQuiz) return;
     if (!editingQuiz.title.trim()) {
@@ -508,6 +557,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   if (attempt && activeQuiz && !attempt.isCompleted) {
     if (!activeQuiz.questions) return null;
     const q = activeQuiz.questions[currentQuestionIdx];
+    const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
+    const prefLanguage = studentOverride?.language || 'default';
+    const isMl = prefLanguage === 'ml';
+    const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
+    const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
     
     // Prevent Copy/Screenshot handlers
     const disableCopyEvents = currentUser?.role !== 'admin' ? {
@@ -527,7 +581,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">{activeQuiz.title}</h2>
-            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">{attempt.registrationNumber} • {attempt.studentName}</p>
+            <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">
+              {attempt.registrationNumber} • {attempt.studentName}
+              {isMl && <span className="ml-2 bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded text-[10px]">Malayalam Version</span>}
+            </p>
           </div>
           {activeQuiz.showTimer !== false && (
             <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
@@ -543,12 +600,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <div className="p-4 sm:p-6 lg:p-8">
             <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
               <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
-              {q.questionText}
+              {dispQuestionText}
             </h3>
             
             <div className="space-y-3">
               {['A', 'B', 'C', 'D'].map(optKey => {
-                const optVal = q.options[optKey];
+                const optVal = dispOptions[optKey];
                 if (!optVal) return null;
                 const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
                 return (
@@ -666,9 +723,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
             <div className="space-y-4">
               {activeQuiz.questions.map((q, idx) => {
-               const answers = attempt.answers || {};
+                const answers = attempt.answers || {};
                 const ans = answers[idx];
                 const isCorrect = ans === q.correctAnswer;
+                const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
+                const prefLanguage = studentOverride?.language || 'default';
+                const isMl = prefLanguage === 'ml';
+                const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
+                const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
+
                 return (
                   <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${isCorrect ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} space-y-3`}>
                     <div className="flex justify-between items-start text-xs sm:text-sm">
@@ -678,12 +741,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </span>
                     </div>
                     
-                    <div className="text-sm font-medium text-stone-900 leading-relaxed">{q.questionText}</div>
+                    <div className="text-sm font-medium text-stone-900 leading-relaxed">
+                      {dispQuestionText}
+                      {isMl && <span className="ml-2 bg-teal-50 text-teal-700 font-bold border border-teal-100 px-1 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider">Malayalam Translation</span>}
+                    </div>
                     
                     {/* Render the options */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200/40">
                       {['A', 'B', 'C', 'D'].map(optKey => {
-                        const optVal = q.options[optKey];
+                        const optVal = dispOptions[optKey];
                         if (!optVal) return null;
                         
                         const isStudentAnswer = ans === optKey;
@@ -979,7 +1045,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             {/* Current Overrides List */}
             <div className="space-y-2 mb-4">
               {Object.entries(editingQuiz.studentOverrides || {}).map(([regNum, rawOverride]) => {
-                const override = rawOverride as { hasNoTimeLimit: boolean; durationMinutes?: number };
+                const override = rawOverride as { hasNoTimeLimit: boolean; durationMinutes?: number; language?: 'default' | 'ml' };
                 const regNumInt = parseInt(regNum);
                 const studentObj = STUDENTS_A[regNumInt] || STUDENTS_B[regNumInt];
                 const studentName = studentObj ? studentObj.name : `Student #${regNum}`;
@@ -992,6 +1058,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       <span className="text-[10px] font-mono bg-stone-200 px-1.5 py-0.5 rounded text-stone-600">ID: {regNum}</span>
                       {groupLabel && (
                         <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-1.5 py-0.5 font-bold uppercase tracking-wider">{groupLabel}</span>
+                      )}
+                      {override.language === 'ml' && (
+                        <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded border border-teal-200 uppercase tracking-wider">Malayalam</span>
                       )}
                     </div>
                     <div className="flex items-center space-x-3 mt-2 sm:mt-0">
@@ -1023,7 +1092,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
             {/* Helper to add/update an override */}
             <div className="bg-[#fcfaf7] border border-stone-200 p-4 rounded-sm">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Select Student</label>
                   <select
@@ -1075,19 +1144,31 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     )}
                   </div>
                 </div>
-                
-                <div className="flex items-center space-x-2 pt-2">
-                  <input 
-                    type="checkbox"
-                    id="chkAccessAfterStop"
-                    checked={overrideCanAccessAfterStop}
-                    onChange={(e) => setOverrideCanAccessAfterStop(e.target.checked)}
-                    className="rounded text-[#b87333] focus:ring-[#b87333]"
-                  />
-                  <label htmlFor="chkAccessAfterStop" className="text-xs text-stone-600 font-medium">Allow after stop</label>
-                </div>
 
                 <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Language</label>
+                  <select
+                    value={overrideLanguage}
+                    onChange={(e) => setOverrideLanguage(e.target.value as 'default' | 'ml')}
+                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none font-medium"
+                  >
+                    <option value="default">Default (English/Tamil)</option>
+                    <option value="ml">Malayalam (മലയാളം)</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center space-x-2">
+                    <input 
+                      type="checkbox"
+                      id="chkAccessAfterStop"
+                      checked={overrideCanAccessAfterStop}
+                      onChange={(e) => setOverrideCanAccessAfterStop(e.target.checked)}
+                      className="rounded text-[#b87333] focus:ring-[#b87333]"
+                    />
+                    <label htmlFor="chkAccessAfterStop" className="text-xs text-stone-600 font-medium cursor-pointer select-none">Allow after stop</label>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1112,7 +1193,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         [overrideStudentId]: {
                           hasNoTimeLimit: isUnlimited,
                           durationMinutes: isUnlimited ? 0 : durationInt,
-                          canAccessAfterStop: overrideCanAccessAfterStop
+                          canAccessAfterStop: overrideCanAccessAfterStop,
+                          language: overrideLanguage
                         }
                       };
 
@@ -1126,6 +1208,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOverrideMode("unlimited");
                       setOverrideDuration("");
                       setOverrideCanAccessAfterStop(false);
+                      setOverrideLanguage('default');
                     }}
                     className="w-full bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-xs py-2 px-4 transition-colors rounded-sm shadow-xs h-[38px]"
                   >
@@ -1141,58 +1224,85 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
           {/* Question Navigator */}
-          <div className="lg:col-span-4 bg-white border border-stone-200 p-4 rounded-sm flex flex-col h-[600px]">
-            <div className="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
-                Questions ({editingQuiz.questions.length})
-              </span>
-              <button 
-                onClick={handleAddQuestion}
-                className="flex items-center text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#a6682e] border border-[#b87333]/20 hover:border-[#b87333] px-2 py-1 rounded-sm bg-[#fcfaf7]"
-              >
-                <Plus className="w-3 h-3 mr-1" /> Add Question
-              </button>
+          <div className="lg:col-span-4 space-y-4">
+            <div className="bg-white border border-stone-200 p-4 rounded-sm flex flex-col h-[600px]">
+              <div className="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
+                  Questions ({editingQuiz.questions.length})
+                </span>
+                <button 
+                  onClick={handleAddQuestion}
+                  className="flex items-center text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#a6682e] border border-[#b87333]/20 hover:border-[#b87333] px-2 py-1 rounded-sm bg-[#fcfaf7]"
+                >
+                  <Plus className="w-3 h-3 mr-1" /> Add Question
+                </button>
+              </div>
+              
+              {/* Scrollable Questions Grid */}
+              <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 md:scrollbar-thin">
+                {editingQuiz.questions.map((q, idx) => {
+                  const isActive = editingQuizSelectIndex === idx;
+                  return (
+                    <div 
+                      key={idx}
+                      onClick={() => setEditingQuizSelectIndex(idx)}
+                      className={`group flex items-center justify-between p-2.5 border rounded-sm cursor-pointer transition-all ${
+                        isActive 
+                          ? 'bg-[#fcfaf7] border-[#b87333] text-[#b87333]' 
+                          : 'bg-white border-stone-150 hover:bg-stone-50 text-stone-700'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono text-xs font-bold w-6 text-stone-400">Q{idx + 1}</span>
+                        <span className="text-xs truncate max-w-[150px] font-serif italic">
+                          {q.questionText || <span className="text-stone-300 italic">No question text</span>}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-600 border border-stone-200 uppercase">
+                          Ans: {q.correctAnswer || '-'}
+                        </span>
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteQuestion(idx);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-sm transition-all"
+                          title="Delete this question"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            
-            {/* Scrollable Questions Grid */}
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 md:scrollbar-thin">
-              {editingQuiz.questions.map((q, idx) => {
-                const isActive = editingQuizSelectIndex === idx;
-                return (
-                  <div 
-                    key={idx}
-                    onClick={() => setEditingQuizSelectIndex(idx)}
-                    className={`group flex items-center justify-between p-2.5 border rounded-sm cursor-pointer transition-all ${
-                      isActive 
-                        ? 'bg-[#fcfaf7] border-[#b87333] text-[#b87333]' 
-                        : 'bg-white border-stone-150 hover:bg-stone-50 text-stone-700'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono text-xs font-bold w-6 text-stone-400">Q{idx + 1}</span>
-                      <span className="text-xs truncate max-w-[150px] font-serif italic">
-                        {q.questionText || <span className="text-stone-300 italic">No question text</span>}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-600 border border-stone-200 uppercase">
-                        Ans: {q.correctAnswer || '-'}
-                      </span>
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteQuestion(idx);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-sm transition-all"
-                        title="Delete this question"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+
+            {/* Bulk Malayalam Questions Import Card */}
+            <div className="bg-stone-50 border border-stone-200 p-4 rounded-sm shadow-xs space-y-3">
+              <div className="flex items-center space-x-1.5 text-teal-850">
+                <Globe className="w-4 h-4 text-teal-700" />
+                <h4 className="font-serif font-bold text-sm">Bulk Malayalam Import</h4>
+              </div>
+              <p className="text-[11px] text-stone-600 leading-relaxed">
+                Paste the same questions in Malayalam with options using exact formatting. They will map index-by-index to the existing questions, keeping the same answer key!
+              </p>
+              <textarea
+                value={bulkMalayalamText}
+                onChange={(e) => setBulkMalayalamText(e.target.value)}
+                rows={5}
+                className="w-full border border-stone-300 p-2.5 text-xs font-mono bg-white focus:ring-1 focus:ring-teal-600 outline-none rounded-xs"
+                placeholder="e.g.&#10;### 1. ചോദ്യം ഇവിടെ എഴുതുക&#10;&#10;A) ഓപ്ഷൻ എ&#10;B) ഓപ്ഷൻ ബി&#10;C) ഓപ്ഷൻ സി&#10;D) ഓപ്ഷൻ ഡി"
+              />
+              <button
+                type="button"
+                onClick={() => handleParseMalayalamQuestions(bulkMalayalamText)}
+                className="w-full bg-teal-800 hover:bg-teal-900 text-white font-bold uppercase tracking-widest text-[10px] py-2 transition-colors rounded-sm cursor-pointer shadow-xs"
+              >
+                Parse & Merge Translations
+              </button>
             </div>
           </div>
 
@@ -1223,6 +1333,25 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   />
                 </div>
 
+                {/* Malayalam Question text textarea */}
+                <div className="pt-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-teal-800 mb-1.5">Question Text (Malayalam Override)</label>
+                  <textarea 
+                    value={currentQ.questionText_ml || ''} 
+                    onChange={(e) => {
+                      if (!editingQuiz) return;
+                      const updatedQs = [...editingQuiz.questions];
+                      updatedQs[editingQuizSelectIndex] = {
+                        ...updatedQs[editingQuizSelectIndex],
+                        questionText_ml: e.target.value
+                      };
+                      setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                    }}
+                    className="w-full h-20 border border-stone-300 p-2.5 text-sm font-serif leading-relaxed focus:ring-1 focus:ring-teal-600 outline-none rounded-xs"
+                    placeholder="Enter Malayalam question translation here (optional)..."
+                  />
+                </div>
+
                 {/* MCQ Options */}
                 <div className="space-y-3">
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-0.5">Define Multiple-Choice Options</label>
@@ -1246,6 +1375,46 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     </div>
                   ))}
                 </div>
+
+                <div className="flex items-center space-x-2 pt-1">
+                  <input 
+                    type="checkbox"
+                    id="showMlFields"
+                    checked={showMlFields}
+                    onChange={(e) => setShowMlFields(e.target.checked)}
+                    className="rounded text-teal-700 focus:ring-teal-600"
+                  />
+                  <label htmlFor="showMlFields" className="text-xs text-stone-600 font-bold uppercase tracking-wider cursor-pointer">Show Malayalam Option Overrides</label>
+                </div>
+
+                {showMlFields && (
+                  <div className="space-y-3 pl-4 border-l-2 border-teal-600/30">
+                    <label className="block text-[10px] font-bold uppercase tracking-widest text-teal-800 mb-0.5">Malayalam Option Overrides (Optional)</label>
+                    {['A', 'B', 'C', 'D'].map((key) => (
+                      <div key={key} className="flex items-center space-x-3">
+                        <span className="font-bold text-stone-500 text-xs w-10 shrink-0">{key} (ML):</span>
+                        <input 
+                          type="text" 
+                          value={currentQ.options_ml?.[key] || ''} 
+                          onChange={(e) => {
+                            if (!editingQuiz) return;
+                            const updatedQs = [...editingQuiz.questions];
+                            updatedQs[editingQuizSelectIndex] = {
+                              ...updatedQs[editingQuizSelectIndex],
+                              options_ml: {
+                                ...(updatedQs[editingQuizSelectIndex].options_ml || {}),
+                                [key]: e.target.value
+                              }
+                            };
+                            setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                          }}
+                          className="flex-1 border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-teal-600 outline-none rounded-xs"
+                          placeholder={`Option ${key} Malayalam text`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Correct Answer Section */}
                 <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

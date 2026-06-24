@@ -80,7 +80,9 @@ export interface QuizDefinition {
   durationMinutes: number; // E.g. 120
   questions: {
     questionText: string;
+    questionText_ml?: string; // Malayalam translation
     options: Record<string, string>; // e.g. { A: 'மோசேக்கு', B: 'யோவானுக்கு', C: ... }
+    options_ml?: Record<string, string>; // Malayalam options translation
     correctAnswer: string; // e.g. 'B'
   }[];
   createdAt: any;
@@ -92,7 +94,7 @@ export interface QuizDefinition {
   showTimerMins?: boolean;
   showTimerSecs?: boolean;
   hasNoTimeLimit?: boolean;
-  studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number; canAccessAfterStop?: boolean }>;
+  studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number; canAccessAfterStop?: boolean; language?: 'default' | 'ml' }>;
 }
 
 export interface QuizBannerSettings {
