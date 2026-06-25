@@ -52,6 +52,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizShowTimerMins, setNewQuizShowTimerMins] = useState(true);
   const [newQuizShowTimerSecs, setNewQuizShowTimerSecs] = useState(false);
   const [newQuizHasNoTimeLimit, setNewQuizHasNoTimeLimit] = useState(false);
+  const [newQuizIsOffline, setNewQuizIsOffline] = useState(false);
+  const [newQuizResultsReleased, setNewQuizResultsReleased] = useState(false);
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -271,7 +273,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       showTimerHrs: newQuizShowTimerHrs,
       showTimerMins: newQuizShowTimerMins,
       showTimerSecs: newQuizShowTimerSecs,
-      hasNoTimeLimit: newQuizHasNoTimeLimit
+      hasNoTimeLimit: newQuizHasNoTimeLimit,
+      isOffline: newQuizIsOffline,
+      resultsReleased: newQuizResultsReleased
     };
 
     await saveQuizDefinition(newQuiz);
@@ -287,6 +291,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizShowTimerMins(true);
     setNewQuizShowTimerSecs(false);
     setNewQuizHasNoTimeLimit(false);
+    setNewQuizIsOffline(false);
+    setNewQuizResultsReleased(false);
     loadQuizzes();
   };
 
@@ -485,6 +491,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const attemptId = `${q.id}_${regUpper}`;
     let existing = await getQuizAttempt(attemptId);
     
+    if (q.isOffline) {
+      if (!q.resultsReleased) {
+        alert("This offline exam's results have not been released yet.");
+        return;
+      }
+      if (!existing || !existing.isCompleted) {
+        alert("Your offline exam answers have not been uploaded by the admin yet.");
+        return;
+      }
+    }
+
     const studentOverride = q.studentOverrides?.[regUpper];
 
     if (q.status === 'stopped' && !studentOverride?.canAccessAfterStop) {
@@ -1243,6 +1260,30 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </label>
               </div>
             )}
+
+            <div className="flex flex-col sm:flex-row gap-6 mt-3 pt-3 border-t border-stone-100">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={editingQuiz.isOffline || false} 
+                  onChange={(e) => setEditingQuiz({ ...editingQuiz, isOffline: e.target.checked })}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span className="text-[#b87333]">Offline Exam Only (No live test)</span>
+              </label>
+
+              {editingQuiz.isOffline && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.resultsReleased || false} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, resultsReleased: e.target.checked })}
+                    className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
+                  />
+                  <span className="text-emerald-700">Release Results to Students</span>
+                </label>
+              )}
+            </div>
           </div>
 
           {/* Student Specific Time Overrides Section */}
@@ -1794,6 +1835,30 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </label>
               </div>
             )}
+
+            <div className="flex flex-col sm:flex-row gap-6 mt-3 pt-3 border-t border-stone-100">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={newQuizIsOffline} 
+                  onChange={(e) => setNewQuizIsOffline(e.target.checked)}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span className="text-[#b87333]">Offline Exam Only (No live test)</span>
+              </label>
+
+              {newQuizIsOffline && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizResultsReleased} 
+                    onChange={(e) => setNewQuizResultsReleased(e.target.checked)}
+                    className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
+                  />
+                  <span className="text-emerald-700">Release Results Immediately</span>
+                </label>
+              )}
+            </div>
           </div>
           <textarea
             placeholder="Paste raw questions here..."
@@ -2117,7 +2182,62 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               )}
               
               <div className="mt-auto pt-4 border-t border-stone-100 flex flex-col space-y-3">
-                {showRegInputFor === quiz.id ? (
+                {quiz.isOffline ? (
+                  <div className="flex flex-col space-y-3 w-full p-3 bg-stone-50 border border-stone-200 rounded-sm">
+                    <div className="text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mb-1 block">
+                        <Globe className="w-3.5 h-3.5 inline mr-1" /> Offline Exam
+                      </span>
+                      {quiz.resultsReleased ? (
+                        <span className="text-emerald-700 text-xs font-bold uppercase tracking-wider">
+                          <CheckCircle className="w-3.5 h-3.5 inline mr-1" /> Results Released
+                        </span>
+                      ) : (
+                        <span className="text-stone-500 text-xs font-bold uppercase tracking-wider">
+                          <Clock className="w-3.5 h-3.5 inline mr-1" /> Results Releasing Soon
+                        </span>
+                      )}
+                    </div>
+                    {quiz.resultsReleased && (
+                       showRegInputFor === quiz.id ? (
+                        <div className="flex flex-col space-y-2 slide-down mt-2 border-t border-stone-200 pt-3">
+                          <input 
+                            type="text"
+                            placeholder="Enter Reg Number"
+                            className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase text-center"
+                            value={quizRegNums[quiz.id] || ''}
+                            onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleStartQuiz(quiz);
+                            }}
+                            autoFocus
+                          />
+                          <div className="flex gap-2">
+                            <button 
+                              onClick={() => setShowRegInputFor(null)}
+                              className="bg-stone-200 hover:bg-stone-300 text-stone-700 py-2 px-3 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                            >
+                              Cancel
+                            </button>
+                            <button 
+                              onClick={() => handleStartQuiz(quiz)}
+                              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                            >
+                              View Result
+                            </button>
+                          </div>
+                        </div>
+                       ) : (
+                         <button 
+                            onClick={() => setShowRegInputFor(quiz.id)}
+                            className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors mt-2"
+                         >
+                           Lookup Offline Score
+                         </button>
+                       )
+                    )}
+                  </div>
+                ) : showRegInputFor === quiz.id ? (
                   <div className="flex flex-col space-y-3 slide-down">
                     <input 
                       type="text"

@@ -95,6 +95,8 @@ export interface QuizDefinition {
   showTimerSecs?: boolean;
   hasNoTimeLimit?: boolean;
   studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number; canAccessAfterStop?: boolean; language?: 'default' | 'ml' }>;
+  isOffline?: boolean;
+  resultsReleased?: boolean;
 }
 
 export interface QuizBannerSettings {
