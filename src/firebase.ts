@@ -22,7 +22,7 @@ import {
   getDocsFromServer,
   Timestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, ConsolidatedGrade } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 import { REVELATION_QUIZ } from './data/revelationQuiz';
@@ -2023,6 +2023,67 @@ export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
     }
   } else {
     return getSimData<HelplineRequest>('helpline_requests', []);
+  }
+}
+
+export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
+  if (!useSimulation && db) {
+    const path = 'consolidated_grades';
+    try {
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: ConsolidatedGrade[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt
+        } as ConsolidatedGrade);
+      });
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return getSimData<ConsolidatedGrade>('consolidated_grades', []);
+  }
+}
+
+export async function saveConsolidatedGrade(grade: ConsolidatedGrade): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'consolidated_grades';
+    try {
+      const payload = {
+        ...grade,
+        createdAt: grade.createdAt ? Timestamp.fromDate(new Date(grade.createdAt)) : Timestamp.now()
+      };
+      await setDoc(doc(db, path, grade.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<ConsolidatedGrade>('consolidated_grades', []);
+    const existingIndex = list.findIndex(r => r.id === grade.id);
+    const updated = { ...grade, createdAt: grade.createdAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<ConsolidatedGrade>('consolidated_grades', list);
+  }
+}
+
+export async function removeConsolidatedGrade(id: string): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'consolidated_grades';
+    try {
+      await deleteDoc(doc(db, path, id));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    let list = getSimData<ConsolidatedGrade>('consolidated_grades', []);
+    list = list.filter(r => r.id !== id);
+    saveSimData<ConsolidatedGrade>('consolidated_grades', list);
   }
 }
 

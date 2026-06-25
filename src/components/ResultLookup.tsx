@@ -10,6 +10,7 @@ import { getResources, saveResource, removeResource, SimulatedUserState, getAllQ
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
+import GradesManager from './GradesManager';
 import {
   AK_A,
   AK_B,
@@ -660,6 +661,7 @@ function TeacherDashboard() {
   const [editingStudent, setEditingStudent] = useState<any>(null);
   const [selectedQIndex, setSelectedQIndex] = useState<number>(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<'roster' | 'consolidated'>('roster');
 
   useEffect(() => {
     async function fetchData() {
@@ -801,14 +803,33 @@ function TeacherDashboard() {
   allStudents.sort((a, b) => (b.score / b.totalMarks) - (a.score / a.totalMarks));
 
   return (
-    <div className="bg-white border border-[#1a1a1a]/10 w-full mb-8">
-      <div className="bg-[#1a1a1a] p-6 text-center border-b-[4px] border-[#b87333]">
-        <Users className="h-8 w-8 text-[#b87333] mx-auto mb-3" />
-        <h3 className="font-serif italic text-2xl font-bold text-white">Teacher Dashboard: Master Roster</h3>
-        <p className="text-[10px] text-[#f5f5f0]/70 uppercase tracking-widest font-mono mt-2">Classified Global Rankings View</p>
+    <div className="w-full">
+      <div className="flex gap-2 mb-4">
+        <button 
+          onClick={() => setActiveTab('roster')}
+          className={`flex-1 py-3 text-[10px] font-bold uppercase tracking-widest transition-colors ${activeTab === 'roster' ? 'bg-[#1a1a1a] text-white border-b-2 border-[#b87333]' : 'bg-[#fcfaf7] border border-[#1a1a1a]/10 text-[#5a5a40] hover:text-[#1a1a1a]'}`}
+        >
+          Quiz 1 Analytics Roster
+        </button>
+        <button 
+          onClick={() => setActiveTab('consolidated')}
+          className={`flex-1 py-3 text-[10px] font-bold uppercase tracking-widest transition-colors ${activeTab === 'consolidated' ? 'bg-[#1a1a1a] text-white border-b-2 border-[#b87333]' : 'bg-[#fcfaf7] border border-[#1a1a1a]/10 text-[#5a5a40] hover:text-[#1a1a1a]'}`}
+        >
+          Consolidated Grades (Tally)
+        </button>
       </div>
 
-      {editingStudent && (() => {
+      {activeTab === 'consolidated' ? (
+        <GradesManager />
+      ) : (
+        <div className="bg-white border border-[#1a1a1a]/10 w-full mb-8">
+          <div className="bg-[#1a1a1a] p-6 text-center border-b-[4px] border-[#b87333]">
+            <Users className="h-8 w-8 text-[#b87333] mx-auto mb-3" />
+            <h3 className="font-serif italic text-2xl font-bold text-white">Teacher Dashboard: Master Roster</h3>
+            <p className="text-[10px] text-[#f5f5f0]/70 uppercase tracking-widest font-mono mt-2">Classified Global Rankings View</p>
+          </div>
+
+          {editingStudent && (() => {
          const fbResult = results.find(r => r.id === `${editingStudent.group}_${editingStudent.id}`);
          const studentAnswers = [...(editingStudent.answers || [])];
          if (fbResult?.answersOverride) {
@@ -1055,6 +1076,8 @@ function TeacherDashboard() {
           </tbody>
         </table>
       </div>
+    </div>
+      )}
     </div>
   );
 }

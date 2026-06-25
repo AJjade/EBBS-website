@@ -133,4 +133,16 @@ export interface HelplineRequest {
   createdAt: any;
 }
 
+export interface ConsolidatedGrade {
+  id: string; // e.g. reg number or auto-generated
+  name: string;
+  registrationNumber: string;
+  quiz1Mark: number;
+  quiz2Mark: number;
+  offlineExamMark: number;
+  group?: 'A' | 'B' | string;
+  createdAt?: any;
+}
+
+
 
