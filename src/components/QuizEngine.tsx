@@ -900,19 +900,34 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               {activeQuiz.questions.map((q, idx) => {
                 const answers = attempt.answers || {};
                 const ans = answers[idx];
-                const isCorrect = ans === q.correctAnswer;
+                const isAnswered = ans && ans !== 'Blank';
+                const isCorrect = isAnswered && ans === q.correctAnswer;
                 const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
                 const prefLanguage = studentOverride?.language || 'default';
                 const isMl = prefLanguage === 'ml';
                 const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
                 const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
 
+                let statusLabel = 'Incorrect';
+                let statusStyle = 'bg-rose-100 text-rose-800';
+                let containerStyle = 'bg-rose-50/40 border-rose-200';
+
+                if (isCorrect) {
+                  statusLabel = 'Correct';
+                  statusStyle = 'bg-emerald-100 text-emerald-800';
+                  containerStyle = 'bg-emerald-50/40 border-emerald-200';
+                } else if (!isAnswered) {
+                  statusLabel = 'Unattended';
+                  statusStyle = 'bg-stone-100 text-stone-600';
+                  containerStyle = 'bg-stone-50 border-stone-200';
+                }
+
                 return (
-                  <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${isCorrect ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} space-y-3`}>
+                  <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${containerStyle} space-y-3`}>
                     <div className="flex justify-between items-start text-xs sm:text-sm">
                       <span className="font-semibold text-stone-800 bg-stone-100 px-2 py-0.5 rounded-sm font-mono">Q{idx + 1}</span>
-                      <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-sm ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                        {isCorrect ? 'Correct' : 'Incorrect'}
+                      <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-sm ${statusStyle}`}>
+                        {statusLabel}
                       </span>
                     </div>
                     
