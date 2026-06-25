@@ -918,8 +918,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   containerStyle = 'bg-emerald-50/40 border-emerald-200';
                 } else if (!isAnswered) {
                   statusLabel = 'Unattended';
-                  statusStyle = 'bg-stone-100 text-stone-600';
-                  containerStyle = 'bg-stone-50 border-stone-200';
+                  statusStyle = 'bg-rose-100 text-rose-600';
+                  containerStyle = 'bg-rose-50 border-rose-100';
                 }
 
                 return (
