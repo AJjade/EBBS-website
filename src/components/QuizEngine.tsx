@@ -861,7 +861,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
         <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
             <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
           </div>
           <h2 className="text-xl sm:text-2xl font-serif italic text-stone-800 mb-2">Examination Completed</h2>
@@ -879,15 +879,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             
             <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-emerald-700">Correct</span>
+                  <span className="font-bold text-emerald-700">Correct / சரி</span>
                   <span className="font-mono text-stone-600">{corr}</span>
                </div>
                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-rose-700">Incorrect</span>
+                  <span className="font-bold text-rose-700">Incorrect / தவறு</span>
                   <span className="font-mono text-stone-600">{wrg}</span>
                </div>
                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-stone-500">Unanswered</span>
+                  <span className="font-bold text-stone-500">Unanswered / விடையளிக்கப்படவில்லை</span>
                   <span className="font-mono text-stone-600">{blnk}</span>
                </div>
             </div>
@@ -908,16 +908,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
                 const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
 
-                let statusLabel = 'Incorrect';
+                let statusLabel = 'Incorrect / தவறு';
                 let statusStyle = 'bg-rose-100 text-rose-800';
                 let containerStyle = 'bg-rose-50/40 border-rose-200';
 
                 if (isCorrect) {
-                  statusLabel = 'Correct';
+                  statusLabel = 'Correct / சரி';
                   statusStyle = 'bg-emerald-100 text-emerald-800';
                   containerStyle = 'bg-emerald-50/40 border-emerald-200';
                 } else if (!isAnswered) {
-                  statusLabel = 'Unattended';
+                  statusLabel = 'Unattended / விடையளிக்கப்படவில்லை';
                   statusStyle = 'bg-rose-100 text-rose-600';
                   containerStyle = 'bg-rose-50 border-rose-100';
                 }
@@ -952,17 +952,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         if (isCorrectAnswer) {
                           optionStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-900 shadow-xs';
                           labelStyle = 'text-emerald-700 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Correct Answer</span>;
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
                         } else if (isStudentAnswer) {
                           optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
                           labelStyle = 'text-rose-700 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer</span>;
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
                         }
                         
                         if (isStudentAnswer && isCorrectAnswer) {
                           optionStyle = 'border-emerald-600 bg-emerald-100/90 text-emerald-950 shadow-xs';
                           labelStyle = 'text-emerald-800 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-700 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer</span>;
+                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-700 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer / உங்கள் சரியான விடை</span>;
                         }
                         
                         return (
