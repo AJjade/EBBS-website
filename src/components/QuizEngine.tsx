@@ -877,6 +877,20 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
+        <div className="flex justify-between items-center mb-4">
+          <button 
+            onClick={() => {
+              setAttempt(null);
+              if (!adminLeaderboardQuiz) {
+                setActiveQuiz(null);
+                setQuizRegNums({});
+              }
+            }} 
+            className="text-[#b87333] hover:text-[#a6682e] text-xs font-bold uppercase tracking-widest flex items-center transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4 mr-1" /> Back to Portal
+          </button>
+        </div>
         <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
           <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
             <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
@@ -1114,6 +1128,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               )}
             </tbody>
           </table>
+        </div>
+        <div className="flex justify-center mt-6">
+          <button 
+            onClick={() => setAdminLeaderboardQuiz(null)} 
+            className="bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest px-6 py-2.5 rounded-sm transition-colors shadow-sm cursor-pointer"
+          >
+            Back to Dashboard
+          </button>
         </div>
       </div>
     );
@@ -1720,6 +1742,28 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             )}
           </div>
         </div>
+
+        {/* Bottom Save / Cancel Action Bar */}
+        <div className="bg-[#fcfaf7] border border-[#b87333]/15 p-4 rounded-sm shadow-xs flex justify-end gap-3 mt-6">
+          <button 
+            type="button"
+            onClick={() => {
+              if (window.confirm("Discard all draft edits for this quiz?")) {
+                setEditingQuiz(null);
+              }
+            }}
+            className="px-5 py-2.5 border border-stone-300 text-stone-600 hover:bg-stone-50 text-xs font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+          >
+            Cancel / Discard
+          </button>
+          <button 
+            type="button"
+            onClick={handleSaveEditedQuiz}
+            className="flex items-center px-6 py-2.5 bg-[#b87333] text-white hover:bg-[#a6682e] text-xs font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm cursor-pointer"
+          >
+            <Save className="w-4 h-4 mr-1.5" /> Save Changes
+          </button>
+        </div>
       </div>
     );
   }
@@ -1872,9 +1916,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             value={newQuizRawKeys}
             onChange={(e) => setNewQuizRawKeys(e.target.value)}
           />
-          <button onClick={parseQuizAdmin} className="bg-[#b87333] text-white px-4 py-2 font-bold uppercase tracking-wider text-sm hover:bg-[#a6682e] transition-colors rounded-sm">
-            Parse & Save Quiz
-          </button>
+          <div className="flex gap-3 pt-2">
+            <button 
+              type="button"
+              onClick={() => setIsAddingQuiz(false)} 
+              className="px-5 py-2.5 border border-stone-300 text-stone-600 hover:bg-stone-50 text-xs font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+            >
+              Cancel / Back
+            </button>
+            <button 
+              onClick={parseQuizAdmin} 
+              className="bg-[#b87333] text-white px-5 py-2 font-bold uppercase tracking-wider text-xs hover:bg-[#a6682e] transition-colors rounded-sm cursor-pointer"
+            >
+              Parse & Save Quiz
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -2120,10 +2176,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             )}
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end gap-3 pt-2">
+            <button 
+              type="button"
+              onClick={() => setIsEditingBanner(false)}
+              className="px-6 py-2.5 border border-stone-300 text-stone-600 hover:bg-stone-50 text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+            >
+              Back / Cancel
+            </button>
             <button 
               onClick={handleSaveBannerSettings}
-              className="bg-[#b87333] text-white px-8 py-2.5 font-bold uppercase tracking-wider text-[11px] hover:bg-[#a6682e] transition-colors rounded-sm shadow-sm"
+              className="bg-[#b87333] text-white px-8 py-2.5 font-bold uppercase tracking-wider text-[11px] hover:bg-[#a6682e] transition-colors rounded-sm shadow-sm cursor-pointer"
             >
               Save All Settings
             </button>
@@ -2688,6 +2751,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   </div>
                 </div>
               )}
+
+              {/* Bottom Close Button */}
+              <div className="mt-8 pt-4 border-t border-stone-200 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setViewingLogsForQuiz(null)}
+                  className="bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-700 py-2.5 px-6 text-xs font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                >
+                  Close Logs
+                </button>
+              </div>
             </div>
           </div>
         </div>
