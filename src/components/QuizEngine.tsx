@@ -441,6 +441,63 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setLoading(false);
   };
 
+  const handleSaveOfflineAttemptFromEdit = async () => {
+    if (!editingQuiz) return;
+    if (!offlineStudentId) {
+      setOfflineSubmitError("Please select a student from the dropdown first.");
+      return;
+    }
+    const parsed = getParsedOfflineAnswers();
+    if (Object.keys(parsed).length === 0) {
+      setOfflineSubmitError("Please enter answers in the format Q1-A Q2-B in the text field.");
+      return;
+    }
+
+    try {
+      setOfflineSubmitError("");
+      setOfflineSubmitSuccess("");
+      
+      const regNumUpper = offlineStudentId.toUpperCase();
+      const attemptId = `${editingQuiz.id}_${regNumUpper}`;
+      
+      const studentObj = STUDENTS_A[parseInt(offlineStudentId)] || STUDENTS_B[parseInt(offlineStudentId)];
+      const studentName = studentObj ? studentObj.name : `Student #${offlineStudentId}`;
+      
+      let scoreCount = 0;
+      editingQuiz.questions.forEach((q, idx) => {
+        if (parsed[idx] === q.correctAnswer) {
+          scoreCount++;
+        }
+      });
+
+      const offlineAttempt: QuizAttempt = {
+        id: attemptId,
+        quizId: editingQuiz.id,
+        registrationNumber: regNumUpper,
+        studentName: studentName,
+        startTime: Date.now() - 30 * 60 * 1000,
+        remainingSeconds: 0,
+        answers: parsed,
+        isCompleted: true,
+        score: scoreCount,
+        totalMarks: editingQuiz.questions.length,
+        lastUpdatedAt: new Date().toISOString()
+      };
+
+      await saveQuizAttempt(offlineAttempt);
+      setOfflineSubmitSuccess(`Successfully saved answers for ${studentName} (${regNumUpper})! Score: ${scoreCount}/${editingQuiz.questions.length}`);
+      setOfflineAnswersRaw("");
+      setOfflineStudentId("");
+      
+      // Reload the quiz attempts
+      const logs = await getAllQuizAttempts(editingQuiz.id);
+      setQuizLogs(logs);
+    } catch (e: any) {
+      console.error("Failed saving offline entry from edit:", e);
+      setOfflineSubmitError(`Failed to save: ${e.message || e}`);
+    }
+  };
+
   const handleStartQuiz = async (q: QuizDefinition) => {
     const quizReg = (quizRegNums[q.id] || '').trim();
     if (!quizReg) {
@@ -1496,6 +1553,219 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           </div>
         </div>
 
+        {/* Offline Student Answers Registry */}
+        {editingQuiz.isOffline && (
+          <div className="bg-white border border-stone-200 p-6 rounded-sm shadow-sm space-y-4">
+            <h4 className="text-sm font-bold uppercase tracking-widest text-[#5a5a40] flex items-center border-b pb-3 border-stone-100">
+              <Globe className="w-4 h-4 mr-2 text-[#b87333]" />
+              Offline Student Answers Registry (Admin Only)
+            </h4>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Since this is an offline exam, students cannot take it online. Enter each student's offline answers in the format <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">Q1-A Q2-B</strong> below to evaluate their score and publish their results.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#fcfaf7] border border-stone-200/60 p-5 rounded-sm">
+              <div>
+                <div className="mb-4">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                    1. Select Student
+                  </label>
+                  <select
+                    value={offlineStudentId}
+                    onChange={(e) => {
+                      setOfflineStudentId(e.target.value);
+                      setOfflineSubmitSuccess('');
+                      setOfflineSubmitError('');
+                    }}
+                    className="w-full border border-stone-300 p-2.5 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                  >
+                    <option value="">-- Choose student --</option>
+                    {[
+                      ...Object.values(STUDENTS_A).map(s => ({ ...s, group: 'A' })),
+                      ...Object.values(STUDENTS_B).map(s => ({ ...s, group: 'B' }))
+                    ]
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map(s => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.id}) [Group {s.group}]
+                        </option>
+                      ))
+                    }
+                  </select>
+                </div>
+
+                <div className="mb-4">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                    2. Enter Answers in Format Q1-A Q2-B ...
+                  </label>
+                  <p className="text-[10px] text-stone-500 mb-2 leading-tight">
+                    Enter answers in format: <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850 font-semibold text-stone-800">Q1-A Q2-B Q3-C</strong>. Spaces, newlines, and commas are fully supported.
+                  </p>
+                  <textarea
+                    rows={4}
+                    value={offlineAnswersRaw}
+                    onChange={(e) => {
+                      setOfflineAnswersRaw(e.target.value);
+                      setOfflineSubmitSuccess('');
+                      setOfflineSubmitError('');
+                    }}
+                    placeholder="Example: Q1-A Q2-C Q3-B Q4-D"
+                    className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-white outline-none rounded-sm"
+                  />
+                </div>
+
+                {offlineSubmitError && (
+                  <div className="text-xs text-rose-600 font-bold mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-sm">
+                    {offlineSubmitError}
+                  </div>
+                )}
+                {offlineSubmitSuccess && (
+                  <div className="text-xs text-emerald-700 font-bold mb-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-sm">
+                    {offlineSubmitSuccess}
+                  </div>
+                )}
+              </div>
+
+              <div className="border border-stone-200 rounded-sm bg-white p-4 flex flex-col justify-between shadow-xs">
+                <div>
+                  <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
+                    <span>Live Answer Extraction Preview</span>
+                    <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-2 py-0.5 font-bold font-mono">
+                      {Object.keys(getParsedOfflineAnswers()).length} parsed
+                    </span>
+                  </h5>
+
+                  <div className="max-h-[160px] overflow-y-auto divide-y divide-stone-100 text-[11px] pr-1 md:scrollbar-thin">
+                    {(() => {
+                      const parsed = getParsedOfflineAnswers();
+                      return editingQuiz.questions.map((q, qIndex) => {
+                        const studentAns = parsed[qIndex];
+                        const isCorrect = studentAns === q.correctAnswer;
+                        const hasAns = !!studentAns;
+
+                        return (
+                          <div key={qIndex} className="flex justify-between items-center py-1.5 font-sans">
+                            <div className="flex items-center space-x-2">
+                              <span className="font-mono text-stone-500 font-bold">Q{qIndex + 1}:</span>
+                              <span className="text-stone-700 truncate max-w-[150px] italic">
+                                {q.questionText}
+                              </span>
+                            </div>
+                            <div className="flex items-center space-x-2 font-mono text-[10px]">
+                              <span className="text-stone-400">Key: <strong className="text-stone-800 font-bold">{q.correctAnswer}</strong></span>
+                              {hasAns ? (
+                                <span className={`px-1.5 py-0.5 font-bold rounded-xs flex items-center gap-0.5 ${
+                                  isCorrect 
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
+                                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                }`}>
+                                  Given: <strong className="font-black text-xs text-stone-900">{studentAns}</strong>
+                                  <span>{isCorrect ? "✅" : "❌"}</span>
+                                </span>
+                              ) : (
+                                <span className="text-stone-400 italic">No ans</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t pt-3 border-stone-200 flex justify-between items-center bg-stone-50 p-2.5 rounded-sm">
+                  <div>
+                    <span className="text-[9px] font-bold text-stone-500 uppercase tracking-wider block">Calculated Marks</span>
+                    <span className="font-mono text-base font-bold text-[#b87333]">
+                      {(() => {
+                        const parsed = getParsedOfflineAnswers();
+                        let score = 0;
+                        editingQuiz.questions.forEach((q, idx) => {
+                          if (parsed[idx] === q.correctAnswer) {
+                            score++;
+                          }
+                        });
+                        return `${score} / ${editingQuiz.questions.length}`;
+                      })()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSaveOfflineAttemptFromEdit}
+                    className="bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-[10px] py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-9"
+                  >
+                    <Save className="h-3.5 w-3.5" /> Save Score
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Already Registered Offline Results for this Quiz */}
+            <div className="border border-stone-200 rounded-sm bg-white p-4">
+              <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-3 pb-2 border-b border-stone-100">
+                Registered Offline Student Scores ({quizLogs.filter(log => log.isCompleted).length})
+              </h5>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-stone-600">
+                  <thead>
+                    <tr className="bg-stone-50 text-[10px] uppercase font-bold text-stone-500 tracking-wider border-b border-stone-200">
+                      <th className="p-2.5 pl-3">Student Name</th>
+                      <th className="p-2.5">Reg Number</th>
+                      <th className="p-2.5">Score</th>
+                      <th className="p-2.5">Saved At</th>
+                      <th className="p-2.5 pr-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {loadingQuizLogs ? (
+                      <tr>
+                        <td colSpan={5} className="p-4 text-center text-stone-400 italic">Loading scores...</td>
+                      </tr>
+                    ) : quizLogs.filter(log => log.isCompleted).length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-4 text-center text-stone-400 italic">No offline scores registered yet for this quiz.</td>
+                      </tr>
+                    ) : (
+                      quizLogs.filter(log => log.isCompleted).map((log) => (
+                        <tr key={log.id} className="hover:bg-stone-50">
+                          <td className="p-2.5 pl-3 font-semibold text-stone-850">{log.studentName}</td>
+                          <td className="p-2.5 font-mono text-stone-500">{log.registrationNumber}</td>
+                          <td className="p-2.5 font-mono text-[#b87333] font-bold">
+                            {log.score ?? 0} / {editingQuiz.questions.length}
+                          </td>
+                          <td className="p-2.5 font-mono text-stone-400 text-[10px]">
+                            {log.lastUpdatedAt ? new Date(log.lastUpdatedAt).toLocaleString() : 'N/A'}
+                          </td>
+                          <td className="p-2.5 pr-3 text-right">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (window.confirm(`Are you sure you want to delete the offline score for ${log.studentName}?`)) {
+                                  try {
+                                    await deleteQuizAttempt(log.id);
+                                    // Reload
+                                    const logs = await getAllQuizAttempts(editingQuiz.id);
+                                    setQuizLogs(logs);
+                                  } catch (e: any) {
+                                    alert("Failed to delete score: " + e.message);
+                                  }
+                                }
+                              }}
+                              className="text-rose-600 hover:text-rose-800 text-[10px] uppercase tracking-widest font-bold cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Modular Grid Editor */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
@@ -1936,20 +2206,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     );
   }
 
-  const getParsedOfflineAnswers = () => {
+  function getParsedOfflineAnswers() {
     const parsed: Record<number, string> = {};
-    if (!viewingLogsForQuiz) return parsed;
-    const matches = [...offlineAnswersRaw.matchAll(/(\d+)\s*[-.:]?\s*([A-D])\b/gi)];
+    const activeQ = editingQuiz || viewingLogsForQuiz;
+    if (!activeQ) return parsed;
+    const matches = [...offlineAnswersRaw.matchAll(/Q?(\d+)\s*[-.:]?\s*([A-D])\b/gi)];
     for (const match of matches) {
       const qNum = parseInt(match[1]);
       const option = match[2].toUpperCase();
       const idx = qNum - 1;
-      if (idx >= 0 && idx < viewingLogsForQuiz.questions.length) {
+      if (idx >= 0 && idx < activeQ.questions.length) {
         parsed[idx] = option;
       }
     }
     return parsed;
-  };
+  }
 
   // Note: Attempt and Completed Quiz blocks have been moved higher up in the component rendering sequence.
 
@@ -2757,9 +3028,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <button
                   type="button"
                   onClick={() => setViewingLogsForQuiz(null)}
-                  className="bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-700 py-2.5 px-6 text-xs font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                  className="bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-700 py-2.5 px-6 text-xs font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  Close Logs
+                  <ChevronLeft className="h-4 w-4" /> Back to Dashboard
                 </button>
               </div>
             </div>
