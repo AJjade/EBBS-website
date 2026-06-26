@@ -109,6 +109,11 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
 
   const handleDelete = async (id: string) => {
     if (confirm('Verify: expunge this public notice from the bulletin board?')) {
+      const password = window.prompt("Security Check: Enter Password to delete announcement:");
+      if (password !== "onemoment150905") {
+        alert("Unauthorized: Incorrect password. Deletion cancelled.");
+        return;
+      }
       try {
         await removeAnnouncement(id);
         await fetchBulletins();

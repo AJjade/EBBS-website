@@ -118,6 +118,11 @@ export default function GradesManager() {
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this record?")) {
+      const password = window.prompt("Security Check: Enter Password to delete record:");
+      if (password !== "onemoment150905") {
+        alert("Unauthorized: Incorrect password. Deletion cancelled.");
+        return;
+      }
       await removeConsolidatedGrade(id);
       fetchGrades();
     }

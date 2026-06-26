@@ -135,6 +135,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const confirmReset = window.confirm(`Are you sure you want to COMPLETELY RESET the attempt for ${log.studentName} (${log.registrationNumber})? This will delete all their current answers, and they will start the exam fresh.`);
     if (!confirmReset) return;
 
+    const password = window.prompt("Security Check: Enter Password to perform Reset Fresh:");
+    if (password !== "onemoment150905") {
+      alert("Unauthorized: Incorrect password. Reset cancelled.");
+      return;
+    }
+
     try {
       await deleteQuizAttempt(log.id);
       alert(`Attempt completely reset for ${log.studentName}.`);
@@ -317,6 +323,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   const handleDeleteQuiz = async (quizId: string) => {
     if (window.confirm("Are you sure you want to permanently delete this quiz module? This cannot be undone.")) {
+      const password = window.prompt("Security Check: Enter Password to delete this quiz:");
+      if (password !== "onemoment150905") {
+        alert("Unauthorized: Incorrect password. Deletion cancelled.");
+        return;
+      }
       setLoading(true);
       await deleteQuizDefinition(quizId);
       await loadQuizzes();
@@ -1561,7 +1572,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               Offline Student Answers Registry (Admin Only)
             </h4>
             <p className="text-xs text-stone-500 leading-relaxed">
-              Since this is an offline exam, students cannot take it online. Enter each student's offline answers in the format <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">Q1-A Q2-B</strong> below to evaluate their score and publish their results.
+              Since this is an offline exam, students cannot take it online. Enter each student's offline answers in the format <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">Q1-A Q2-B</strong> below to evaluate their score and publish their results. Use <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">Q6-N</strong> to indicate that question 6 was unattended/skipped.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#fcfaf7] border border-stone-200/60 p-5 rounded-sm">
@@ -1599,7 +1610,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     2. Enter Answers in Format Q1-A Q2-B ...
                   </label>
                   <p className="text-[10px] text-stone-500 mb-2 leading-tight">
-                    Enter answers in format: <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850 font-semibold text-stone-800">Q1-A Q2-B Q3-C</strong>. Spaces, newlines, and commas are fully supported.
+                    Enter answers in format: <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850 font-semibold text-stone-800">Q1-A Q2-B Q3-C</strong>. Spaces, newlines, and commas are fully supported. Use <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850 font-semibold text-stone-800 font-bold">Q6-N</strong> for unattended questions.
                   </p>
                   <textarea
                     rows={4}
@@ -1609,7 +1620,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOfflineSubmitSuccess('');
                       setOfflineSubmitError('');
                     }}
-                    placeholder="Example: Q1-A Q2-C Q3-B Q4-D"
+                    placeholder="Example: Q1-A Q2-C Q3-B Q4-D Q5-N"
                     className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-white outline-none rounded-sm"
                   />
                 </div>
@@ -1657,10 +1668,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 <span className={`px-1.5 py-0.5 font-bold rounded-xs flex items-center gap-0.5 ${
                                   isCorrect 
                                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
-                                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                    : studentAns === 'N'
+                                      ? 'bg-stone-100 text-stone-600 border border-stone-200'
+                                      : 'bg-rose-50 text-rose-800 border border-rose-200'
                                 }`}>
-                                  Given: <strong className="font-black text-xs text-stone-900">{studentAns}</strong>
-                                  <span>{isCorrect ? "✅" : "❌"}</span>
+                                  Given: <strong className="font-black text-xs text-stone-900">{studentAns === 'N' ? 'N (Unattended)' : studentAns}</strong>
+                                  <span>{isCorrect ? "✅" : studentAns === 'N' ? "⚪" : "❌"}</span>
                                 </span>
                               ) : (
                                 <span className="text-stone-400 italic">No ans</span>
@@ -1741,6 +1754,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                               type="button"
                               onClick={async () => {
                                 if (window.confirm(`Are you sure you want to delete the offline score for ${log.studentName}?`)) {
+                                  const password = window.prompt("Security Check: Enter Password to delete offline score:");
+                                  if (password !== "onemoment150905") {
+                                    alert("Unauthorized: Incorrect password. Deletion cancelled.");
+                                    return;
+                                  }
                                   try {
                                     await deleteQuizAttempt(log.id);
                                     // Reload
@@ -2210,7 +2228,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const parsed: Record<number, string> = {};
     const activeQ = editingQuiz || viewingLogsForQuiz;
     if (!activeQ) return parsed;
-    const matches = [...offlineAnswersRaw.matchAll(/Q?(\d+)\s*[-.:]?\s*([A-D])\b/gi)];
+    const matches = [...offlineAnswersRaw.matchAll(/Q?(\d+)\s*[-.:]?\s*([A-DN])\b/gi)];
     for (const match of matches) {
       const qNum = parseInt(match[1]);
       const option = match[2].toUpperCase();
@@ -2876,7 +2894,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           2. Enter Answers in Format "1-A"
                         </label>
                         <p className="text-[11px] text-stone-500 mb-2 font-sans">
-                          Type or paste answers. e.g. <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">1-A</strong>, <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">2-C</strong>. Multi-line, spacing, or custom delimiters like commas are automatically parsed.
+                          Type or paste answers. e.g. <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">1-A</strong>, <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850">2-C</strong>. Use <strong className="font-mono bg-stone-100 px-1 py-0.5 rounded text-stone-850 font-bold">6-N</strong> for unattended/skipped. Multi-line, spacing, or custom delimiters like commas are automatically parsed.
                         </p>
                         <textarea
                           rows={6}
@@ -2886,7 +2904,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             setOfflineSubmitSuccess('');
                             setOfflineSubmitError('');
                           }}
-                          placeholder="Example:&#10;1-A&#10;2-C&#10;3-B&#10;4-D"
+                          placeholder="Example:&#10;1-A&#10;2-C&#10;3-N&#10;4-D"
                           className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-stone-50/50 outline-none rounded-sm min-h-[140px]"
                         />
                       </div>
@@ -2923,10 +2941,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                       <span className={`px-1.5 py-0.5 font-bold rounded-xs flex items-center gap-0.5 ${
                                         isCorrect 
                                           ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
-                                          : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                          : studentAns === 'N'
+                                            ? 'bg-stone-100 text-stone-600 border border-stone-200'
+                                            : 'bg-rose-50 text-rose-800 border border-rose-200'
                                       }`}>
-                                        Given: <strong className="font-black text-xs">{studentAns}</strong>
-                                        <span>{isCorrect ? "✅" : "❌"}</span>
+                                        Given: <strong className="font-black text-xs text-stone-900">{studentAns === 'N' ? 'N (Unattended)' : studentAns}</strong>
+                                        <span>{isCorrect ? "✅" : studentAns === 'N' ? "⚪" : "❌"}</span>
                                       </span>
                                     ) : (
                                       <span className="text-stone-400 italic">No ans</span>
