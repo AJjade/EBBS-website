@@ -7,7 +7,7 @@ import {
 import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
-  Play, StopCircle, Clock, CheckCircle, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
+  Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
   Edit, Trash2, Plus, X, Trash, RefreshCw, Globe
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
@@ -84,6 +84,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [offlineAnswersRaw, setOfflineAnswersRaw] = useState("");
   const [offlineSubmitError, setOfflineSubmitError] = useState("");
   const [offlineSubmitSuccess, setOfflineSubmitSuccess] = useState("");
+  const [showPendingStudents, setShowPendingStudents] = useState(false);
 
   useEffect(() => {
     loadQuizzes();
@@ -1122,11 +1123,26 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
       const lines = completed.map((a, index) => {
         const score = getDynamicScore(a, adminLeaderboardQuiz);
+        const end = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : 0;
+        const start = a.startTime || 0;
+        let durationStr = 'N/A';
+        if (start && end) {
+          const diff = Math.max(0, end - start);
+          const totalSecs = Math.floor(diff / 1000);
+          const hrs = Math.floor(totalSecs / 3600);
+          const mins = Math.floor((totalSecs % 3600) / 60);
+          const secs = totalSecs % 60;
+          const res = [];
+          if (hrs > 0) res.push(`${hrs}h`);
+          if (mins > 0) res.push(`${mins}m`);
+          if (secs > 0 || res.length === 0) res.push(`${secs}s`);
+          durationStr = res.join(' ');
+        }
         const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
-        return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${subTime}`;
+        return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${durationStr}\t${subTime}`;
       });
 
-      const header = "Rank\tRegistration Number\tName\tScore\tSubmission Time\n";
+      const header = "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\n";
       const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1168,13 +1184,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <th className="p-3">Reg. No</th>
                 <th className="p-3">Name</th>
                 <th className="p-3">Score</th>
+                <th className="p-3">Time Taken</th>
                 <th className="p-3">Submitted</th>
               </tr>
             </thead>
             <tbody>
               {adminLeaderboardAttempts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
+                  <td colSpan={6} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
                 </tr>
               ) : (
                 adminLeaderboardAttempts.filter(a => a.isCompleted).map((attempt, index) => (
@@ -1187,6 +1204,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
                     <td className="p-3 font-mono text-[#b87333] font-bold">
                       {getDynamicScore(attempt, adminLeaderboardQuiz)} / {adminLeaderboardQuiz.questions.length}
+                    </td>
+                    <td className="p-3 font-mono text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                      {(() => {
+                        const end = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).getTime() : 0;
+                        const start = attempt.startTime || 0;
+                        if (!start || !end) return 'N/A';
+                        const diff = Math.max(0, end - start);
+                        const totalSecs = Math.floor(diff / 1000);
+                        const hrs = Math.floor(totalSecs / 3600);
+                        const mins = Math.floor((totalSecs % 3600) / 60);
+                        const secs = totalSecs % 60;
+                        
+                        const res = [];
+                        if (hrs > 0) res.push(`${hrs}h`);
+                        if (mins > 0) res.push(`${mins}m`);
+                        if (secs > 0 || res.length === 0) res.push(`${secs}s`);
+                        return res.join(' ');
+                      })()}
                     </td>
                     <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
                       {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}
@@ -2650,17 +2685,70 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </h2>
                 <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
               </div>
-              <button 
-                onClick={() => setViewingLogsForQuiz(null)}
-                className="p-1 hover:bg-stone-200 text-stone-500 hover:text-stone-800 transition-colors rounded-sm"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setShowPendingStudents(!showPendingStudents)}
+                  className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                >
+                  {showPendingStudents ? 'Hide Pending' : 'Show Pending'}
+                </button>
+                <button 
+                  onClick={() => {
+                    setViewingLogsForQuiz(null);
+                    setShowPendingStudents(false);
+                  }}
+                  className="p-1 hover:bg-stone-200 text-stone-500 hover:text-stone-800 transition-colors rounded-sm cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="p-6">
-              {/* Logs Sub-Tabs */}
-              <div className="flex border-b border-stone-200 mb-6">
+              {showPendingStudents ? (
+                (() => {
+                  const allStudents = [
+                    ...Object.values(STUDENTS_A).map(s => ({ ...s, group: 'A' })),
+                    ...Object.values(STUDENTS_B).map(s => ({ ...s, group: 'B' }))
+                  ];
+                  const attemptMap = new Map();
+                  quizLogs.forEach(log => attemptMap.set(log.registrationNumber, log));
+                  const pendingStudents = allStudents.filter(s => !attemptMap.has(String(s.id)));
+
+                  return (
+                    <div>
+                      <h3 className="text-sm font-bold uppercase tracking-widest text-stone-800 mb-2 flex items-center gap-2">
+                        <Users className="w-4 h-4 text-[#b87333]" /> Pending Students ({pendingStudents.length})
+                      </h3>
+                      <p className="text-xs text-stone-500 mb-6">The following students have not yet logged in or started this exam.</p>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-2 pb-8 custom-scrollbar">
+                        {pendingStudents.map(student => (
+                          <div key={student.id} className="flex justify-between items-center p-3 border border-stone-200 rounded-sm bg-stone-50/50 hover:border-[#b87333]/30 transition-colors shadow-xs">
+                            <div>
+                              <div className="font-bold text-xs text-stone-800 uppercase">{student.name}</div>
+                              <div className="text-[10px] text-stone-500 font-mono mt-1 tracking-widest">REG: {student.id} &bull; GRP {student.group}</div>
+                            </div>
+                            <div className="text-[9px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-sm">
+                              Not Started
+                            </div>
+                          </div>
+                        ))}
+                        {pendingStudents.length === 0 && (
+                          <div className="col-span-full p-8 text-center text-emerald-600 font-bold uppercase tracking-widest border border-dashed border-emerald-200 bg-emerald-50/50 rounded-sm">
+                            <CheckCircle2 className="w-6 h-6 mx-auto mb-2 text-emerald-500" />
+                            All registered students have taken this exam.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : (
+                <>
+                  {/* Logs Sub-Tabs */}
+                  <div className="flex border-b border-stone-200 mb-6">
                 <button
                   type="button"
                   onClick={() => {
@@ -3041,6 +3129,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     </div>
                   </div>
                 </div>
+              )}
+              </>
               )}
 
               {/* Bottom Close Button */}
