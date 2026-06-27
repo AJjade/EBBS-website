@@ -139,11 +139,16 @@ export interface ConsolidatedGrade {
   id: string; // e.g. reg number or auto-generated
   name: string;
   registrationNumber: string;
-  quiz1Mark: number;
-  quiz2Mark: number;
-  offlineExamMark: number;
+  quiz1Mark?: number; // legacy
+  quiz2Mark?: number; // legacy
+  offlineExamMark?: number; // legacy
   group?: 'A' | 'B' | string;
   createdAt?: any;
+  // New dynamic properties for CSV upload
+  internals?: Record<string, number>; // e.g. { "Internal 1": 50, "Internal 2": 49 }
+  offlineAnswers?: Record<string, string>; // e.g. { "Q1": "A", "Q2": "B" }
+  offlineScore?: number;
+  totalScore?: number;
 }
 
 

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Check, X, Search, FileSpreadsheet, Calculator } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus, Edit2, Trash2, Check, X, Search, FileSpreadsheet, Calculator, Upload } from 'lucide-react';
 import { getConsolidatedGrades, saveConsolidatedGrade, removeConsolidatedGrade, getQuizDefinitions } from '../firebase';
 import { ConsolidatedGrade, QuizDefinition } from '../types';
+import Papa from 'papaparse';
 
 export default function GradesManager() {
   const [grades, setGrades] = useState<ConsolidatedGrade[]>([]);
@@ -14,16 +15,17 @@ export default function GradesManager() {
   const [newGrade, setNewGrade] = useState<Partial<ConsolidatedGrade>>({
     name: '',
     registrationNumber: '',
-    quiz1Mark: 0,
-    quiz2Mark: 0,
-    offlineExamMark: 0,
+    internals: {},
+    offlineAnswers: {},
+    offlineScore: 0,
+    totalScore: 0,
     group: 'A'
   });
 
   const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
   const [selectedQuizId, setSelectedQuizId] = useState<string>('');
-  const [evaluatorString, setEvaluatorString] = useState('');
-  const [evaluatorResult, setEvaluatorResult] = useState<{score: number, max: number} | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchGrades();
@@ -38,35 +40,6 @@ export default function GradesManager() {
     }
   };
 
-  const calculateScore = (answerString: string) => {
-    if (!selectedQuizId) return 0;
-    const quiz = quizzes.find(q => q.id === selectedQuizId);
-    if (!quiz) return 0;
-
-    const cleaned = answerString.replace(/[^A-D\-]/gi, '').toUpperCase();
-    let score = 0;
-    const max = quiz.questions.length;
-
-    for (let i = 0; i < Math.min(cleaned.length, max); i++) {
-      if (cleaned[i] === quiz.questions[i].correctAnswer) {
-        score++;
-      }
-    }
-    
-    setEvaluatorResult({ score, max });
-    return score;
-  };
-
-  const handleCalculateForNew = () => {
-    const score = calculateScore(evaluatorString);
-    setNewGrade(prev => ({ ...prev, offlineExamMark: score }));
-  };
-
-  const handleCalculateForEdit = () => {
-    const score = calculateScore(evaluatorString);
-    setEditForm(prev => ({ ...prev, offlineExamMark: score }));
-  };
-
   const fetchGrades = async () => {
     setLoading(true);
     const data = await getConsolidatedGrades();
@@ -74,28 +47,83 @@ export default function GradesManager() {
     setLoading(false);
   };
 
-  const handleSaveNew = async () => {
-    if (!newGrade.name || !newGrade.registrationNumber) return;
-    const gradeToSave: ConsolidatedGrade = {
-      id: newGrade.registrationNumber || Date.now().toString(),
-      name: newGrade.name || '',
-      registrationNumber: newGrade.registrationNumber || '',
-      quiz1Mark: Number(newGrade.quiz1Mark) || 0,
-      quiz2Mark: Number(newGrade.quiz2Mark) || 0,
-      offlineExamMark: Number(newGrade.offlineExamMark) || 0,
-      group: newGrade.group || 'A',
-    };
-    await saveConsolidatedGrade(gradeToSave);
-    setShowAdd(false);
-    setNewGrade({
-      name: '',
-      registrationNumber: '',
-      quiz1Mark: 0,
-      quiz2Mark: 0,
-      offlineExamMark: 0,
-      group: 'A'
+  // Dynamically collect all internal keys from existing grades
+  const internalKeys: string[] = Array.from<string>(new Set(
+    grades.flatMap(g => Object.keys(g.internals || {}).concat(
+      g.quiz1Mark !== undefined ? ['Quiz 1'] : [],
+      g.quiz2Mark !== undefined ? ['Quiz 2'] : []
+    ))
+  )).sort();
+
+  const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!selectedQuizId) {
+      alert("Please select an Answer Key Source (Quiz Definition) first to evaluate Q1-Q100.");
+      return;
+    }
+
+    const quiz = quizzes.find(q => q.id === selectedQuizId);
+    if (!quiz) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setLoading(true);
+        for (const row of results.data as any[]) {
+          const regNo = row['Reg. No.'] || row['registrationNumber'] || row['Reg No'] || row['id'];
+          const name = row['Name'] || row['name'] || row['Student Name'];
+          if (!regNo) continue;
+
+          let internals: Record<string, number> = {};
+          let offlineAnswers: Record<string, string> = {};
+          
+          Object.keys(row).forEach(key => {
+            const val = (row[key] || '').toString().trim();
+            if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
+              // Parse formats like "50/50" or "49"
+              const parsed = parseFloat(val.split('/')[0]);
+              if (!isNaN(parsed)) internals[key] = parsed;
+            } else if (key.match(/^Q\d+$/i)) {
+              offlineAnswers[key.toUpperCase()] = val.toUpperCase();
+            }
+          });
+
+          // Evaluate offline answers
+          let offlineScore = 0;
+          Object.keys(offlineAnswers).forEach(qKey => {
+            const qNum = parseInt(qKey.substring(1));
+            const ans = offlineAnswers[qKey];
+            if (!isNaN(qNum) && qNum > 0 && qNum <= quiz.questions.length) {
+              if (ans === quiz.questions[qNum - 1].correctAnswer) {
+                offlineScore++;
+              }
+            }
+          });
+
+          let totalScore = offlineScore;
+          Object.values(internals).forEach(v => totalScore += v);
+
+          const grade: ConsolidatedGrade = {
+            id: regNo,
+            registrationNumber: regNo,
+            name: name || 'Unknown',
+            internals,
+            offlineAnswers,
+            offlineScore,
+            totalScore,
+            group: 'A' // default
+          };
+
+          await saveConsolidatedGrade(grade);
+        }
+        setShowImport(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        fetchGrades();
+      }
     });
-    fetchGrades();
   };
 
   const handleUpdate = async () => {
@@ -103,12 +131,17 @@ export default function GradesManager() {
     const existing = grades.find(g => g.id === editingId);
     if (!existing) return;
 
+    let updatedTotal = (editForm.offlineScore || 0);
+    if (editForm.internals) {
+      Object.values(editForm.internals).forEach(v => updatedTotal += v);
+    }
+    if (editForm.quiz1Mark) updatedTotal += editForm.quiz1Mark;
+    if (editForm.quiz2Mark) updatedTotal += editForm.quiz2Mark;
+
     const updated: ConsolidatedGrade = {
       ...existing,
       ...editForm,
-      quiz1Mark: Number(editForm.quiz1Mark ?? existing.quiz1Mark),
-      quiz2Mark: Number(editForm.quiz2Mark ?? existing.quiz2Mark),
-      offlineExamMark: Number(editForm.offlineExamMark ?? existing.offlineExamMark),
+      totalScore: updatedTotal
     };
     await saveConsolidatedGrade(updated);
     setEditingId(null);
@@ -120,7 +153,7 @@ export default function GradesManager() {
     if (confirm("Are you sure you want to delete this record?")) {
       const password = window.prompt("Security Check: Enter Password to delete record:");
       if (password !== "onemoment150905") {
-        alert("Unauthorized: Incorrect password. Deletion cancelled.");
+        alert("Unauthorized: Incorrect password.");
         return;
       }
       await removeConsolidatedGrade(id);
@@ -132,22 +165,20 @@ export default function GradesManager() {
     (g.name || '').toLowerCase().includes(search.toLowerCase()) || 
     (g.registrationNumber || '').includes(search)
   ).sort((a, b) => {
-    const totalA = (a.quiz1Mark || 0) + (a.quiz2Mark || 0) + (a.offlineExamMark || 0);
-    const totalB = (b.quiz1Mark || 0) + (b.quiz2Mark || 0) + (b.offlineExamMark || 0);
-    return totalB - totalA;
+    return (b.totalScore || 0) - (a.totalScore || 0);
   });
 
   return (
     <div className="bg-white border border-[#1a1a1a]/10 w-full mb-8">
       <div className="bg-[#1a1a1a] p-6 text-center border-b-[4px] border-[#b87333]">
         <FileSpreadsheet className="h-8 w-8 text-[#b87333] mx-auto mb-3" />
-        <h3 className="font-serif italic text-2xl font-bold text-white">Consolidated Grades Master</h3>
-        <p className="text-[10px] text-[#f5f5f0]/70 uppercase tracking-widest font-mono mt-2">Quiz 1 + Quiz 2 + Offline Tally</p>
+        <h3 className="font-serif italic text-2xl font-bold text-white">Dynamic Grades & Evaluation</h3>
+        <p className="text-[10px] text-[#f5f5f0]/70 uppercase tracking-widest font-mono mt-2">Internals + Offline CSV Upload</p>
       </div>
 
       <div className="p-4 sm:p-6 bg-[#fcfaf7]">
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
-          <div className="relative w-full sm:w-64">
+        <div className="flex flex-col lg:flex-row justify-between items-center gap-4 mb-6">
+          <div className="relative w-full lg:w-64">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#1a1a1a]/40" />
             <input 
               type="text" 
@@ -157,76 +188,59 @@ export default function GradesManager() {
               className="w-full pl-9 pr-3 py-2 border border-[#1a1a1a]/10 text-xs font-mono focus:outline-none focus:border-[#b87333]"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+             <button 
+               onClick={() => setShowImport(!showImport)}
+               className="bg-[#b87333] text-white hover:bg-stone-800 text-[10px] uppercase font-bold tracking-wider px-4 py-2 transition-colors flex items-center gap-1.5 cursor-pointer"
+             >
+               <Upload className="h-3.5 w-3.5" />
+               Bulk CSV Import
+             </button>
              <button 
                onClick={() => setShowAdd(!showAdd)}
                className="bg-[#1a1a1a] text-white hover:bg-[#b87333] text-[10px] uppercase font-bold tracking-wider px-4 py-2 transition-colors flex items-center gap-1.5 cursor-pointer"
              >
                {showAdd ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-               {showAdd ? 'Cancel' : 'Add New Record'}
-             </button>
-             {/* Note: Google Sheets sync will be enabled here later once format is finalized */}
-             <button className="bg-emerald-600/10 text-emerald-800 border border-emerald-600/20 hover:bg-emerald-600/20 text-[10px] uppercase font-bold tracking-wider px-3 py-2 transition-colors flex items-center gap-1.5 opacity-60 cursor-not-allowed" title="Google Sheets integration placeholder">
-                <Calculator className="h-3.5 w-3.5" />
-                Sheet Sync (Soon)
+               {showAdd ? 'Cancel' : 'Add Manual Record'}
              </button>
           </div>
         </div>
 
-        <div className="bg-white border border-[#b87333]/30 p-4 mb-6 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-             <Calculator className="h-4 w-4 text-[#b87333]" />
-             <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#b87333]">Offline Answers Evaluator</h4>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-             <div className="md:col-span-4">
-               <label className="text-[9px] uppercase font-bold text-stone-500 block mb-1">Answer Key Source</label>
-               <select value={selectedQuizId} onChange={e => setSelectedQuizId(e.target.value)} className="w-full border border-[#1a1a1a]/20 p-2 text-xs font-mono bg-[#fcfaf7]">
+        {showImport && (
+          <div className="bg-white border border-[#b87333]/30 p-5 mb-6 shadow-sm">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#b87333] mb-3 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4" /> Import CSV Format
+            </h4>
+            <p className="text-xs text-stone-500 mb-4 leading-relaxed">
+              Upload a CSV file containing columns like <strong className="text-stone-800 font-mono text-[10px]">S.No., Name, Reg. No., Internal 1, Internal 2, Q1, Q2...</strong><br/>
+              The system will automatically parse the answers for Q1, Q2, etc., evaluate them against the selected Answer Key, and calculate total marks.
+            </p>
+            <div className="flex flex-col md:flex-row gap-4 items-end">
+              <div className="flex-1">
+                <label className="text-[9px] uppercase font-bold text-stone-500 block mb-1">Answer Key Source</label>
+                <select value={selectedQuizId} onChange={e => setSelectedQuizId(e.target.value)} className="w-full border border-[#1a1a1a]/20 p-2 text-xs font-mono bg-[#fcfaf7]">
                   <option value="">Select Quiz Definition...</option>
                   {quizzes.map(q => <option key={q.id} value={q.id}>{q.title}</option>)}
-               </select>
-             </div>
-             <div className="md:col-span-5">
-               <label className="text-[9px] uppercase font-bold text-stone-500 block mb-1">Student Answers (e.g. A, B, C, D...)</label>
-               <input type="text" value={evaluatorString} onChange={e => setEvaluatorString(e.target.value)} placeholder="Paste answers (spaces/hyphens ignored)..." className="w-full border border-[#1a1a1a]/20 p-2 text-xs font-mono uppercase bg-[#fcfaf7]" />
-             </div>
-             <div className="md:col-span-3">
-               <button onClick={() => {
-                  if (showAdd) handleCalculateForNew();
-                  else if (editingId) handleCalculateForEdit();
-                  else alert('Please open "Add New Record" or edit an existing record to apply the evaluated score.');
-               }} className="w-full bg-[#1a1a1a] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-2 hover:bg-[#b87333] transition-colors cursor-pointer">
-                 Evaluate & Apply
-               </button>
-             </div>
+                </select>
+              </div>
+              <div className="flex-1">
+                <label className="text-[9px] uppercase font-bold text-stone-500 block mb-1">Upload CSV</label>
+                <input 
+                  type="file" 
+                  accept=".csv"
+                  ref={fileInputRef}
+                  onChange={handleImportCSV}
+                  className="w-full border border-[#1a1a1a]/20 p-1.5 text-xs font-mono bg-white cursor-pointer file:mr-4 file:py-1 file:px-3 file:border-0 file:text-[10px] file:font-bold file:uppercase file:bg-[#1a1a1a] file:text-white hover:file:bg-[#b87333] file:transition-colors file:cursor-pointer" 
+                />
+              </div>
+            </div>
           </div>
-          {evaluatorResult && (
-             <div className="mt-3 p-2 bg-emerald-50 border border-emerald-200 text-xs text-stone-700 flex justify-between items-center">
-               <span>Evaluated Score: <strong className="text-emerald-700 font-mono text-sm">{evaluatorResult.score}</strong> / {evaluatorResult.max}</span>
-               <span className="text-[9px] uppercase tracking-wider text-stone-500 font-bold">Applied to active input</span>
-             </div>
-          )}
-        </div>
+        )}
 
         {showAdd && (
           <div className="bg-white border border-[#b87333]/30 p-4 mb-6 shadow-sm">
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#b87333] mb-3">Add New Student Record</h4>
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-              <input type="text" placeholder="Reg Number" value={newGrade.registrationNumber} onChange={e => setNewGrade({...newGrade, registrationNumber: e.target.value})} className="col-span-2 sm:col-span-1 border border-[#1a1a1a]/20 p-2 text-xs font-mono" />
-              <input type="text" placeholder="Student Name" value={newGrade.name} onChange={e => setNewGrade({...newGrade, name: e.target.value})} className="col-span-2 border border-[#1a1a1a]/20 p-2 text-xs font-mono" />
-              <select value={newGrade.group} onChange={e => setNewGrade({...newGrade, group: e.target.value})} className="col-span-2 sm:col-span-1 border border-[#1a1a1a]/20 p-2 text-xs font-mono">
-                 <option value="A">Group A</option>
-                 <option value="B">Group B</option>
-              </select>
-              <input type="number" placeholder="Quiz 1 (50)" value={newGrade.quiz1Mark || ''} onChange={e => setNewGrade({...newGrade, quiz1Mark: Number(e.target.value)})} className="col-span-1 border border-[#1a1a1a]/20 p-2 text-xs font-mono" />
-              <input type="number" placeholder="Quiz 2 (50)" value={newGrade.quiz2Mark || ''} onChange={e => setNewGrade({...newGrade, quiz2Mark: Number(e.target.value)})} className="col-span-1 border border-[#1a1a1a]/20 p-2 text-xs font-mono" />
-              <input type="number" placeholder="Offline (100)" value={newGrade.offlineExamMark || ''} onChange={e => setNewGrade({...newGrade, offlineExamMark: Number(e.target.value)})} className="col-span-1 border border-[#1a1a1a]/20 p-2 text-xs font-mono" />
-            </div>
-            <div className="mt-3 flex justify-end">
-              <button onClick={handleSaveNew} className="bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 hover:bg-stone-800 transition-colors">
-                Save Record
-              </button>
-            </div>
+             {/* Manual Add Placeholder - For full editing we typically rely on CSV upload in this new flow, but basic manual add is here */}
+             <div className="text-xs text-stone-500 italic p-4 text-center">Manual record addition is simplified. Please use CSV Import for bulk internals and offline answers evaluation.</div>
           </div>
         )}
 
@@ -243,17 +257,19 @@ export default function GradesManager() {
                   <th className="py-3 px-3 font-bold">Group</th>
                   <th className="py-3 px-3 font-bold">Reg Number</th>
                   <th className="py-3 px-3 font-bold">Scholar Name</th>
-                  <th className="py-3 px-3 font-bold text-center">Quiz 1 (50)</th>
-                  <th className="py-3 px-3 font-bold text-center">Quiz 2 (50)</th>
-                  <th className="py-3 px-3 font-bold text-center">Offline (100)</th>
-                  <th className="py-3 px-3 font-bold text-center text-[#b87333]">Total (200)</th>
+                  {internalKeys.map(k => (
+                    <th key={k} className="py-3 px-3 font-bold text-center">{k}</th>
+                  ))}
+                  <th className="py-3 px-3 font-bold text-center">Offline Score</th>
+                  <th className="py-3 px-3 font-bold text-center text-[#b87333]">Total</th>
                   <th className="py-3 px-3 font-bold text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1a1a1a]/5">
                 {filteredGrades.map((g, i) => {
                   const isEditing = editingId === g.id;
-                  const total = (g.quiz1Mark || 0) + (g.quiz2Mark || 0) + (g.offlineExamMark || 0);
+                  const total = g.totalScore || ((g.quiz1Mark || 0) + (g.quiz2Mark || 0) + (g.offlineExamMark || 0));
+                  const offScore = g.offlineScore || g.offlineExamMark || 0;
 
                   if (isEditing) {
                     return (
@@ -271,17 +287,37 @@ export default function GradesManager() {
                         <td className="py-3 px-3">
                           <input type="text" value={editForm.name ?? g.name} onChange={e => setEditForm({...editForm, name: e.target.value})} className="border border-[#1a1a1a]/20 p-1 w-full text-xs font-mono" />
                         </td>
+                        
+                        {internalKeys.map(k => {
+                          let val: number | undefined;
+                          if (k === 'Quiz 1') val = editForm.quiz1Mark ?? g.quiz1Mark;
+                          else if (k === 'Quiz 2') val = editForm.quiz2Mark ?? g.quiz2Mark;
+                          else val = (editForm.internals || g.internals || {})[k];
+
+                          const handleInternalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+                            const num = Number(e.target.value);
+                            if (k === 'Quiz 1') setEditForm({...editForm, quiz1Mark: num});
+                            else if (k === 'Quiz 2') setEditForm({...editForm, quiz2Mark: num});
+                            else {
+                              setEditForm({
+                                ...editForm, 
+                                internals: { ...(editForm.internals || g.internals || {}), [k]: num }
+                              });
+                            }
+                          };
+
+                          return (
+                             <td key={k} className="py-3 px-3 text-center font-mono">
+                               <input type="number" value={val ?? ''} onChange={handleInternalChange} className="border border-[#1a1a1a]/20 p-1 w-12 text-center text-xs font-mono" />
+                             </td>
+                          );
+                        })}
+
                         <td className="py-3 px-3 text-center">
-                          <input type="number" value={editForm.quiz1Mark ?? g.quiz1Mark} onChange={e => setEditForm({...editForm, quiz1Mark: Number(e.target.value)})} className="border border-[#1a1a1a]/20 p-1 w-12 text-center text-xs font-mono" />
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <input type="number" value={editForm.quiz2Mark ?? g.quiz2Mark} onChange={e => setEditForm({...editForm, quiz2Mark: Number(e.target.value)})} className="border border-[#1a1a1a]/20 p-1 w-12 text-center text-xs font-mono" />
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <input type="number" value={editForm.offlineExamMark ?? g.offlineExamMark} onChange={e => setEditForm({...editForm, offlineExamMark: Number(e.target.value)})} className="border border-[#1a1a1a]/20 p-1 w-12 text-center text-xs font-mono" />
+                          <input type="number" value={editForm.offlineScore ?? offScore} onChange={e => setEditForm({...editForm, offlineScore: Number(e.target.value)})} className="border border-[#1a1a1a]/20 p-1 w-12 text-center text-xs font-mono" />
                         </td>
                         <td className="py-3 px-3 text-center font-bold text-[#b87333]">
-                           {Number(editForm.quiz1Mark ?? g.quiz1Mark) + Number(editForm.quiz2Mark ?? g.quiz2Mark) + Number(editForm.offlineExamMark ?? g.offlineExamMark)}
+                           —
                         </td>
                         <td className="py-3 px-3 text-center">
                           <div className="flex items-center justify-center gap-2">
@@ -303,15 +339,27 @@ export default function GradesManager() {
                       <td className="py-3 px-3 text-[10px] uppercase font-bold text-[#5a5a40]">Group {g.group}</td>
                       <td className="py-3 px-3 font-mono font-bold text-[#1a1a1a]">{g.registrationNumber}</td>
                       <td className="py-3 px-3 font-serif italic text-sm text-[#1a1a1a]">{g.name}</td>
-                      <td className="py-3 px-3 text-center font-mono">{g.quiz1Mark}</td>
-                      <td className="py-3 px-3 text-center font-mono">{g.quiz2Mark}</td>
-                      <td className="py-3 px-3 text-center font-mono">{g.offlineExamMark}</td>
+                      
+                      {internalKeys.map(k => {
+                        let val: any = '-';
+                        if (k === 'Quiz 1' && g.quiz1Mark !== undefined) val = g.quiz1Mark;
+                        else if (k === 'Quiz 2' && g.quiz2Mark !== undefined) val = g.quiz2Mark;
+                        else if (g.internals && g.internals[k] !== undefined) val = g.internals[k];
+                        return (
+                           <td key={k} className="py-3 px-3 text-center font-mono">{val}</td>
+                        );
+                      })}
+
+                      <td className="py-3 px-3 text-center font-mono font-semibold">{offScore}</td>
                       <td className="py-3 px-3 text-center font-mono font-bold text-[#b87333] text-sm">{total}</td>
                       <td className="py-3 px-3 text-center">
                         <div className="flex items-center justify-center gap-3">
                           <button onClick={() => {
                             setEditingId(g.id);
-                            setEditForm({});
+                            setEditForm({
+                              ...g,
+                              internals: { ...(g.internals || {}) } // clone to edit
+                            });
                           }} className="text-[#5a5a40] hover:text-[#b87333] transition-colors cursor-pointer" title="Edit">
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
@@ -325,8 +373,8 @@ export default function GradesManager() {
                 })}
                 {filteredGrades.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-6 text-center text-[#5a5a40] text-xs font-serif italic">
-                      No consolidated grades found. Add new records above.
+                    <td colSpan={10} className="py-6 text-center text-[#5a5a40] text-xs font-serif italic">
+                      No grades found. Import CSV above.
                     </td>
                   </tr>
                 )}

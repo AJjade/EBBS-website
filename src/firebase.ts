@@ -2046,7 +2046,14 @@ export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
       return [];
     }
   } else {
-    return getSimData<ConsolidatedGrade>('consolidated_grades', []);
+    const list = getSimData<ConsolidatedGrade>('consolidated_grades', [
+      { id: 'DN1001', name: 'Dinesh Nehemiah', registrationNumber: 'DN1001', internals: {}, offlineAnswers: {}, offlineScore: 0, totalScore: 0, group: 'A' }
+    ]);
+    if (!list.find(g => g.name === 'Dinesh Nehemiah')) {
+      list.push({ id: 'DN1001', name: 'Dinesh Nehemiah', registrationNumber: 'DN1001', internals: {}, offlineAnswers: {}, offlineScore: 0, totalScore: 0, group: 'A' });
+      saveSimData('consolidated_grades', list);
+    }
+    return list;
   }
 }
 
