@@ -11,6 +11,7 @@ export default function OfflineTestManager() {
   
   const [loading, setLoading] = useState(false);
   const [isCreatingTestSet, setIsCreatingTestSet] = useState(false);
+  const [editingTestSetId, setEditingTestSetId] = useState<string | null>(null);
   
   const [newTestTitle, setNewTestTitle] = useState('');
   const [newTestQuestions, setNewTestQuestions] = useState('');
@@ -52,6 +53,23 @@ export default function OfflineTestManager() {
       }
     }
     return parsed;
+  };
+
+  const calculateScore = (answers: Record<string, string>, internals: Record<string, number>, testSet: OfflineTestSet) => {
+    let offlineScore = 0;
+    testSet.questions.forEach((q: any, idx) => {
+       const qKey = `Q${q.qNum || (idx + 1)}`;
+       const ans = answers[qKey]?.toUpperCase();
+       if (ans) {
+         const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
+         if (correctAnswers.includes(ans)) {
+           offlineScore++;
+         }
+       }
+    });
+
+    const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+    return { offlineScore, totalScore: offlineScore + internalsTotal };
   };
 
   const handleCreateTestSet = async (e: React.FormEvent) => {
@@ -119,15 +137,28 @@ export default function OfflineTestManager() {
 
     setLoading(true);
     const newTestSet: OfflineTestSet = {
-      id: Date.now().toString(),
+      id: editingTestSetId || Date.now().toString(),
       title: newTestTitle.trim(),
       questions,
-      createdAt: new Date().toISOString()
+      createdAt: editingTestSetId ? (testSets.find(t => t.id === editingTestSetId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
     };
 
     await saveOfflineTestSet(newTestSet);
+    
+    if (editingTestSetId) {
+      const existingResults = await getOfflineStudentResults(newTestSet.id);
+      for (const r of existingResults) {
+        const { offlineScore, totalScore } = calculateScore(r.answers || (r as any).offlineAnswers || {}, r.internals || {}, newTestSet);
+        r.offlineScore = offlineScore;
+        r.totalScore = totalScore;
+        await saveOfflineStudentResult(r);
+      }
+      await fetchResults(newTestSet.id);
+    }
+    
     await fetchTestSets();
     setIsCreatingTestSet(false);
+    setEditingTestSetId(null);
     setNewTestTitle('');
     setNewTestQuestions('');
     setNewTestAnswerKey('');
@@ -148,21 +179,30 @@ export default function OfflineTestManager() {
     setLoading(false);
   };
 
-  const calculateScore = (answers: Record<string, string>, internals: Record<string, number>, testSet: OfflineTestSet) => {
-    let offlineScore = 0;
-    testSet.questions.forEach((q: any, idx) => {
-       const qKey = `Q${q.qNum || (idx + 1)}`;
-       const ans = answers[qKey]?.toUpperCase();
-       if (ans) {
-         const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
-         if (correctAnswers.includes(ans)) {
-           offlineScore++;
-         }
-       }
-    });
-
-    const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
-    return { offlineScore, totalScore: offlineScore + internalsTotal };
+  const handleEditTestSet = (id: string) => {
+    const testSet = testSets.find(t => t.id === id);
+    if (!testSet) return;
+    
+    setNewTestTitle(testSet.title);
+    
+    const qText = testSet.questions.map((q: any) => {
+      let str = `### ${q.qNum || ''}. ${q.text}\n\n`;
+      if (q.options && (q.options.A || q.options.B || q.options.C || q.options.D)) {
+         if (q.options.A) str += `A) ${q.options.A}\n`;
+         if (q.options.B) str += `B) ${q.options.B}\n`;
+         if (q.options.C) str += `C) ${q.options.C}\n`;
+         if (q.options.D) str += `D) ${q.options.D}\n`;
+      }
+      return str.trim();
+    }).join('\n\n');
+    
+    setNewTestQuestions(qText);
+    
+    const aText = testSet.questions.map((q: any) => `${q.qNum || ''}-${q.correctAnswer}`).join('\n');
+    setNewTestAnswerKey(aText);
+    
+    setEditingTestSetId(id);
+    setIsCreatingTestSet(true);
   };
 
   const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -272,7 +312,17 @@ export default function OfflineTestManager() {
        <div className="flex justify-between items-center mb-6">
          <h2 className="text-xl font-serif font-bold text-[#1a1a1a]">Offline Test Manager</h2>
          <button
-           onClick={() => setIsCreatingTestSet(!isCreatingTestSet)}
+           onClick={() => {
+             if (isCreatingTestSet) {
+                setIsCreatingTestSet(false);
+                setEditingTestSetId(null);
+                setNewTestTitle('');
+                setNewTestQuestions('');
+                setNewTestAnswerKey('');
+             } else {
+                setIsCreatingTestSet(true);
+             }
+           }}
            className="px-4 py-2 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center space-x-2"
          >
            {isCreatingTestSet ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -282,7 +332,7 @@ export default function OfflineTestManager() {
 
        {isCreatingTestSet && (
          <div className="bg-white border border-[#1a1a1a]/10 p-6">
-           <h3 className="font-serif italic font-bold text-lg mb-4 text-[#b87333]">Create New Offline Test Set</h3>
+           <h3 className="font-serif italic font-bold text-lg mb-4 text-[#b87333]">{editingTestSetId ? 'Edit Offline Test Set' : 'Create New Offline Test Set'}</h3>
            <form onSubmit={handleCreateTestSet} className="space-y-4">
              <div>
                <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Title</label>
@@ -357,6 +407,13 @@ D) Option 4`}
                 <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} disabled={loading} />
               </label>
               <button
+                onClick={() => handleEditTestSet(selectedTestSetId)}
+                className="px-4 py-2 bg-white text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#1a1a1a]/10 hover:border-[#b87333]"
+              >
+                <Edit2 className="h-4 w-4" />
+                <span>Edit Test</span>
+              </button>
+              <button
                 onClick={() => handleDeleteTestSet(selectedTestSetId)}
                 className="px-4 py-2 bg-[#fbf0f0] text-[#8a2020] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#e8baba] hover:bg-[#f5e0e0]"
               >
@@ -375,7 +432,7 @@ D) Option 4`}
                    <th className="p-3">Reg No.</th>
                    <th className="p-3">Name</th>
                    <th className="p-3">Internals</th>
-                   <th className="p-3">Q1-Q100 Score</th>
+                   <th className="p-3">Q1-Q{testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100} Score</th>
                    <th className="p-3">Total Score</th>
                    <th className="p-3 text-right">Actions</th>
                 </tr>
@@ -427,7 +484,10 @@ D) Option 4`}
                               </div>
                             )}
                          </td>
-                         <td className="p-3 text-lg font-serif font-black">{res.totalScore}</td>
+                         <td className="p-3 text-lg font-serif font-black">
+                           {res.totalScore}
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100) + (res.internals ? Object.keys(res.internals).length * 50 : 0)}</span>
+                         </td>
                          <td className="p-3 text-right">
                            {isEditing ? (
                              <div className="flex justify-end space-x-2">
