@@ -58,17 +58,58 @@ export default function OfflineTestManager() {
     e.preventDefault();
     if (!newTestTitle.trim()) return alert("Title is required");
     
-    const parsedQuestions = parseTextOptions(newTestQuestions);
+    // Parse Questions
+    const questionsMatch = newTestQuestions.match(/###\s*(\d+)\.[\s\S]*?(?=(?:###\s*\d+\.|$))/gi);
+    const parsedQuestions: any[] = [];
+    
+    if (questionsMatch) {
+      questionsMatch.forEach(qm => {
+        const lines = qm.split('\n').map(l => l.trim()).filter(l => l);
+        const numMatch = lines[0].match(/###\s*(\d+)\./i);
+        if (!numMatch) return;
+        const number = parseInt(numMatch[1]);
+        const text = lines[0].replace(/###\s*\d+\.\s*/i, '').trim();
+        const aMatch = lines.find(l => l.toUpperCase().startsWith('A)'));
+        const bMatch = lines.find(l => l.toUpperCase().startsWith('B)'));
+        const cMatch = lines.find(l => l.toUpperCase().startsWith('C)'));
+        const dMatch = lines.find(l => l.toUpperCase().startsWith('D)'));
+        
+        parsedQuestions[number] = {
+          text,
+          options: {
+            A: aMatch ? aMatch.substring(2).trim() : '',
+            B: bMatch ? bMatch.substring(2).trim() : '',
+            C: cMatch ? cMatch.substring(2).trim() : '',
+            D: dMatch ? dMatch.substring(2).trim() : '',
+          }
+        };
+      });
+    } else {
+      // Fallback for simple line-by-line parsing if the strict format isn't used
+      const lines = newTestQuestions.split('\n').map(l => l.trim()).filter(l => l);
+      for (const line of lines) {
+        const match = line.match(/^(?:###\s*)?(?:Q)?(\d+)[\-\.\)\s]+(.+)$/i);
+        if (match) {
+           parsedQuestions[parseInt(match[1])] = { text: match[2] };
+        }
+      }
+    }
+
     const parsedAnswers = parseTextOptions(newTestAnswerKey);
 
-    const questions: { text: string; correctAnswer: string }[] = [];
+    const questions: any[] = [];
     
     // Support up to 100 questions, based on whatever is provided
-    for (let i = 1; i <= 100; i++) {
-       const qText = parsedQuestions[i];
+    for (let i = 1; i <= 150; i++) {
+       const qObj = parsedQuestions[i];
        const aText = parsedAnswers[i];
-       if (qText && aText) {
-         questions.push({ text: qText, correctAnswer: aText.toUpperCase() });
+       if (qObj && aText) {
+         questions.push({ 
+           qNum: i,
+           text: qObj.text, 
+           options: qObj.options,
+           correctAnswer: aText.toUpperCase() 
+         });
        }
     }
 
@@ -109,8 +150,8 @@ export default function OfflineTestManager() {
 
   const calculateScore = (answers: Record<string, string>, internals: Record<string, number>, testSet: OfflineTestSet) => {
     let offlineScore = 0;
-    testSet.questions.forEach((q, idx) => {
-       const qKey = `Q${idx + 1}`;
+    testSet.questions.forEach((q: any, idx) => {
+       const qKey = `Q${q.qNum || (idx + 1)}`;
        const ans = answers[qKey]?.toUpperCase();
        if (ans === q.correctAnswer) {
          offlineScore++;
@@ -158,8 +199,8 @@ export default function OfflineTestManager() {
           });
 
           let offlineScore = 0;
-          testSet.questions.forEach((q, idx) => {
-             const qKey = `Q${idx + 1}`;
+          testSet.questions.forEach((q: any, idx) => {
+             const qKey = `Q${q.qNum || (idx + 1)}`;
              const ans = answers[qKey]?.toUpperCase();
              if (ans === q.correctAnswer) {
                offlineScore++;
@@ -256,8 +297,12 @@ export default function OfflineTestManager() {
                    value={newTestQuestions}
                    onChange={e => setNewTestQuestions(e.target.value)}
                    className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
-                   placeholder={`1. What is the...
-2. Where did...`}
+                   placeholder={`### 1. Question text?
+
+A) Option 1
+B) Option 2
+C) Option 3
+D) Option 4`}
                  />
                </div>
                <div>

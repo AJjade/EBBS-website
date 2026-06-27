@@ -139,7 +139,14 @@ export interface OfflineTestSet {
   id: string;
   title: string;
   questions: {
+    qNum?: number;
     text: string;
+    options?: {
+      A: string;
+      B: string;
+      C: string;
+      D: string;
+    };
     correctAnswer: string;
   }[];
   createdAt: any;

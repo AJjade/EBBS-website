@@ -190,7 +190,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                   onClick={() => setExpandedSection(!expandedSection)}
                   className="w-full py-4 px-6 bg-[#f5f5f0] hover:bg-[#fbf5ee] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors"
                 >
-                  <span>View Offline Exam Questionnaire ({student.offlineAnswers ? Object.keys(student.offlineAnswers).length : 0} Questions Evaluated)</span>
+                  <span>View Offline Exam Questionnaire ({student.answers ? Object.keys(student.answers).length : (student.offlineAnswers ? Object.keys(student.offlineAnswers).length : 0)} Questions Evaluated)</span>
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
                 </button>
 
@@ -203,26 +203,48 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                           <th className="py-3 px-4 font-bold">Your Answer</th>
                           <th className="py-3 px-4 font-bold">Key</th>
                           <th className="py-3 px-4 font-bold text-center">Status</th>
-                          <th className="py-3 px-4 font-bold max-w-md">Question Text</th>
+                          <th className="py-3 px-4 font-bold w-1/2">Question</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#1a1a1a]/5">
                         {selectedQuiz.questions.map((q, idx) => {
-                          const qNum = idx + 1;
-                          let marked = (student.offlineAnswers && student.offlineAnswers[`Q${qNum}`]) || '—';
+                          const qNum = q.qNum || (idx + 1);
+                          let marked = '—';
+                          if (student.answers) {
+                             marked = student.answers[`Q${qNum}`] || student.answers[`${qNum}`] || '—';
+                          } else if (student.offlineAnswers) {
+                             marked = student.offlineAnswers[`Q${qNum}`] || student.offlineAnswers[`${qNum}`] || '—';
+                          }
+                          
                           if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
                           const isUnattended = marked.startsWith('—');
                           const ok = marked.toUpperCase() === q.correctAnswer;
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
-                              <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a]">Q{qNum}</td>
-                              <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>{marked}</td>
-                              <td className="py-3 px-4 font-mono text-[#5a5a40]">{q.correctAnswer}</td>
-                              <td className="py-3 px-4 text-center">
+                              <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
+                              <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>
+                                <span className="font-bold">{marked}</span>
+                                {q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
+                              </td>
+                              <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
+                                <span className="font-bold">{q.correctAnswer}</span>
+                                {q.options && q.options[q.correctAnswer as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 font-sans opacity-80">{q.options[q.correctAnswer as 'A'|'B'|'C'|'D']}</div> : null}
+                              </td>
+                              <td className="py-3 px-4 text-center align-top">
                                 {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : (isUnattended ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}
                               </td>
-                              <td className="py-3 px-4 font-serif italic text-[#5a5a40] max-w-md truncate" title={q.text}>{q.text}</td>
+                              <td className="py-3 px-4 align-top">
+                                <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
+                                {q.options && (
+                                  <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
+                                    <div className={q.correctAnswer === 'A' ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
+                                    <div className={q.correctAnswer === 'B' ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
+                                    <div className={q.correctAnswer === 'C' ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
+                                    <div className={q.correctAnswer === 'D' ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
+                                  </div>
+                                )}
+                              </td>
                             </tr>
                           )
                         })}
