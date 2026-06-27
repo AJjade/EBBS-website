@@ -241,6 +241,10 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
   const handleDelete = async (postId: string) => {
     if (confirm('Are you absolutely certain you want to remove this academic commentary?')) {
+      if (currentUser?.role !== 'admin') {
+        alert("Unauthorized: Administrator access required.");
+        return;
+      }
       const password = window.prompt("Security Check: Enter Password to delete post:");
       if (password !== "onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");

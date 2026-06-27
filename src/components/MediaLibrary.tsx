@@ -119,6 +119,10 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
 
   const handleDelete = async (id: string) => {
     if (confirm('Verify: expunge this educational asset from the seminary archives?')) {
+      if (currentUser?.role !== 'admin') {
+        alert("Unauthorized: Administrator access required.");
+        return;
+      }
       const password = window.prompt("Security Check: Enter Password to delete resource:");
       if (password !== "onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");

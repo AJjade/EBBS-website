@@ -48,9 +48,14 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     if (!lookupValue.trim()) return;
     
     if (lookupValue.trim().toLowerCase() === 'onemoment150905') {
-       setViewingTeacherDashboard(true);
-       setSearchTriggered(true);
-       return;
+       if (currentUser?.role === 'admin') {
+         setViewingTeacherDashboard(true);
+         setSearchTriggered(true);
+         return;
+       } else {
+         alert("Unauthorized: Administrator access required.");
+         return;
+       }
     }
     
     setViewingTeacherDashboard(false);

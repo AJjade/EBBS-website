@@ -136,6 +136,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const confirmReset = window.confirm(`Are you sure you want to COMPLETELY RESET the attempt for ${log.studentName} (${log.registrationNumber})? This will delete all their current answers, and they will start the exam fresh.`);
     if (!confirmReset) return;
 
+    if (currentUser?.role !== 'admin') {
+      alert("Unauthorized: Administrator access required.");
+      return;
+    }
+
     const password = window.prompt("Security Check: Enter Password to perform Reset Fresh:");
     if (password !== "onemoment150905") {
       alert("Unauthorized: Incorrect password. Reset cancelled.");
@@ -324,6 +329,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   const handleDeleteQuiz = async (quizId: string) => {
     if (window.confirm("Are you sure you want to permanently delete this quiz module? This cannot be undone.")) {
+      if (currentUser?.role !== 'admin') {
+        alert("Unauthorized: Administrator access required.");
+        return;
+      }
       const password = window.prompt("Security Check: Enter Password to delete this quiz:");
       if (password !== "onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");
@@ -519,6 +528,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     
     // Admin check for leaderboard
     if (quizReg.toLowerCase() === 'onemoment150905' || quizReg.toLowerCase() === 'onemoment') {
+      if (currentUser?.role !== 'admin') {
+        alert("Unauthorized: Administrator access required.");
+        return;
+      }
       setLeaderboardLoading(true);
       const attempts = await getAllQuizAttempts(q.id);
       // Sort attempts dynamically by calculated dynamic percentage score descending, then minimum time taken (completion - start duration) ascending
@@ -1789,6 +1802,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                               type="button"
                               onClick={async () => {
                                 if (window.confirm(`Are you sure you want to delete the offline score for ${log.studentName}?`)) {
+                                  if (currentUser?.role !== 'admin') {
+                                    alert("Unauthorized: Administrator access required.");
+                                    return;
+                                  }
                                   const password = window.prompt("Security Check: Enter Password to delete offline score:");
                                   if (password !== "onemoment150905") {
                                     alert("Unauthorized: Incorrect password. Deletion cancelled.");
