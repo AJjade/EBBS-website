@@ -1,10 +1,10 @@
-import { ConsolidatedGrade, QuizDefinition } from '../types';
+import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet } from '../types';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X } from 'lucide-react';
-import { getConsolidatedGrades, getQuizDefinitions } from '../firebase';
+import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets } from '../firebase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
-import GradesManager from './GradesManager';
+import OfflineTestManager from './OfflineTestManager';
 
 interface ResultLookupProps {
   currentUser: any | null;
@@ -16,15 +16,15 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   const [viewingTeacherDashboard, setViewingTeacherDashboard] = useState<boolean>(false);
   const [expandedSection, setExpandedSection] = useState(false);
   
-  const [grades, setGrades] = useState<ConsolidatedGrade[]>([]);
-  const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
+  const [grades, setGrades] = useState<OfflineStudentResult[]>([]);
+  const [quizzes, setQuizzes] = useState<OfflineTestSet[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
-      const gs = await getConsolidatedGrades();
+      const gs = await getOfflineStudentResults();
       setGrades(gs || []);
-      const qs = await getQuizDefinitions();
+      const qs = await getOfflineTestSets();
       setQuizzes(qs || []);
       setLoading(false);
     }
@@ -63,10 +63,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     return grades.find(g => String(g.registrationNumber) === val || String(g.id) === val) || null;
   };
 
-  const student = getStudent();
+  const student = getStudent() as any;
   let selectedQuiz = quizzes.length > 0 ? quizzes[0] : null;
-  if (student && student.offlineQuizId) {
-    const found = quizzes.find(q => q.id === student.offlineQuizId);
+  if (student && student.testSetId) {
+    const found = quizzes.find(q => q.id === student.testSetId);
     if (found) selectedQuiz = found;
   }
 
@@ -116,7 +116,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
       {searchTriggered && (
         <div id="results-area" className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
           {viewingTeacherDashboard ? (
-             <GradesManager />
+             <OfflineTestManager />
           ) : !student ? (
             <div className="bg-[#fbf0f0] border border-[#e8baba] p-6 text-center text-[#8a1f1f]">
               <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-80" />

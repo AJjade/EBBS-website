@@ -1,0 +1,401 @@
+import React, { useState, useEffect } from 'react';
+import Papa from 'papaparse';
+import { OfflineTestSet, OfflineStudentResult } from '../types';
+import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
+import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2 } from 'lucide-react';
+
+export default function OfflineTestManager() {
+  const [testSets, setTestSets] = useState<OfflineTestSet[]>([]);
+  const [selectedTestSetId, setSelectedTestSetId] = useState<string>('');
+  const [results, setResults] = useState<OfflineStudentResult[]>([]);
+  
+  const [loading, setLoading] = useState(false);
+  const [isCreatingTestSet, setIsCreatingTestSet] = useState(false);
+  
+  const [newTestTitle, setNewTestTitle] = useState('');
+  const [newTestQuestions, setNewTestQuestions] = useState('');
+  const [newTestAnswerKey, setNewTestAnswerKey] = useState('');
+
+  const [editingResultId, setEditingResultId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<any>({});
+
+  useEffect(() => {
+    fetchTestSets();
+  }, []);
+
+  useEffect(() => {
+    if (selectedTestSetId) {
+      fetchResults(selectedTestSetId);
+    } else {
+      setResults([]);
+    }
+  }, [selectedTestSetId]);
+
+  const fetchTestSets = async () => {
+    const data = await getOfflineTestSets();
+    setTestSets(data);
+  };
+
+  const fetchResults = async (testSetId: string) => {
+    const data = await getOfflineStudentResults(testSetId);
+    setResults(data);
+  };
+
+  const parseTextOptions = (rawText: string) => {
+    const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
+    const parsed: Record<number, string> = {};
+    for (const line of lines) {
+      const match = line.match(/^(\d+)[\-\.\)\s]+(.+)$/);
+      if (match) {
+         parsed[parseInt(match[1])] = match[2];
+      }
+    }
+    return parsed;
+  };
+
+  const handleCreateTestSet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTestTitle.trim()) return alert("Title is required");
+    
+    const parsedQuestions = parseTextOptions(newTestQuestions);
+    const parsedAnswers = parseTextOptions(newTestAnswerKey);
+
+    const questions: { text: string; correctAnswer: string }[] = [];
+    
+    // Support up to 100 questions, based on whatever is provided
+    for (let i = 1; i <= 100; i++) {
+       const qText = parsedQuestions[i];
+       const aText = parsedAnswers[i];
+       if (qText && aText) {
+         questions.push({ text: qText, correctAnswer: aText.toUpperCase() });
+       }
+    }
+
+    if (questions.length === 0) {
+      return alert("Could not parse any questions/answers. Please ensure format is like '1. text' or '1-A'.");
+    }
+
+    setLoading(true);
+    const newTestSet: OfflineTestSet = {
+      id: Date.now().toString(),
+      title: newTestTitle.trim(),
+      questions,
+      createdAt: new Date().toISOString()
+    };
+
+    await saveOfflineTestSet(newTestSet);
+    await fetchTestSets();
+    setIsCreatingTestSet(false);
+    setNewTestTitle('');
+    setNewTestQuestions('');
+    setNewTestAnswerKey('');
+    setSelectedTestSetId(newTestSet.id);
+    setLoading(false);
+  };
+
+  const handleDeleteTestSet = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this test set and all its results?")) return;
+    setLoading(true);
+    await removeOfflineTestSet(id);
+    const testResults = await getOfflineStudentResults(id);
+    for (const r of testResults) {
+      await removeOfflineStudentResult(r.id);
+    }
+    if (selectedTestSetId === id) setSelectedTestSetId('');
+    await fetchTestSets();
+    setLoading(false);
+  };
+
+  const calculateScore = (answers: Record<string, string>, internals: Record<string, number>, testSet: OfflineTestSet) => {
+    let offlineScore = 0;
+    testSet.questions.forEach((q, idx) => {
+       const qKey = `Q${idx + 1}`;
+       const ans = answers[qKey]?.toUpperCase();
+       if (ans === q.correctAnswer) {
+         offlineScore++;
+       }
+    });
+
+    const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+    return { offlineScore, totalScore: offlineScore + internalsTotal };
+  };
+
+  const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!selectedTestSetId) {
+      alert("Please select a Test Set first.");
+      return;
+    }
+
+    const testSet = testSets.find(t => t.id === selectedTestSetId);
+    if (!testSet) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (parsedFile) => {
+        setLoading(true);
+        let count = 0;
+        for (const row of parsedFile.data as any[]) {
+          const regNo = row['Reg. No.'] || row['registrationNumber'] || row['Reg No'] || row['id'];
+          const name = row['Name'] || row['name'] || row['Student Name'];
+          if (!regNo) continue;
+
+          let internals: Record<string, number> = {};
+          let answers: Record<string, string> = {};
+          
+          Object.keys(row).forEach(key => {
+            const val = (row[key] || '').toString().trim();
+            if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
+              const numVal = parseFloat(val.split('/')[0]);
+              if (!isNaN(numVal)) internals[key] = numVal;
+            } else if (key.match(/^Q\d+$/i)) {
+              answers[key.toUpperCase()] = val.toUpperCase();
+            }
+          });
+
+          let offlineScore = 0;
+          testSet.questions.forEach((q, idx) => {
+             const qKey = `Q${idx + 1}`;
+             const ans = answers[qKey]?.toUpperCase();
+             if (ans === q.correctAnswer) {
+               offlineScore++;
+             }
+          });
+          const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+
+          const result: OfflineStudentResult = {
+            id: `${selectedTestSetId}_${regNo}`,
+            testSetId: selectedTestSetId,
+            registrationNumber: regNo,
+            name: name || 'Unknown',
+            internals,
+            answers,
+            offlineScore,
+            totalScore: offlineScore + internalsTotal,
+          };
+
+          await saveOfflineStudentResult(result);
+          count++;
+        }
+        await fetchResults(selectedTestSetId);
+        setLoading(false);
+        alert(`Successfully imported ${count} student results!`);
+      }
+    });
+  };
+
+  const handleDeleteResult = async (id: string) => {
+    if (!confirm("Delete this student's result?")) return;
+    setLoading(true);
+    await removeOfflineStudentResult(id);
+    await fetchResults(selectedTestSetId);
+    setLoading(false);
+  };
+
+  const startEditing = (res: OfflineStudentResult) => {
+    setEditingResultId(res.id);
+    setEditForm({ ...res });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editForm || !selectedTestSetId) return;
+    setLoading(true);
+    
+    const testSet = testSets.find(t => t.id === selectedTestSetId);
+    if (!testSet) {
+       setLoading(false);
+       return;
+    }
+
+    const { offlineScore, totalScore } = calculateScore(editForm.answers, editForm.internals, testSet);
+    const updatedResult = { ...editForm, offlineScore, totalScore };
+
+    await saveOfflineStudentResult(updatedResult);
+    await fetchResults(selectedTestSetId);
+    setEditingResultId(null);
+    setLoading(false);
+  };
+
+  return (
+    <div className="w-full space-y-6">
+       <div className="flex justify-between items-center mb-6">
+         <h2 className="text-xl font-serif font-bold text-[#1a1a1a]">Offline Test Manager</h2>
+         <button
+           onClick={() => setIsCreatingTestSet(!isCreatingTestSet)}
+           className="px-4 py-2 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center space-x-2"
+         >
+           {isCreatingTestSet ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+           <span>{isCreatingTestSet ? 'Cancel' : 'Create New Test Set'}</span>
+         </button>
+       </div>
+
+       {isCreatingTestSet && (
+         <div className="bg-white border border-[#1a1a1a]/10 p-6">
+           <h3 className="font-serif italic font-bold text-lg mb-4 text-[#b87333]">Create New Offline Test Set</h3>
+           <form onSubmit={handleCreateTestSet} className="space-y-4">
+             <div>
+               <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Title</label>
+               <input
+                 type="text"
+                 required
+                 value={newTestTitle}
+                 onChange={e => setNewTestTitle(e.target.value)}
+                 className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333]"
+                 placeholder="e.g. Grand Finale Exam 2024"
+               />
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               <div>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Questions (Format: 1. Text)</label>
+                 <textarea
+                   required
+                   value={newTestQuestions}
+                   onChange={e => setNewTestQuestions(e.target.value)}
+                   className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
+                   placeholder={`1. What is the...
+2. Where did...`}
+                 />
+               </div>
+               <div>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key (Format: 1-A)</label>
+                 <textarea
+                   required
+                   value={newTestAnswerKey}
+                   onChange={e => setNewTestAnswerKey(e.target.value)}
+                   className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
+                   placeholder={`1-A
+2-B
+3-C`}
+                 />
+               </div>
+             </div>
+             <button
+               type="submit"
+               disabled={loading}
+               className="w-full py-3 bg-[#b87333] hover:bg-[#a06020] text-white text-xs font-bold uppercase tracking-widest transition-colors"
+             >
+               {loading ? 'Saving...' : 'Save Test Set'}
+             </button>
+           </form>
+         </div>
+       )}
+
+       <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-6 flex flex-col md:flex-row gap-4 items-end">
+          <div className="flex-1 w-full">
+            <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-2">Select Test Set</label>
+            <select
+              value={selectedTestSetId}
+              onChange={e => setSelectedTestSetId(e.target.value)}
+              className="w-full px-4 py-2 border border-[#1a1a1a]/10 bg-white text-sm focus:outline-none focus:border-[#b87333]"
+            >
+              <option value="">-- Choose Test Set --</option>
+              {testSets.map(t => (
+                <option key={t.id} value={t.id}>{t.title} ({t.questions?.length || 0} Questions)</option>
+              ))}
+            </select>
+          </div>
+          {selectedTestSetId && (
+            <div className="flex space-x-2">
+              <label className="cursor-pointer px-4 py-2 bg-white border border-[#1a1a1a]/10 hover:border-[#b87333] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 transition-colors">
+                <Upload className="h-4 w-4 text-[#b87333]" />
+                <span>Import CSV</span>
+                <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} disabled={loading} />
+              </label>
+              <button
+                onClick={() => handleDeleteTestSet(selectedTestSetId)}
+                className="px-4 py-2 bg-[#fbf0f0] text-[#8a2020] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#e8baba] hover:bg-[#f5e0e0]"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Delete Test</span>
+              </button>
+            </div>
+          )}
+       </div>
+
+       {selectedTestSetId && results.length > 0 && (
+         <div className="bg-white border border-[#1a1a1a]/10 overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[800px]">
+              <thead>
+                <tr className="bg-[#f5f5f0] border-b border-[#1a1a1a]/10 text-[10px] font-bold uppercase tracking-widest text-[#5a5a40]">
+                   <th className="p-3">Reg No.</th>
+                   <th className="p-3">Name</th>
+                   <th className="p-3">Internals</th>
+                   <th className="p-3">Q1-Q100 Score</th>
+                   <th className="p-3">Total Score</th>
+                   <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1a1a1a]/5">
+                 {results.map(res => {
+                    const isEditing = editingResultId === res.id;
+                    return (
+                      <tr key={res.id} className="hover:bg-[#f5f5f0]/50 text-sm">
+                         <td className="p-3 font-mono text-[#1a1a1a]">{res.registrationNumber}</td>
+                         <td className="p-3 font-serif italic text-[#1a1a1a] font-bold">{res.name}</td>
+                         <td className="p-3 font-mono text-xs text-[#5a5a40]">
+                           {isEditing ? (
+                              <div className="space-y-1">
+                                {Object.entries(editForm.internals).map(([k, v]) => (
+                                  <div key={k} className="flex items-center space-x-2">
+                                    <span className="w-20 truncate">{k}</span>
+                                    <input 
+                                      type="number" 
+                                      value={v as number} 
+                                      onChange={e => setEditForm({...editForm, internals: {...editForm.internals, [k]: parseFloat(e.target.value) || 0}})}
+                                      className="w-16 border px-1"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                           ) : (
+                              Object.entries(res.internals || {}).map(([k, v]) => (
+                                <div key={k}>{k}: {v as number}</div>
+                              ))
+                           )}
+                         </td>
+                         <td className="p-3">
+                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100}
+                            {isEditing && (
+                              <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
+                                {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
+                                   <div key={q} className="flex items-center justify-between mb-1">
+                                     <span>{q}</span>
+                                     <input 
+                                       type="text" 
+                                       value={ans as string} 
+                                       onChange={e => setEditForm({...editForm, answers: {...editForm.answers, [q]: e.target.value.toUpperCase()}})}
+                                       className="w-10 border text-center uppercase"
+                                       maxLength={1}
+                                     />
+                                   </div>
+                                ))}
+                              </div>
+                            )}
+                         </td>
+                         <td className="p-3 text-lg font-serif font-black">{res.totalScore}</td>
+                         <td className="p-3 text-right">
+                           {isEditing ? (
+                             <div className="flex justify-end space-x-2">
+                               <button onClick={handleSaveEdit} className="p-1.5 text-white bg-[#2d6b2a] hover:bg-[#1f4a1d]" title="Save"><CheckCircle2 className="h-4 w-4" /></button>
+                               <button onClick={() => setEditingResultId(null)} className="p-1.5 text-white bg-[#5a5a40]" title="Cancel"><X className="h-4 w-4" /></button>
+                             </div>
+                           ) : (
+                             <div className="flex justify-end space-x-2">
+                               <button onClick={() => startEditing(res)} className="p-1.5 text-[#5a5a40] hover:bg-[#e0e0d5]" title="Edit"><Edit2 className="h-4 w-4" /></button>
+                               <button onClick={() => handleDeleteResult(res.id)} className="p-1.5 text-[#8a2020] hover:bg-[#fbf0f0]" title="Delete"><Trash2 className="h-4 w-4" /></button>
+                             </div>
+                           )}
+                         </td>
+                      </tr>
+                    )
+                 })}
+              </tbody>
+            </table>
+         </div>
+       )}
+    </div>
+  )
+}

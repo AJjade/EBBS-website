@@ -160,6 +160,38 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "name", "registrationNumber"]
+    },
+    "offlineTestSet": {
+      "title": "Offline Test Set",
+      "description": "Definition for an offline test including answer keys.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "questions": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title"]
+    },
+    "offlineStudentResult": {
+      "title": "Offline Student Result",
+      "description": "Results for a student in an offline test.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "testSetId": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "name": { "type": "string" },
+        "internals": { "type": "object" },
+        "answers": { "type": "object" },
+        "offlineScore": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "testSetId", "registrationNumber"]
     }
   },
   "firestore": {
@@ -172,6 +204,8 @@
     "/quiz_definitions/{id}": { "schema": "quizDefinition", "description": "Interactive quiz definitions." },
     "/quiz_attempts/{id}": { "schema": "quizAttempt", "description": "Active student quiz attempt logs." },
     "/helpline_requests/{id}": { "schema": "helplineRequest", "description": "Student helpline registration verify logs." },
-    "/consolidated_grades/{id}": { "schema": "consolidatedGrade", "description": "Consolidated student grades." }
+    "/consolidated_grades/{id}": { "schema": "consolidatedGrade", "description": "Consolidated student grades." },
+    "/offline_test_sets/{id}": { "schema": "offlineTestSet", "description": "Offline exam definitions." },
+    "/offline_student_results/{id}": { "schema": "offlineStudentResult", "description": "Offline student exam results." }
   }
 }

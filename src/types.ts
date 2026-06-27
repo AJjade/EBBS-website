@@ -135,6 +135,28 @@ export interface HelplineRequest {
   createdAt: any;
 }
 
+export interface OfflineTestSet {
+  id: string;
+  title: string;
+  questions: {
+    text: string;
+    correctAnswer: string;
+  }[];
+  createdAt: any;
+}
+
+export interface OfflineStudentResult {
+  id: string; // e.g., "testSetId_regNumber"
+  testSetId: string;
+  registrationNumber: string;
+  name: string;
+  internals: Record<string, number>;
+  answers: Record<string, string>; // "1": "A", "2": "B", ...
+  offlineScore: number;
+  totalScore: number;
+  createdAt?: any;
+}
+
 export interface ConsolidatedGrade {
   id: string; // e.g. reg number or auto-generated
   name: string;

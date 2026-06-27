@@ -20,9 +20,11 @@ import {
   limit, 
   getDocFromServer,
   getDocsFromServer,
-  Timestamp
+  Timestamp,
+  where,
+  serverTimestamp
 } from 'firebase/firestore';
-import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, ConsolidatedGrade } from './types';
+import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResult, QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, ConsolidatedGrade, OfflineTestSet, OfflineStudentResult } from './types';
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 import { REVELATION_QUIZ } from './data/revelationQuiz';
@@ -2091,6 +2093,140 @@ export async function removeConsolidatedGrade(id: string): Promise<void> {
     let list = getSimData<ConsolidatedGrade>('consolidated_grades', []);
     list = list.filter(r => r.id !== id);
     saveSimData<ConsolidatedGrade>('consolidated_grades', list);
+  }
+}
+
+export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
+  if (!useSimulation && db) {
+    const path = 'offline_test_sets';
+    try {
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const list: OfflineTestSet[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt
+        } as OfflineTestSet);
+      });
+      return list;
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return getSimData<OfflineTestSet>('offline_test_sets', []);
+  }
+}
+
+export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'offline_test_sets';
+    try {
+      const payload = {
+        ...testSet,
+        createdAt: testSet.createdAt || serverTimestamp()
+      };
+      await setDoc(doc(db, path, testSet.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<OfflineTestSet>('offline_test_sets', []);
+    const existingIndex = list.findIndex(r => r.id === testSet.id);
+    const updated = { ...testSet, createdAt: testSet.createdAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<OfflineTestSet>('offline_test_sets', list);
+  }
+}
+
+export async function removeOfflineTestSet(id: string): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'offline_test_sets';
+    try {
+      await deleteDoc(doc(db, path, id));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    let list = getSimData<OfflineTestSet>('offline_test_sets', []);
+    list = list.filter(r => r.id !== id);
+    saveSimData<OfflineTestSet>('offline_test_sets', list);
+  }
+}
+
+export async function getOfflineStudentResults(testSetId?: string): Promise<OfflineStudentResult[]> {
+  if (!useSimulation && db) {
+    const path = 'offline_student_results';
+    try {
+      let q = query(collection(db, path));
+      if (testSetId) {
+        q = query(collection(db, path), where('testSetId', '==', testSetId));
+      }
+      const snapshot = await getDocs(q);
+      const list: OfflineStudentResult[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({
+          ...d,
+          createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt
+        } as OfflineStudentResult);
+      });
+      // sorting client side for easier mock support
+      return list.sort((a, b) => {
+         const ca = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+         const cb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+         return cb - ca;
+      });
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    let results = getSimData<OfflineStudentResult>('offline_student_results', []);
+    if (testSetId) {
+      results = results.filter(r => r.testSetId === testSetId);
+    }
+    return results;
+  }
+}
+
+export async function saveOfflineStudentResult(result: OfflineStudentResult): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'offline_student_results';
+    try {
+      const payload = {
+        ...result,
+        createdAt: result.createdAt || serverTimestamp()
+      };
+      await setDoc(doc(db, path, result.id), payload);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, path);
+    }
+  } else {
+    const list = getSimData<OfflineStudentResult>('offline_student_results', []);
+    const existingIndex = list.findIndex(r => r.id === result.id);
+    const updated = { ...result, createdAt: result.createdAt || new Date().toISOString() };
+    if (existingIndex >= 0) list[existingIndex] = updated;
+    else list.push(updated);
+    saveSimData<OfflineStudentResult>('offline_student_results', list);
+  }
+}
+
+export async function removeOfflineStudentResult(id: string): Promise<void> {
+  if (!useSimulation && db) {
+    const path = 'offline_student_results';
+    try {
+      await deleteDoc(doc(db, path, id));
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, path);
+    }
+  } else {
+    let list = getSimData<OfflineStudentResult>('offline_student_results', []);
+    list = list.filter(r => r.id !== id);
+    saveSimData<OfflineStudentResult>('offline_student_results', list);
   }
 }
 
