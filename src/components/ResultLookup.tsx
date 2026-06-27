@@ -219,7 +219,8 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                           
                           if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
                           const isUnattended = marked.startsWith('—');
-                          const ok = marked.toUpperCase() === q.correctAnswer;
+                          const correctAnswers = q.correctAnswer ? q.correctAnswer.split('/').map((s: string) => s.trim()) : [];
+                          const ok = !isUnattended && correctAnswers.includes(marked.toUpperCase());
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
@@ -230,7 +231,11 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                               </td>
                               <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
                                 <span className="font-bold">{q.correctAnswer}</span>
-                                {q.options && q.options[q.correctAnswer as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 font-sans opacity-80">{q.options[q.correctAnswer as 'A'|'B'|'C'|'D']}</div> : null}
+                                {q.options && correctAnswers.length > 0 ? (
+                                  <div className="text-[10px] mt-0.5 font-sans opacity-80">
+                                    {correctAnswers.map((ca: string) => q.options && q.options[ca as 'A'|'B'|'C'|'D']).filter(Boolean).join(' / ')}
+                                  </div>
+                                ) : null}
                               </td>
                               <td className="py-3 px-4 text-center align-top">
                                 {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : (isUnattended ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}

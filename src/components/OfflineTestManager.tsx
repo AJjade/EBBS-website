@@ -153,8 +153,11 @@ export default function OfflineTestManager() {
     testSet.questions.forEach((q: any, idx) => {
        const qKey = `Q${q.qNum || (idx + 1)}`;
        const ans = answers[qKey]?.toUpperCase();
-       if (ans === q.correctAnswer) {
-         offlineScore++;
+       if (ans) {
+         const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
+         if (correctAnswers.includes(ans)) {
+           offlineScore++;
+         }
        }
     });
 
@@ -202,8 +205,11 @@ export default function OfflineTestManager() {
           testSet.questions.forEach((q: any, idx) => {
              const qKey = `Q${q.qNum || (idx + 1)}`;
              const ans = answers[qKey]?.toUpperCase();
-             if (ans === q.correctAnswer) {
-               offlineScore++;
+             if (ans) {
+               const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
+               if (correctAnswers.includes(ans)) {
+                 offlineScore++;
+               }
              }
           });
           const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
