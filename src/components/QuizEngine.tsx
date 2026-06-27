@@ -142,7 +142,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
 
     const password = window.prompt("Security Check: Enter Password to perform Reset Fresh:");
-    if (password !== "onemoment150905") {
+    if (password !== "onemoment150905" && password !== "Onemoment150905") {
       alert("Unauthorized: Incorrect password. Reset cancelled.");
       return;
     }
@@ -334,7 +334,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         return;
       }
       const password = window.prompt("Security Check: Enter Password to delete this quiz:");
-      if (password !== "onemoment150905") {
+      if (password !== "onemoment150905" && password !== "Onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");
         return;
       }
@@ -1807,7 +1807,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                     return;
                                   }
                                   const password = window.prompt("Security Check: Enter Password to delete offline score:");
-                                  if (password !== "onemoment150905") {
+                                  if (password !== "onemoment150905" && password !== "Onemoment150905") {
                                     alert("Unauthorized: Incorrect password. Deletion cancelled.");
                                     return;
                                   }

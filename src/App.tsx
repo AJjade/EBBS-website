@@ -57,7 +57,7 @@ export default function App() {
     if (e) e.preventDefault();
 
     // Check if the credentials are correct for the admin account
-    if (loginEmail === 'aruljudah17@gmail.com' && loginPassword === 'Onemoment150905') {
+    if (loginEmail === 'aruljudah17@gmail.com' && (loginPassword === 'Onemoment150905' || loginPassword === 'onemoment150905')) {
       const user: SimulatedUserState = {
         uid: 'simulated-admin-1',
         email: 'aruljudah17@gmail.com',

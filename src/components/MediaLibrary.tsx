@@ -124,7 +124,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
         return;
       }
       const password = window.prompt("Security Check: Enter Password to delete resource:");
-      if (password !== "onemoment150905") {
+      if (password !== "onemoment150905" && password !== "Onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");
         return;
       }

@@ -114,7 +114,7 @@ export default function AnnouncementBulletin({ currentUser }: AnnouncementBullet
         return;
       }
       const password = window.prompt("Security Check: Enter Password to delete announcement:");
-      if (password !== "onemoment150905") {
+      if (password !== "onemoment150905" && password !== "Onemoment150905") {
         alert("Unauthorized: Incorrect password. Deletion cancelled.");
         return;
       }
