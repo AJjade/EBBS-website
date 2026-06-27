@@ -144,9 +144,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                     initial={{ scale: 0.5 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.5, delay: 0.4 }}
-                    className="font-serif italic font-black flex items-baseline justify-center text-5xl sm:text-6xl text-[#b87333]"
+                    className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
-                    <span>{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
+                    <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {100 + (student.internals ? Object.keys(student.internals).length * 50 : (student.quiz1Mark !== undefined ? 50 : 0) + (student.quiz2Mark !== undefined ? 50 : 0))}</span>
                   </motion.div>
                 </div>
               </div>
@@ -167,10 +168,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                           <span className="font-bold">{student.quiz2Mark}</span>
                         </div>
                       )}
-                      {student.internals && Object.entries(student.internals).map(([k, v]) => (
+                      {student.internals && Object.entries(student.internals).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => (
                         <div key={k} className="flex justify-between border-b border-dashed border-[#1a1a1a]/5 pb-1">
                           <span className="text-[#5a5a40]">{k}</span>
-                          <span className="font-bold">{v}</span>
+                          <span className="font-bold">{v as number}</span>
                         </div>
                       ))}
                     </div>
