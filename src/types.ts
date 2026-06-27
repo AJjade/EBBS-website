@@ -145,6 +145,7 @@ export interface ConsolidatedGrade {
   group?: 'A' | 'B' | string;
   createdAt?: any;
   // New dynamic properties for CSV upload
+  offlineQuizId?: string;
   internals?: Record<string, number>; // e.g. { "Internal 1": 50, "Internal 2": 49 }
   offlineAnswers?: Record<string, string>; // e.g. { "Q1": "A", "Q2": "B" }
   offlineScore?: number;

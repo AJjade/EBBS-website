@@ -64,7 +64,11 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   };
 
   const student = getStudent();
-  const latestQuiz = quizzes.length > 0 ? quizzes[0] : null;
+  let selectedQuiz = quizzes.length > 0 ? quizzes[0] : null;
+  if (student && student.offlineQuizId) {
+    const found = quizzes.find(q => q.id === student.offlineQuizId);
+    if (found) selectedQuiz = found;
+  }
 
   return (
     <div className="flex flex-col space-y-6 items-center max-w-5xl mx-auto w-full pb-16">
@@ -190,7 +194,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
                 </button>
 
-                {expandedSection && latestQuiz && (
+                {expandedSection && selectedQuiz && (
                   <div className="overflow-x-auto p-0">
                     <table className="w-full border-collapse text-xs text-left">
                       <thead>
@@ -203,18 +207,20 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#1a1a1a]/5">
-                        {latestQuiz.questions.map((q, idx) => {
+                        {selectedQuiz.questions.map((q, idx) => {
                           const qNum = idx + 1;
-                          const marked = (student.offlineAnswers && student.offlineAnswers[`Q${qNum}`]) || '—';
+                          let marked = (student.offlineAnswers && student.offlineAnswers[`Q${qNum}`]) || '—';
+                          if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
+                          const isUnattended = marked.startsWith('—');
                           const ok = marked.toUpperCase() === q.correctAnswer;
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
                               <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a]">Q{qNum}</td>
-                              <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : 'text-[#8a2020]'}`}>{marked}</td>
+                              <td className={`py-3 px-4 font-bold ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>{marked}</td>
                               <td className="py-3 px-4 font-mono text-[#5a5a40]">{q.correctAnswer}</td>
                               <td className="py-3 px-4 text-center">
-                                {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />}
+                                {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : (isUnattended ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}
                               </td>
                               <td className="py-3 px-4 font-serif italic text-[#5a5a40] max-w-md truncate" title={q.text}>{q.text}</td>
                             </tr>
@@ -224,7 +230,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                     </table>
                   </div>
                 )}
-                {expandedSection && !latestQuiz && (
+                {expandedSection && !selectedQuiz && (
                    <div className="p-4 text-center text-xs text-stone-500 italic">No Answer Key Definitions Found in Database.</div>
                 )}
               </div>

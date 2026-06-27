@@ -114,6 +114,7 @@ export default function GradesManager() {
             offlineAnswers,
             offlineScore,
             totalScore,
+            offlineQuizId: selectedQuizId,
             group: 'A' // default
           };
 
