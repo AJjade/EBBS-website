@@ -45,8 +45,9 @@ export default function OfflineTestManager() {
     const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
     const parsed: Record<number, string> = {};
     for (const line of lines) {
-      const match = line.match(/^(\d+)[\-\.\)\s]+(.+)$/);
+      const match = line.match(/^(?:###\s*)?(?:Q)?(\d+)[\-\.\)\s]+(.+)$/i);
       if (match) {
+         // Ignore lines that just look like options if they somehow match, though starting with letter won't match \d+
          parsed[parseInt(match[1])] = match[2];
       }
     }
