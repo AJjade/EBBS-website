@@ -1446,7 +1446,7 @@ const SEED_TOMORROW_EXAM_RESULTS: TomorrowExamResult[] = [
   {
     "id": "359093",
     "registrationNumber": "359093",
-    "studentName": "W. Antony Matthew",
+    "studentName": "W. Antony Matthew(Adults)",
     "answers": {
       "1": "C",
       "2": "B",
