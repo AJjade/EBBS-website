@@ -826,7 +826,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       onClick={() => handleSelectAnswer('Blank')}
                       className="w-full sm:w-auto text-[10px] uppercase font-bold tracking-widest text-[#b87333] hover:text-white border border-[#b87333]/30 hover:bg-[#b87333] px-4 py-2 rounded-sm transition-all shadow-xs cursor-pointer text-center"
                     >
-                      Clear selection
+                      Clear selection / தேர்வை நீக்கவும்
                     </button>
                   </div>
                 )}
@@ -838,10 +838,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     disabled={currentQuestionIdx === 0}
                     className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+                    <ChevronLeft className="w-4 h-4 mr-1" /> Previous / முந்தைய
                   </button>
 
-                  <div className="text-xs font-mono text-stone-400 font-bold">
+                  <div className="text-xs font-mono text-stone-400 font-bold font-sans">
                     {currentQuestionIdx + 1} / {activeQuiz.questions.length}
                   </div>
 
@@ -850,14 +850,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
                       className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
                     >
-                      Next <ChevronRight className="w-4 h-4 ml-1" />
+                      Next / அடுத்து <ChevronRight className="w-4 h-4 ml-1" />
                     </button>
                   ) : (
                     <button 
                       onClick={() => handleCompleteQuiz()}
                       className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
                     >
-                      <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam
+                      <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam / தேர்வை முடிக்கவும்
                     </button>
                   )}
                 </div>
