@@ -779,10 +779,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     return (
       <div 
-        className={`max-w-6xl mx-auto p-2 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
+        className={`w-full mx-auto p-0 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
         {...disableCopyEvents}
       >
-        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-4 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
+        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-2 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">
               {attempt.studentName || 'Student'} <span className="text-stone-400 font-sans text-lg font-normal">({attempt.registrationNumber})</span>
@@ -805,7 +805,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Main Question Card */}
           <div ref={questionCardRef} className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
-            <div className="p-4 sm:p-6 lg:p-8">
+            <div className="p-2 sm:p-6 lg:p-8">
               <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
                 <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
                 {dispQuestionText}
@@ -817,7 +817,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   if (!optVal) return null;
                   const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
                   return (
-                    <label key={optKey} className={`block w-full text-left p-4 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                    <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
                       <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
                       <div className="flex">
                         <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
