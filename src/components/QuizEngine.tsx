@@ -37,6 +37,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Attempt handling
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+  const questionCardRef = useRef<HTMLDivElement>(null);
+
+  // Scroll to question card when index changes
+  useEffect(() => {
+    if (attempt && activeQuiz && !attempt.isCompleted) {
+      // Small timeout to allow DOM/state updates to complete
+      const timer = setTimeout(() => {
+        questionCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [currentQuestionIdx, attempt?.isCompleted, activeQuiz]);
 
   // Admin New Quiz
   const [isAddingQuiz, setIsAddingQuiz] = useState(false);
@@ -792,7 +804,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Main Question Card */}
-          <div className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
+          <div ref={questionCardRef} className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
             <div className="p-4 sm:p-6 lg:p-8">
               <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
                 <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
