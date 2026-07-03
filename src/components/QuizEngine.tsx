@@ -1370,6 +1370,45 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       URL.revokeObjectURL(url);
     };
 
+    const handleDownloadOptionsTXT = () => {
+      const qs = adminLeaderboardQuiz.questions || [];
+      const lines = adminLeaderboardAttempts.map(a => {
+        const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
+        return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
+      });
+      const header = "Name\tReg No\tAnswers\n";
+      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `QuizOptions_${adminLeaderboardQuiz.id}.txt`;
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const handleDownloadOptionsCSV = () => {
+      const qs = adminLeaderboardQuiz.questions || [];
+      const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
+      
+      const lines = adminLeaderboardAttempts.map(a => {
+        const row = [
+          `"${a.studentName || 'Unknown'}"`, 
+          `"${a.registrationNumber}"`,
+          ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
+        ];
+        return row.join(',');
+      });
+      
+      const csvContent = headers.join(',') + '\n' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `QuizOptions_${adminLeaderboardQuiz.id}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+
     return (
       <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
         <div className="flex justify-between items-center mb-4">
@@ -1379,12 +1418,26 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           >
             <ChevronLeft className="w-4 h-4 mr-1" /> Back
           </button>
-          <button 
-            onClick={handleDownloadMarks}
-            className="bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
-          >
-            Download Marks
-          </button>
+          <div className="flex gap-2">
+            <button 
+              onClick={handleDownloadOptionsTXT}
+              className="bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
+            >
+              Options (TXT)
+            </button>
+            <button 
+              onClick={handleDownloadOptionsCSV}
+              className="bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
+            >
+              Options (CSV)
+            </button>
+            <button 
+              onClick={handleDownloadMarks}
+              className="bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
+            >
+              Download Marks
+            </button>
+          </div>
         </div>
         <div className="bg-white border-t border-[#b87333]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
           <Database className="w-8 h-8 text-[#b87333] mb-2" />
@@ -2948,57 +3001,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
               </div>
               <div className="flex items-center gap-4">
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const qs = viewingLogsForQuiz.questions || [];
-                      const lines = quizLogs.map(a => {
-                        const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
-                        return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
-                      });
-                      const header = "Name\tReg No\tAnswers\n";
-                      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `QuizOptions_${viewingLogsForQuiz.id}.txt`;
-                      link.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
-                  >
-                    Download Options (TXT)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const qs = viewingLogsForQuiz.questions || [];
-                      const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
-                      
-                      const lines = quizLogs.map(a => {
-                        const row = [
-                          `"${a.studentName || 'Unknown'}"`, 
-                          `"${a.registrationNumber}"`,
-                          ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
-                        ];
-                        return row.join(',');
-                      });
-                      
-                      const csvContent = headers.join(',') + '\n' + lines.join('\n');
-                      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `QuizOptions_${viewingLogsForQuiz.id}.csv`;
-                      link.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
-                  >
-                    Download Options (CSV)
-                  </button>
-                </div>
                 {viewingLogsForQuiz.hasPreQuizSurvey && (
                   <div className="flex gap-2">
                     <button
@@ -3021,34 +3023,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
                     >
                       Download Survey (TXT)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const qs = viewingLogsForQuiz.preQuizSurveyQuestions || [];
-                        const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
-                        
-                        const lines = quizLogs.map(a => {
-                          const row = [
-                            `"${a.studentName || 'Unknown'}"`, 
-                            `"${a.registrationNumber}"`,
-                            ...qs.map(q => `"${a.surveyAnswers?.[q.id] || 'N'}"`)
-                          ];
-                          return row.join(',');
-                        });
-                        
-                        const csvContent = headers.join(',') + '\n' + lines.join('\n');
-                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `Survey_${viewingLogsForQuiz.id}.csv`;
-                        link.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                      className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
-                    >
-                      Download Survey (CSV)
                     </button>
                   </div>
                 )}
