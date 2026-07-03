@@ -3168,7 +3168,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </h3>
                       <p className="text-xs text-stone-500 mb-6">The following students have not yet logged in or started this exam.</p>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-2 pb-8 custom-scrollbar">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pr-2 pb-8">
                         {pendingStudents.map(student => (
                           <div key={student.id} className="flex justify-between items-center p-3 border border-stone-200 rounded-sm bg-stone-50/50 hover:border-[#b87333]/30 transition-colors shadow-xs">
                             <div>
