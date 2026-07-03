@@ -1320,93 +1320,114 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // View: Admin Leaderboard
   if (adminLeaderboardQuiz) {
     const handleDownloadMarks = () => {
-      const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
-      // Sort completed exactly same way: score descending, then minimum time taken (completion - start duration) ascending
-      completed.sort((a, b) => {
-        const scoreA = getDynamicScore(a, adminLeaderboardQuiz);
-        const scoreB = getDynamicScore(b, adminLeaderboardQuiz);
-        if (scoreB !== scoreA) {
-          return scoreB - scoreA;
-        }
-        const endA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
-        const startA = a.startTime || 0;
-        const durationA = Math.max(0, endA - startA);
+      try {
+        const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
+        // Sort completed exactly same way: score descending, then minimum time taken (completion - start duration) ascending
+        completed.sort((a, b) => {
+          const scoreA = getDynamicScore(a, adminLeaderboardQuiz);
+          const scoreB = getDynamicScore(b, adminLeaderboardQuiz);
+          if (scoreB !== scoreA) {
+            return scoreB - scoreA;
+          }
+          const endA = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : (a.startTime || 0);
+          const startA = a.startTime || 0;
+          const durationA = Math.max(0, endA - startA);
 
-        const endB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
-        const startB = b.startTime || 0;
-        const durationB = Math.max(0, endB - startB);
+          const endB = b.lastUpdatedAt ? new Date(b.lastUpdatedAt).getTime() : (b.startTime || 0);
+          const startB = b.startTime || 0;
+          const durationB = Math.max(0, endB - startB);
 
-        return durationA - durationB;
-      });
+          return durationA - durationB;
+        });
 
-      const lines = completed.map((a, index) => {
-        const score = getDynamicScore(a, adminLeaderboardQuiz);
-        const end = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : 0;
-        const start = a.startTime || 0;
-        let durationStr = 'N/A';
-        if (start && end) {
-          const diff = Math.max(0, end - start);
-          const totalSecs = Math.floor(diff / 1000);
-          const hrs = Math.floor(totalSecs / 3600);
-          const mins = Math.floor((totalSecs % 3600) / 60);
-          const secs = totalSecs % 60;
-          const res = [];
-          if (hrs > 0) res.push(`${hrs}h`);
-          if (mins > 0) res.push(`${mins}m`);
-          if (secs > 0 || res.length === 0) res.push(`${secs}s`);
-          durationStr = res.join(' ');
-        }
-        const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
-        return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${durationStr}\t${subTime}`;
-      });
+        const lines = completed.map((a, index) => {
+          const score = getDynamicScore(a, adminLeaderboardQuiz);
+          const end = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : 0;
+          const start = a.startTime || 0;
+          let durationStr = 'N/A';
+          if (start && end) {
+            const diff = Math.max(0, end - start);
+            const totalSecs = Math.floor(diff / 1000);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            const res = [];
+            if (hrs > 0) res.push(`${hrs}h`);
+            if (mins > 0) res.push(`${mins}m`);
+            if (secs > 0 || res.length === 0) res.push(`${secs}s`);
+            durationStr = res.join(' ');
+          }
+          const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
+          return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${durationStr}\t${subTime}`;
+        });
 
-      const header = "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\n";
-      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
-      link.click();
-      URL.revokeObjectURL(url);
+        const header = "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\n";
+        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.style.display = 'none';
+        link.href = url;
+        link.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } catch (err) {
+        console.error("Error downloading marks txt", err);
+      }
     };
 
     const handleDownloadOptionsTXT = () => {
-      const qs = adminLeaderboardQuiz.questions || [];
-      const lines = adminLeaderboardAttempts.map(a => {
-        const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
-        return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
-      });
-      const header = "Name\tReg No\tAnswers\n";
-      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `QuizOptions_${adminLeaderboardQuiz.id}.txt`;
-      link.click();
-      URL.revokeObjectURL(url);
+      try {
+        const qs = adminLeaderboardQuiz.questions || [];
+        const lines = adminLeaderboardAttempts.map(a => {
+          const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
+          return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
+        });
+        const header = "Name\tReg No\tAnswers\n";
+        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.style.display = 'none';
+        link.href = url;
+        link.download = `QuizOptions_${adminLeaderboardQuiz.id}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } catch (err) {
+        console.error("Error downloading options txt", err);
+      }
     };
 
     const handleDownloadOptionsCSV = () => {
-      const qs = adminLeaderboardQuiz.questions || [];
-      const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
-      
-      const lines = adminLeaderboardAttempts.map(a => {
-        const row = [
-          `"${a.studentName || 'Unknown'}"`, 
-          `"${a.registrationNumber}"`,
-          ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
-        ];
-        return row.join(',');
-      });
-      
-      const csvContent = headers.join(',') + '\n' + lines.join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `QuizOptions_${adminLeaderboardQuiz.id}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      try {
+        const qs = adminLeaderboardQuiz.questions || [];
+        const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
+        
+        const lines = adminLeaderboardAttempts.map(a => {
+          const row = [
+            `"${a.studentName || 'Unknown'}"`, 
+            `"${a.registrationNumber}"`,
+            ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
+          ];
+          return row.join(',');
+        });
+        
+        const csvContent = headers.join(',') + '\n' + lines.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.style.display = 'none';
+        link.href = url;
+        link.download = `QuizOptions_${adminLeaderboardQuiz.id}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+      } catch (err) {
+        console.error("Error downloading options csv", err);
+      }
     };
 
     return (
@@ -3006,19 +3027,26 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <button
                       type="button"
                       onClick={() => {
-                        const qs = viewingLogsForQuiz.preQuizSurveyQuestions || [];
-                        const lines = quizLogs.map(a => {
-                          const ansStr = qs.map((q, i) => `Q${i + 1}-${a.surveyAnswers?.[q.id] || 'N'}`).join(' ');
-                          return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
-                        });
-                        const header = "Name\tReg No\tAnswers\n";
-                        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `Survey_${viewingLogsForQuiz.id}.txt`;
-                        link.click();
-                        URL.revokeObjectURL(url);
+                        try {
+                          const qs = viewingLogsForQuiz.preQuizSurveyQuestions || [];
+                          const lines = quizLogs.map(a => {
+                            const ansStr = qs.map((q, i) => `Q${i + 1}-${a.surveyAnswers?.[q.id] || 'N'}`).join(' ');
+                            return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
+                          });
+                          const header = "Name\tReg No\tAnswers\n";
+                          const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement('a');
+                          link.style.display = 'none';
+                          link.href = url;
+                          link.download = `Survey_${viewingLogsForQuiz.id}.txt`;
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                          setTimeout(() => URL.revokeObjectURL(url), 100);
+                        } catch (err) {
+                          console.error("Error downloading survey txt", err);
+                        }
                       }}
                       className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
                     >
