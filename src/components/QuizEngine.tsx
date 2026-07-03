@@ -2207,7 +2207,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           
           {/* Question Navigator */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white border border-stone-200 p-4 rounded-sm flex flex-col h-[600px]">
+            <div className="bg-white border border-stone-200 p-4 rounded-sm flex flex-col">
               <div className="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
                   Questions ({editingQuiz.questions.length})
@@ -2221,7 +2221,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </div>
               
               {/* Scrollable Questions Grid */}
-              <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 md:scrollbar-thin">
+              <div className="space-y-1.5 pr-1">
                 {editingQuiz.questions.map((q, idx) => {
                   const isActive = editingQuizSelectIndex === idx;
                   return (
@@ -3168,7 +3168,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </h3>
                       <p className="text-xs text-stone-500 mb-6">The following students have not yet logged in or started this exam.</p>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pr-2 pb-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-2 pb-8 custom-scrollbar">
                         {pendingStudents.map(student => (
                           <div key={student.id} className="flex justify-between items-center p-3 border border-stone-200 rounded-sm bg-stone-50/50 hover:border-[#b87333]/30 transition-colors shadow-xs">
                             <div>
