@@ -1105,7 +1105,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             {/* Grid of numbers */}
-            <div className="grid grid-cols-5 gap-2 max-h-[250px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-5 gap-2 pr-1">
               {activeQuiz.questions.map((_, idx) => {
                 const isSelected = currentQuestionIdx === idx;
                 const isAnswered = (attempt.answers || {})[idx] && (attempt.answers || {})[idx] !== 'Blank';
