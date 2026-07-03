@@ -4,7 +4,7 @@ import {
   SimulatedUserState, deleteQuizAttempt,
   getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
  } from '../firebase';
-import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest } from '../types';
+import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQuizSurveyQuestion } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
@@ -72,6 +72,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
   const [editingQuizSelectIndex, setEditingQuizSelectIndex] = useState(0);
+  const [editingQuizPreQuizSurveyRaw, setEditingQuizPreQuizSurveyRaw] = useState('');
   const [overrideStudentId, setOverrideStudentId] = useState("");
   const [overrideMode, setOverrideMode] = useState("unlimited");
   const [overrideDuration, setOverrideDuration] = useState("120");
@@ -375,6 +376,25 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       questions: copiedQuestions
     });
     setEditingQuizSelectIndex(0);
+
+    // Format pre-quiz survey questions back to raw text
+    const surveyQs = quiz.preQuizSurveyQuestions || [];
+    if (surveyQs.length > 0) {
+      const formatted = surveyQs.map((q, i) => {
+        const parts = [];
+        parts.push(`### ${i + 1}. ${q.question}`);
+        parts.push(``);
+        if (q.options.A) parts.push(`A) ${q.options.A}`);
+        if (q.options.B) parts.push(`B) ${q.options.B}`);
+        if (q.options.C) parts.push(`C) ${q.options.C}`);
+        if (q.options.D) parts.push(`D) ${q.options.D}`);
+        if (q.options.E) parts.push(`E) ${q.options.E}`);
+        return parts.join('\n');
+      }).join('\n\n');
+      setEditingQuizPreQuizSurveyRaw(formatted);
+    } else {
+      setEditingQuizPreQuizSurveyRaw('');
+    }
   };
 
   const handleDeleteQuiz = async (quizId: string) => {
@@ -506,8 +526,48 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
     setLoading(true);
-    await saveQuizDefinition(editingQuiz);
+
+    let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
+    if (editingQuiz.hasPreQuizSurvey && editingQuizPreQuizSurveyRaw) {
+      const normalizedRaw = editingQuizPreQuizSurveyRaw.replace(/\r\n/g, '\n');
+      const surveyMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
+      if (surveyMatch) {
+        surveyMatch.forEach(qm => {
+          const lines = qm.split('\n');
+          const numMatch = lines[0].match(/### (\d+)\./);
+          if (!numMatch) return;
+          const number = numMatch[1];
+          const text = lines[0].replace(/### \d+\.\s/, '').trim();
+          const aMatch = lines.find(l => l.startsWith('A) '));
+          const bMatch = lines.find(l => l.startsWith('B) '));
+          const cMatch = lines.find(l => l.startsWith('C) '));
+          const dMatch = lines.find(l => l.startsWith('D) '));
+          const eMatch = lines.find(l => l.startsWith('E) '));
+
+          const options: Record<string, string> = {};
+          if (aMatch) options.A = aMatch.replace('A)', '').trim();
+          if (bMatch) options.B = bMatch.replace('B)', '').trim();
+          if (cMatch) options.C = cMatch.replace('C)', '').trim();
+          if (dMatch) options.D = dMatch.replace('D)', '').trim();
+          if (eMatch) options.E = eMatch.replace('E)', '').trim();
+
+          preQuizSurveyQuestions.push({
+            id: `q${number}`,
+            question: text,
+            options
+          });
+        });
+      }
+    }
+
+    const updatedQuiz = {
+      ...editingQuiz,
+      preQuizSurveyQuestions
+    };
+
+    await saveQuizDefinition(updatedQuiz);
     setEditingQuiz(null);
+    setEditingQuizPreQuizSurveyRaw('');
     await loadQuizzes();
     setLoading(false);
   };
@@ -1569,7 +1629,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             <div className="mt-3 pt-3 border-t border-stone-100">
-              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none mb-2">
                 <input 
                   type="checkbox" 
                   checked={editingQuiz.hasPreQuizSurvey || false} 
@@ -1578,6 +1638,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 />
                 <span className="text-[#b87333]">Enable Pre-Quiz Survey (Has {editingQuiz.preQuizSurveyQuestions?.length || 0} questions)</span>
               </label>
+              {editingQuiz.hasPreQuizSurvey && (
+                <textarea
+                  placeholder={`Paste survey questions here...\nFormat:\n### 1. Survey Question Text?\n\nA) Option 1\nB) Option 2`}
+                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none mt-2"
+                  value={editingQuizPreQuizSurveyRaw}
+                  onChange={(e) => setEditingQuizPreQuizSurveyRaw(e.target.value)}
+                />
+              )}
             </div>
           </div>
 
