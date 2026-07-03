@@ -105,6 +105,7 @@ export interface QuizDefinition {
   resultsReleased?: boolean;
   hasPreQuizSurvey?: boolean;
   preQuizSurveyQuestions?: PreQuizSurveyQuestion[];
+  allowedRegistrationNumbers?: string[];
 }
 
 export interface QuizBannerSettings {

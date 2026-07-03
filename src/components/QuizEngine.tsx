@@ -57,6 +57,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizRawText, setNewQuizRawText] = useState('');
   const [newQuizRawKeys, setNewQuizRawKeys] = useState('');
   const [newQuizTitle, setNewQuizTitle] = useState('');
+  const [newQuizAllowedRegistrationNumbers, setNewQuizAllowedRegistrationNumbers] = useState('');
   const [newQuizDuration, setNewQuizDuration] = useState('120');
   const [newQuizNoOfQuestions, setNewQuizNoOfQuestions] = useState('');
   const [newQuizShowSeconds, setNewQuizShowSeconds] = useState(false);
@@ -338,7 +339,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       isOffline: newQuizIsOffline,
       resultsReleased: newQuizResultsReleased,
       hasPreQuizSurvey: newQuizHasPreQuizSurvey,
-      preQuizSurveyQuestions
+      preQuizSurveyQuestions,
+      allowedRegistrationNumbers: newQuizAllowedRegistrationNumbers.split(',').map(s => s.trim()).filter(s => s !== '')
     };
 
     await saveQuizDefinition(newQuiz);
@@ -678,6 +680,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const student = STUDENTS_A[regNumInt] || STUDENTS_B[regNumInt];
     if (!student) {
       alert("Registration Number not found. You are not authorized to take this quiz.");
+      return;
+    }
+
+    if (q.allowedRegistrationNumbers && q.allowedRegistrationNumbers.length > 0 && !q.allowedRegistrationNumbers.includes(quizReg)) {
+      alert("You are not authorized to take this quiz.");
       return;
     }
 
@@ -1648,6 +1655,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 placeholder={editingQuiz.hasNoTimeLimit ? "Unlimited Time" : "E.g. 120"}
               />
             </div>
+            <div className="md:col-span-3">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Allowed Registration Numbers (Comma Separated, Optional)</label>
+              <input 
+                type="text" 
+                value={editingQuiz.allowedRegistrationNumbers?.join(', ') || ''} 
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value.split(',').map(s => s.trim()).filter(s => s !== '') })}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
+                placeholder="E.g. 728537, 359093"
+              />
+            </div>
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Quiz Status</label>
               <select 
@@ -2497,6 +2514,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 placeholder="Limit number of questions (e.g. 50)" 
                 value={newQuizNoOfQuestions} 
                 onChange={(e) => setNewQuizNoOfQuestions(e.target.value)}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Allowed Registration Numbers (Comma Separated, Optional)</label>
+              <input 
+                type="text" 
+                placeholder="E.g. 728537, 359093"
+                value={newQuizAllowedRegistrationNumbers} 
+                onChange={(e) => setNewQuizAllowedRegistrationNumbers(e.target.value)}
                 className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
               />
             </div>
