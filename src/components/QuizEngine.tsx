@@ -2948,6 +2948,57 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
               </div>
               <div className="flex items-center gap-4">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const qs = viewingLogsForQuiz.questions || [];
+                      const lines = quizLogs.map(a => {
+                        const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
+                        return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
+                      });
+                      const header = "Name\tReg No\tAnswers\n";
+                      const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `QuizOptions_${viewingLogsForQuiz.id}.txt`;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                  >
+                    Download Options (TXT)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const qs = viewingLogsForQuiz.questions || [];
+                      const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
+                      
+                      const lines = quizLogs.map(a => {
+                        const row = [
+                          `"${a.studentName || 'Unknown'}"`, 
+                          `"${a.registrationNumber}"`,
+                          ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
+                        ];
+                        return row.join(',');
+                      });
+                      
+                      const csvContent = headers.join(',') + '\n' + lines.join('\n');
+                      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `QuizOptions_${viewingLogsForQuiz.id}.csv`;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                  >
+                    Download Options (CSV)
+                  </button>
+                </div>
                 {viewingLogsForQuiz.hasPreQuizSurvey && (
                   <div className="flex gap-2">
                     <button
