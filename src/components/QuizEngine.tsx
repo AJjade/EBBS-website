@@ -33,6 +33,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [adminLeaderboardQuiz, setAdminLeaderboardQuiz] = useState<QuizDefinition | null>(null);
   const [adminLeaderboardAttempts, setAdminLeaderboardAttempts] = useState<QuizAttempt[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [downloadContentType, setDownloadContentType] = useState<'options' | 'marks' | 'both'>('marks');
   
   // Attempt handling
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
@@ -1319,11 +1321,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   // View: Admin Leaderboard
   if (adminLeaderboardQuiz) {
-    const handleDownloadMarks = () => {
+    const handleDownload = (format: 'txt' | 'csv') => {
       try {
-        const completed = adminLeaderboardAttempts.filter(a => a.isCompleted);
-        // Sort completed exactly same way: score descending, then minimum time taken (completion - start duration) ascending
-        completed.sort((a, b) => {
+        let attemptsToExport = [...adminLeaderboardAttempts];
+        if (downloadContentType === 'marks' || downloadContentType === 'both') {
+            attemptsToExport = attemptsToExport.filter(a => a.isCompleted);
+        }
+        
+        attemptsToExport.sort((a, b) => {
           const scoreA = getDynamicScore(a, adminLeaderboardQuiz);
           const scoreB = getDynamicScore(b, adminLeaderboardQuiz);
           if (scoreB !== scoreA) {
@@ -1340,93 +1345,83 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           return durationA - durationB;
         });
 
-        const lines = completed.map((a, index) => {
-          const score = getDynamicScore(a, adminLeaderboardQuiz);
-          const end = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : 0;
-          const start = a.startTime || 0;
-          let durationStr = 'N/A';
-          if (start && end) {
-            const diff = Math.max(0, end - start);
-            const totalSecs = Math.floor(diff / 1000);
-            const hrs = Math.floor(totalSecs / 3600);
-            const mins = Math.floor((totalSecs % 3600) / 60);
-            const secs = totalSecs % 60;
-            const res = [];
-            if (hrs > 0) res.push(`${hrs}h`);
-            if (mins > 0) res.push(`${mins}m`);
-            if (secs > 0 || res.length === 0) res.push(`${secs}s`);
-            durationStr = res.join(' ');
-          }
-          const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
-          return `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${adminLeaderboardQuiz.questions.length}\t${durationStr}\t${subTime}`;
-        });
-
-        const header = "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\n";
-        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.style.display = 'none';
-        link.href = url;
-        link.download = `Marks_${adminLeaderboardQuiz.id}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 100);
-      } catch (err) {
-        console.error("Error downloading marks txt", err);
-      }
-    };
-
-    const handleDownloadOptionsTXT = () => {
-      try {
         const qs = adminLeaderboardQuiz.questions || [];
-        const lines = adminLeaderboardAttempts.map(a => {
-          const ansStr = qs.map((q, i) => `Q${i + 1}-${a.answers?.[i] || 'N'}`).join(' ');
-          return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
-        });
-        const header = "Name\tReg No\tAnswers\n";
-        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.style.display = 'none';
-        link.href = url;
-        link.download = `QuizOptions_${adminLeaderboardQuiz.id}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 100);
-      } catch (err) {
-        console.error("Error downloading options txt", err);
-      }
-    };
-
-    const handleDownloadOptionsCSV = () => {
-      try {
-        const qs = adminLeaderboardQuiz.questions || [];
-        const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
         
-        const lines = adminLeaderboardAttempts.map(a => {
-          const row = [
-            `"${a.studentName || 'Unknown'}"`, 
-            `"${a.registrationNumber}"`,
-            ...qs.map((_, i) => `"${a.answers?.[i] || 'N'}"`)
-          ];
-          return row.join(',');
+        let header = "";
+        const lines = attemptsToExport.map((a, index) => {
+            const score = getDynamicScore(a, adminLeaderboardQuiz);
+            const end = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).getTime() : 0;
+            const start = a.startTime || 0;
+            let durationStr = 'N/A';
+            if (start && end) {
+              const diff = Math.max(0, end - start);
+              const totalSecs = Math.floor(diff / 1000);
+              const hrs = Math.floor(totalSecs / 3600);
+              const mins = Math.floor((totalSecs % 3600) / 60);
+              const secs = totalSecs % 60;
+              const res = [];
+              if (hrs > 0) res.push(`${hrs}h`);
+              if (mins > 0) res.push(`${mins}m`);
+              if (secs > 0 || res.length === 0) res.push(`${secs}s`);
+              durationStr = res.join(' ');
+            }
+            const subTime = a.lastUpdatedAt ? new Date(a.lastUpdatedAt).toLocaleString() : 'N/A';
+            
+            const nameStr = format === 'csv' ? `"${a.studentName || 'Unknown'}"` : (a.studentName || 'Unknown');
+            const regStr = format === 'csv' ? `"${a.registrationNumber}"` : a.registrationNumber;
+            const scoreStr = format === 'csv' ? `"${score}/${qs.length}"` : `${score}/${qs.length}`;
+            const timeStr = format === 'csv' ? `"${durationStr}"` : durationStr;
+            const subTimeStr = format === 'csv' ? `"${subTime}"` : subTime;
+            
+            const answersArray = qs.map((q, i) => {
+               const val = a.answers?.[i] || 'N';
+               return format === 'csv' ? `"${val}"` : `Q${i + 1}-${val}`;
+            });
+
+            if (downloadContentType === 'marks') {
+                return format === 'csv' 
+                   ? `"${index + 1}",${regStr},${nameStr},${scoreStr},${timeStr},${subTimeStr}`
+                   : `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${qs.length}\t${durationStr}\t${subTime}`;
+            } else if (downloadContentType === 'options') {
+                return format === 'csv'
+                   ? `${nameStr},${regStr},${answersArray.join(',')}`
+                   : `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${answersArray.join(' ')}`;
+            } else { // both
+                return format === 'csv'
+                   ? `"${index + 1}",${regStr},${nameStr},${scoreStr},${timeStr},${subTimeStr},${answersArray.join(',')}`
+                   : `${index + 1}\t${a.registrationNumber}\t${a.studentName || 'Unknown'}\t${score}/${qs.length}\t${durationStr}\t${subTime}\t${answersArray.join(' ')}`;
+            }
         });
         
-        const csvContent = headers.join(',') + '\n' + lines.join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+        if (downloadContentType === 'marks') {
+            header = format === 'csv' 
+               ? "Rank,Registration Number,Name,Score,Time Taken,Submission Time\n"
+               : "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\n";
+        } else if (downloadContentType === 'options') {
+            const qHeaders = qs.map((_, i) => `Q${i + 1}`);
+            header = format === 'csv'
+               ? `Name,Reg no,${qHeaders.join(',')}\n`
+               : "Name\tReg No\tAnswers\n";
+        } else {
+            const qHeaders = qs.map((_, i) => `Q${i + 1}`);
+            header = format === 'csv'
+               ? `Rank,Registration Number,Name,Score,Time Taken,Submission Time,${qHeaders.join(',')}\n`
+               : "Rank\tRegistration Number\tName\tScore\tTime Taken\tSubmission Time\tAnswers\n";
+        }
+
+        const blob = new Blob([header + lines.join('\n')], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.style.display = 'none';
         link.href = url;
-        link.download = `QuizOptions_${adminLeaderboardQuiz.id}.csv`;
+        link.download = `Quiz_${downloadContentType}_${adminLeaderboardQuiz.id}.${format}`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 100);
+        setShowDownloadModal(false);
       } catch (err) {
-        console.error("Error downloading options csv", err);
+        console.error("Error downloading", err);
       }
     };
 
@@ -1441,25 +1436,80 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           </button>
           <div className="flex gap-2">
             <button 
-              onClick={handleDownloadOptionsTXT}
-              className="bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
-            >
-              Options (TXT)
-            </button>
-            <button 
-              onClick={handleDownloadOptionsCSV}
-              className="bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
-            >
-              Options (CSV)
-            </button>
-            <button 
-              onClick={handleDownloadMarks}
+              onClick={() => setShowDownloadModal(true)}
               className="bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
             >
-              Download Marks
+              Download Data
             </button>
           </div>
         </div>
+
+        {showDownloadModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-sm shadow-xl max-w-sm w-full overflow-hidden">
+              <div className="p-4 border-b border-stone-200 flex justify-between items-center bg-stone-50">
+                <h3 className="font-bold text-stone-800">Download Data</h3>
+                <button onClick={() => setShowDownloadModal(false)} className="text-stone-400 hover:text-stone-600">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6">
+                <label className="block text-xs font-bold uppercase tracking-widest text-stone-500 mb-3">Content to Download</label>
+                <div className="space-y-3 mb-6">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="downloadContent" 
+                      value="marks"
+                      checked={downloadContentType === 'marks'}
+                      onChange={() => setDownloadContentType('marks')}
+                      className="text-[#b87333] focus:ring-[#b87333]"
+                    />
+                    <span className="text-sm font-medium text-stone-700">Marks Only</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="downloadContent" 
+                      value="options"
+                      checked={downloadContentType === 'options'}
+                      onChange={() => setDownloadContentType('options')}
+                      className="text-[#b87333] focus:ring-[#b87333]"
+                    />
+                    <span className="text-sm font-medium text-stone-700">Options Only</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="downloadContent" 
+                      value="both"
+                      checked={downloadContentType === 'both'}
+                      onChange={() => setDownloadContentType('both')}
+                      className="text-[#b87333] focus:ring-[#b87333]"
+                    />
+                    <span className="text-sm font-medium text-stone-700">Both Options & Marks</span>
+                  </label>
+                </div>
+                
+                <div className="flex gap-2 w-full">
+                  <button
+                    onClick={() => handleDownload('txt')}
+                    className="flex-1 bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold uppercase tracking-widest py-2 rounded-sm transition-colors text-center"
+                  >
+                    Download TXT
+                  </button>
+                  <button
+                    onClick={() => handleDownload('csv')}
+                    className="flex-1 bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest py-2 rounded-sm transition-colors text-center"
+                  >
+                    Download CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="bg-white border-t border-[#b87333]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
           <Database className="w-8 h-8 text-[#b87333] mb-2" />
           <h2 className="text-xl font-serif font-black italic text-stone-800 uppercase tracking-widest text-center">
