@@ -74,6 +74,12 @@ export interface TomorrowExamResult {
   createdAt: any;
 }
 
+export interface PreQuizSurveyQuestion {
+  id: string;
+  question: string;
+  options: Record<string, string>;
+}
+
 export interface QuizDefinition {
   id: string; // The quiz ID, e.g. 'revelation-tamil'
   title: string; // E.g. 'வெளிப்படுத்தின விசேஷம் – 100 கடினமான வினா விடைகள்'
@@ -97,6 +103,8 @@ export interface QuizDefinition {
   studentOverrides?: Record<string, { hasNoTimeLimit: boolean; durationMinutes?: number; canAccessAfterStop?: boolean; language?: 'default' | 'ml' }>;
   isOffline?: boolean;
   resultsReleased?: boolean;
+  hasPreQuizSurvey?: boolean;
+  preQuizSurveyQuestions?: PreQuizSurveyQuestion[];
 }
 
 export interface QuizBannerSettings {
@@ -120,6 +128,8 @@ export interface QuizAttempt {
   score?: number; // Calculated only when completed
   totalMarks?: number;
   lastUpdatedAt: any; // Firestore server timestamp or local Date.now()
+  surveyAnswers?: Record<string, string>; // Question ID -> option key
+  surveyCompleted?: boolean;
 }
 
 export interface HelplineRequest {

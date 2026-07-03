@@ -66,6 +66,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizHasNoTimeLimit, setNewQuizHasNoTimeLimit] = useState(false);
   const [newQuizIsOffline, setNewQuizIsOffline] = useState(false);
   const [newQuizResultsReleased, setNewQuizResultsReleased] = useState(false);
+  const [newQuizHasPreQuizSurvey, setNewQuizHasPreQuizSurvey] = useState(false);
+  const [newQuizPreQuizSurveyRaw, setNewQuizPreQuizSurveyRaw] = useState('');
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -284,6 +286,38 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       questions = questions.slice(0, limit);
     }
 
+    let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
+    if (newQuizHasPreQuizSurvey && newQuizPreQuizSurveyRaw) {
+      const surveyMatch = newQuizPreQuizSurveyRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
+      if (surveyMatch) {
+        surveyMatch.forEach(qm => {
+          const lines = qm.split('\n');
+          const numMatch = lines[0].match(/### (\d+)\./);
+          if (!numMatch) return;
+          const number = numMatch[1];
+          const text = lines[0].replace(/### \d+\.\s/, '').trim();
+          const aMatch = lines.find(l => l.startsWith('A) '));
+          const bMatch = lines.find(l => l.startsWith('B) '));
+          const cMatch = lines.find(l => l.startsWith('C) '));
+          const dMatch = lines.find(l => l.startsWith('D) '));
+          const eMatch = lines.find(l => l.startsWith('E) '));
+
+          const options: Record<string, string> = {};
+          if (aMatch) options.A = aMatch.replace('A)', '').trim();
+          if (bMatch) options.B = bMatch.replace('B)', '').trim();
+          if (cMatch) options.C = cMatch.replace('C)', '').trim();
+          if (dMatch) options.D = dMatch.replace('D)', '').trim();
+          if (eMatch) options.E = eMatch.replace('E)', '').trim();
+
+          preQuizSurveyQuestions.push({
+            id: `q${number}`,
+            question: text,
+            options
+          });
+        });
+      }
+    }
+
     const newQuiz: QuizDefinition = {
       id: `quiz-${Date.now()}`,
       title: newQuizTitle || 'Untitled Quiz',
@@ -299,7 +333,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       showTimerSecs: newQuizShowTimerSecs,
       hasNoTimeLimit: newQuizHasNoTimeLimit,
       isOffline: newQuizIsOffline,
-      resultsReleased: newQuizResultsReleased
+      resultsReleased: newQuizResultsReleased,
+      hasPreQuizSurvey: newQuizHasPreQuizSurvey,
+      preQuizSurveyQuestions
     };
 
     await saveQuizDefinition(newQuiz);
@@ -317,6 +353,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizHasNoTimeLimit(false);
     setNewQuizIsOffline(false);
     setNewQuizResultsReleased(false);
+    setNewQuizHasPreQuizSurvey(false);
+    setNewQuizPreQuizSurveyRaw('');
     loadQuizzes();
   };
 
@@ -752,6 +790,101 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   if (loading || leaderboardLoading) return <div className="p-8 text-center text-stone-500">Loading modules...</div>;
+
+  // View: Pre-Quiz Survey Attempt
+  if (attempt && activeQuiz && activeQuiz.hasPreQuizSurvey && !attempt.isCompleted && !attempt.surveyCompleted) {
+    if (!activeQuiz.preQuizSurveyQuestions || activeQuiz.preQuizSurveyQuestions.length === 0) {
+      // Fallback if no questions, just mark complete
+      const skipSurvey = async () => {
+        const updated = { ...attempt, surveyCompleted: true };
+        setAttempt(updated);
+        await saveQuizAttempt(updated);
+      };
+      skipSurvey();
+      return <div className="p-8 text-center text-stone-500">Loading quiz...</div>;
+    }
+
+    const currentSurveyQuestion = activeQuiz.preQuizSurveyQuestions[currentQuestionIdx] || activeQuiz.preQuizSurveyQuestions[0];
+    const isLastSurveyQuestion = currentQuestionIdx === activeQuiz.preQuizSurveyQuestions.length - 1;
+    
+    const handleSurveyOptionSelect = (qId: string, optKey: string) => {
+      setAttempt(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          surveyAnswers: {
+            ...(prev.surveyAnswers || {}),
+            [qId]: optKey
+          }
+        };
+      });
+    };
+
+    const handleNextSurveyQuestion = async () => {
+      if (isLastSurveyQuestion) {
+        // Complete survey
+        const updated = { ...attempt, surveyCompleted: true };
+        setAttempt(updated);
+        await saveQuizAttempt(updated);
+        setCurrentQuestionIdx(0); // Reset for actual quiz
+      } else {
+        setCurrentQuestionIdx(prev => prev + 1);
+      }
+    };
+
+    return (
+      <div className="w-full mx-auto p-0 sm:p-6 lg:p-8 font-sans">
+        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-2 sm:p-6 mb-4 flex justify-between items-center bg-[#fcfaf7]">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">
+              Pre-Quiz Questions
+            </h2>
+            <p className="text-xs text-[#b87333] mt-1 uppercase tracking-widest font-bold">
+              Please answer the following before starting the quiz
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white shadow-sm border border-stone-200">
+          <div className="p-2 sm:p-6 lg:p-8">
+            <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
+              <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
+              {currentSurveyQuestion.question}
+            </h3>
+            
+            <div className="space-y-3">
+              {Object.entries(currentSurveyQuestion.options || {}).map(([optKey, optVal]) => {
+                if (!optVal) return null;
+                const isSelected = (attempt.surveyAnswers || {})[currentSurveyQuestion.id] === optKey;
+                return (
+                  <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                    <input type="radio" name="survey_opt" className="sr-only" checked={isSelected} onChange={() => handleSurveyOptionSelect(currentSurveyQuestion.id, optKey)} />
+                    <div className="flex">
+                      <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
+                        {optKey}.
+                      </span>
+                      <span className={`font-medium ${isSelected ? "text-[#b87333]" : "text-stone-700"}`}>
+                        {optVal}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            
+            <div className="mt-8 flex justify-end">
+              <button 
+                onClick={handleNextSurveyQuestion}
+                className="px-6 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
+              >
+                {isLastSurveyQuestion ? "Start Exam" : "Next"} <ChevronRight className="w-4 h-4 ml-1" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // View: In-Progress Quiz Attempt
   if (attempt && activeQuiz && !attempt.isCompleted) {
@@ -1433,6 +1566,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <span className="text-emerald-700">Release Results to Students</span>
                 </label>
               )}
+            </div>
+
+            <div className="mt-3 pt-3 border-t border-stone-100">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  checked={editingQuiz.hasPreQuizSurvey || false} 
+                  onChange={(e) => setEditingQuiz({ ...editingQuiz, hasPreQuizSurvey: e.target.checked })}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span className="text-[#b87333]">Enable Pre-Quiz Survey (Has {editingQuiz.preQuizSurveyQuestions?.length || 0} questions)</span>
+              </label>
             </div>
           </div>
 
@@ -2255,6 +2400,26 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </label>
               )}
             </div>
+
+            <div className="mt-3 pt-3 border-t border-stone-100">
+              <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none mb-2">
+                <input 
+                  type="checkbox" 
+                  checked={newQuizHasPreQuizSurvey} 
+                  onChange={(e) => setNewQuizHasPreQuizSurvey(e.target.checked)}
+                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                />
+                <span className="text-[#b87333]">Enable Pre-Quiz Survey</span>
+              </label>
+              {newQuizHasPreQuizSurvey && (
+                <textarea
+                  placeholder={`Paste survey questions here...\nFormat:\n### 1. Survey Question Text?\n\nA) Option 1\nB) Option 2`}
+                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
+                  value={newQuizPreQuizSurveyRaw}
+                  onChange={(e) => setNewQuizPreQuizSurveyRaw(e.target.value)}
+                />
+              )}
+            </div>
           </div>
           <textarea
             placeholder="Paste raw questions here..."
@@ -2715,6 +2880,59 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
               </div>
               <div className="flex items-center gap-4">
+                {viewingLogsForQuiz.hasPreQuizSurvey && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const qs = viewingLogsForQuiz.preQuizSurveyQuestions || [];
+                        const lines = quizLogs.map(a => {
+                          const ansStr = qs.map((q, i) => `Q${i + 1}-${a.surveyAnswers?.[q.id] || 'N'}`).join(' ');
+                          return `${a.studentName || 'Unknown'}\t${a.registrationNumber}\t${ansStr}`;
+                        });
+                        const header = "Name\tReg No\tAnswers\n";
+                        const blob = new Blob([header + lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `Survey_${viewingLogsForQuiz.id}.txt`;
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                    >
+                      Download Survey (TXT)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const qs = viewingLogsForQuiz.preQuizSurveyQuestions || [];
+                        const headers = ["Name", "Reg no", ...qs.map((_, i) => `Q${i + 1}`)];
+                        
+                        const lines = quizLogs.map(a => {
+                          const row = [
+                            `"${a.studentName || 'Unknown'}"`, 
+                            `"${a.registrationNumber}"`,
+                            ...qs.map(q => `"${a.surveyAnswers?.[q.id] || 'N'}"`)
+                          ];
+                          return row.join(',');
+                        });
+                        
+                        const csvContent = headers.join(',') + '\n' + lines.join('\n');
+                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `Survey_${viewingLogsForQuiz.id}.csv`;
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                    >
+                      Download Survey (CSV)
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowPendingStudents(!showPendingStudents)}
