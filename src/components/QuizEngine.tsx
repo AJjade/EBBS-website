@@ -263,7 +263,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         
         const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
         const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
-        const otherLines = lines.slice(1, optionAIndex).map(l => l.trim()).filter(l => l !== '');
+        const otherLines = lines.slice(1, optionAIndex).map(l => l.trim());
         const text = [headerLine, ...otherLines].join('\n').trim();
 
         const aMatch = lines.find(l => l.startsWith('A) '));
@@ -304,7 +304,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           const numMatch = lines[0].match(/### (\d+)\./);
           if (!numMatch) return;
           const number = numMatch[1];
-          const text = lines[0].replace(/### \d+\.\s/, '').trim();
+          const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
+          const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
+          const otherLines = optionAIndex > 0 ? lines.slice(1, optionAIndex).map(l => l.trim()) : lines.slice(1).map(l => l.trim());
+          const text = [headerLine, ...otherLines].join('\n').trim();
           const aMatch = lines.find(l => l.startsWith('A) '));
           const bMatch = lines.find(l => l.startsWith('B) '));
           const cMatch = lines.find(l => l.startsWith('C) '));
@@ -504,7 +507,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       if (!numMatch) return;
       const qIndex = parseInt(numMatch[1]) - 1; // 0-based index
       if (qIndex >= 0 && qIndex < updatedQs.length) {
-        const text = lines[0].replace(/### \d+\.\s/, '').trim();
+        const optionAIndex = lines.findIndex(l => l.startsWith('A) ') || l.startsWith('A)'));
+        const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
+        const otherLines = optionAIndex > 0 ? lines.slice(1, optionAIndex).map(l => l.trim()) : lines.slice(1).map(l => l.trim());
+        const text = [headerLine, ...otherLines].join('\n').trim();
         const aMatch = lines.find(l => l.startsWith('A) ') || l.startsWith('A)'));
         const bMatch = lines.find(l => l.startsWith('B) ') || l.startsWith('B)'));
         const cMatch = lines.find(l => l.startsWith('C) ') || l.startsWith('C)'));
@@ -547,7 +553,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           const numMatch = lines[0].match(/### (\d+)\./);
           if (!numMatch) return;
           const number = numMatch[1];
-          const text = lines[0].replace(/### \d+\.\s/, '').trim();
+          const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
+          const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
+          const otherLines = optionAIndex > 0 ? lines.slice(1, optionAIndex).map(l => l.trim()) : lines.slice(1).map(l => l.trim());
+          const text = [headerLine, ...otherLines].join('\n').trim();
           const aMatch = lines.find(l => l.startsWith('A) '));
           const bMatch = lines.find(l => l.startsWith('B) '));
           const cMatch = lines.find(l => l.startsWith('C) '));
@@ -1014,7 +1023,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           {/* Main Question Card */}
           <div ref={questionCardRef} className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
             <div className="p-2 sm:p-6 lg:p-8">
-              <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
+              <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed whitespace-pre-wrap">
                 <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
                 {dispQuestionText}
               </h3>
@@ -1264,7 +1273,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </span>
                     </div>
                     
-                    <div className="text-sm font-medium text-stone-900 leading-relaxed">
+                    <div className="text-sm font-medium text-stone-900 leading-relaxed whitespace-pre-wrap">
                       {dispQuestionText}
                       {isMl && <span className="ml-2 bg-teal-50 text-teal-700 font-bold border border-teal-100 px-1 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider">Malayalam Translation</span>}
                     </div>
