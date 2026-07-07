@@ -246,7 +246,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const parseQuizAdmin = async () => {
     const rawText = newQuizRawText;
     const rawKey = newQuizRawKeys;
-    const questionsMatch = rawText.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)\nC\)\s(.*?)\nD\)\s(.*?)(?=\n\n###|$)/gs);
+    const questionsMatch = rawText.match(/### (\d+)\.\s(.*?)\s+A\)\s(.*?)\s+B\)\s(.*?)\s+C\)\s(.*?)\s+D\)\s(.*?)(?=\s+###|$)/gs);
     const keyDict: Record<string, string> = {};
     rawKey.split('\n').forEach(line => {
       const p = line.split('-');
@@ -488,7 +488,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       alert("Please paste the Malayalam questions first.");
       return;
     }
-    const questionsMatch = rawText.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)\nC\)\s(.*?)\nD\)\s(.*?)(?=\n\n###|$)/gs);
+    const questionsMatch = rawText.match(/### (\d+)\.\s(.*?)\s+A\)\s(.*?)\s+B\)\s(.*?)\s+C\)\s(.*?)\s+D\)\s(.*?)(?=\s+###|$)/gs);
     if (!questionsMatch || questionsMatch.length === 0) {
       alert("No questions matched. Please check your text format.");
       return;
