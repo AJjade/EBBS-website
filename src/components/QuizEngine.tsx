@@ -260,7 +260,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         const numMatch = lines[0].match(/### (\d+)\./);
         if (!numMatch) return;
         const number = numMatch[1];
-        const text = lines[0].replace(/### \d+\.\s/, '').trim();
+        
+        const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
+        const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
+        const otherLines = lines.slice(1, optionAIndex).map(l => l.trim()).filter(l => l !== '');
+        const text = [headerLine, ...otherLines].join('\n').trim();
+
         const aMatch = lines.find(l => l.startsWith('A) '));
         const bMatch = lines.find(l => l.startsWith('B) '));
         const cMatch = lines.find(l => l.startsWith('C) '));
@@ -269,10 +274,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         questions.push({
           questionText: text,
           options: {
-            A: aMatch ? aMatch.replace('A)', '').trim() : '',
-            B: bMatch ? bMatch.replace('B)', '').trim() : '',
-            C: cMatch ? cMatch.replace('C)', '').trim() : '',
-            D: dMatch ? dMatch.replace('D)', '').trim() : '',
+            A: aMatch ? aMatch.replace(/A\)\s/, '').trim() : '',
+            B: bMatch ? bMatch.replace(/B\)\s/, '').trim() : '',
+            C: cMatch ? cMatch.replace(/C\)\s/, '').trim() : '',
+            D: dMatch ? dMatch.replace(/D\)\s/, '').trim() : '',
           },
           correctAnswer: keyDict[number] || 'A' // Default if missing
         });
