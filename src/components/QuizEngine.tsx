@@ -2077,7 +2077,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           <div key={qIndex} className="flex justify-between items-center py-1.5 font-sans">
                             <div className="flex items-center space-x-2">
                               <span className="font-mono text-stone-500 font-bold">Q{qIndex + 1}:</span>
-                              <span className="text-stone-700 truncate max-w-[150px] italic">
+                              <span className="text-stone-700 italic whitespace-pre-wrap">
                                 {q.questionText}
                               </span>
                             </div>
@@ -2241,7 +2241,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     >
                       <div className="flex items-center space-x-2">
                         <span className="font-mono text-xs font-bold w-6 text-stone-400">Q{idx + 1}</span>
-                        <span className="text-xs truncate max-w-[150px] font-serif italic">
+                        <span className="text-xs font-serif italic whitespace-pre-wrap">
                           {q.questionText || <span className="text-stone-300 italic">No question text</span>}
                         </span>
                       </div>
@@ -3469,7 +3469,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 <div key={qIndex} className="flex justify-between items-center py-1.5 font-sans">
                                   <div className="flex items-center space-x-2">
                                     <span className="font-mono text-stone-500 font-bold">Q{qIndex + 1}:</span>
-                                    <span className="text-stone-700 truncate max-w-[150px] italic text-[11px]">
+                                    <span className="text-stone-700 italic text-[11px] whitespace-pre-wrap">
                                       {q.questionText}
                                     </span>
                                   </div>
