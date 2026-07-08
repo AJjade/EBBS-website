@@ -8,7 +8,7 @@ import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQu
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
-  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe
+  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe, Pause
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -25,6 +25,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeQuiz, setActiveQuiz] = useState<QuizDefinition | null>(null);
+  const [pausedQuizMessage, setPausedQuizMessage] = useState<string | null>(null);
   
   // Registration
   const [quizRegNums, setQuizRegNums] = useState<Record<string, string>>({});
@@ -371,6 +372,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     loadQuizzes();
   };
 
+  const handleTogglePauseQuiz = async (quiz: QuizDefinition) => {
+    try {
+      setLoading(true);
+      const updatedQuiz = {
+        ...quiz,
+        isPaused: !quiz.isPaused,
+        pauseMessage: quiz.pauseMessage || "This quiz has been temporarily paused by the Administrator. Please try again later."
+      };
+      await saveQuizDefinition(updatedQuiz);
+      await loadQuizzes();
+    } catch (err: any) {
+      console.error(err);
+      alert("Failed to update quiz pause state: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleStartEditQuiz = (quiz: QuizDefinition) => {
     // Deep copy question list to avoid modifying in-place before saving
     const copiedQuestions = quiz.questions.map(q => ({
@@ -714,6 +733,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       }
       if (!existing || !existing.isCompleted) {
         alert("Your offline exam answers have not been uploaded by the admin yet.");
+        return;
+      }
+    }
+
+    if (q.isPaused) {
+      if (!existing || !existing.isCompleted) {
+        setPausedQuizMessage(q.pauseMessage || "This quiz has been temporarily paused by the Administrator. Please try again later.");
         return;
       }
     }
@@ -1690,6 +1716,27 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <option value="active">Active (Started)</option>
                 <option value="stopped">Stopped</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Pause Status</label>
+              <select 
+                value={editingQuiz.isPaused ? 'paused' : 'running'} 
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, isPaused: e.target.value === 'paused' })}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-bold bg-white"
+              >
+                <option value="running">Running (Resume)</option>
+                <option value="paused">Paused (Temporarily Lock)</option>
+              </select>
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Custom Pause Message (Shown to students trying to write when paused)</label>
+              <textarea 
+                value={editingQuiz.pauseMessage || ''} 
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, pauseMessage: e.target.value })}
+                rows={2}
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-serif italic bg-white"
+                placeholder="E.g., This quiz has been temporarily paused by the Administrator. Please try again later."
+              />
             </div>
           </div>
           <div className="space-y-3 pt-2 border-t border-stone-100">
@@ -2967,6 +3014,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <span className={`flex items-center font-bold px-1.5 py-0.5 rounded-sm ${quiz.status === 'stopped' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`}>
                   {quiz.status === 'stopped' ? 'STOPPED' : 'ACTIVE'}
                 </span>
+                {quiz.isPaused && (
+                  <span className="flex items-center font-bold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 animate-pulse">
+                    <Pause className="w-2.5 h-2.5 mr-0.5 text-amber-600" /> PAUSED
+                  </span>
+                )}
               </div>
               
               {currentUser?.role === 'admin' && (
@@ -2978,6 +3030,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     title="View Exam Takers / Login Logs"
                   >
                     <User className="w-3 h-3 mr-1 text-[#b87333]" /> View Logs
+                  </button>
+                  <button 
+                    onClick={() => handleTogglePauseQuiz(quiz)} 
+                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    title={quiz.isPaused ? "Resume Quiz access" : "Pause Quiz access"}
+                  >
+                    {quiz.isPaused ? (
+                      <>
+                        <Play className="w-3 h-3 mr-1 text-emerald-600 animate-pulse" /> Resume
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="w-3 h-3 mr-1 text-rose-600" /> Pause
+                      </>
+                    )}
                   </button>
                   <button 
                     onClick={() => handleStartEditQuiz(quiz)} 
@@ -3100,6 +3167,33 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
       {/* Forgot registration helpline */}
       <ForgotRegistration />
+
+      {/* Custom Quiz Paused Message Modal */}
+      {pausedQuizMessage && (
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
+          <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-md w-full shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
+            <div className="flex items-center space-x-3 text-[#b87333] mb-4">
+              <div className="p-2 bg-[#b87333]/10 rounded-full">
+                <Pause className="h-6 w-6 animate-pulse" />
+              </div>
+              <h3 className="font-serif italic font-bold text-lg text-[#1a1a1a]">Exam Paused / தேர்வு இடைநிறுத்தப்பட்டது</h3>
+            </div>
+            
+            <p className="text-sm text-stone-700 leading-relaxed bg-white border border-[#b87333]/10 p-4 rounded-xs font-serif italic text-center whitespace-pre-wrap">
+              {pausedQuizMessage}
+            </p>
+            
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => setPausedQuizMessage(null)}
+                className="w-full sm:w-auto px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer text-center"
+              >
+                Understood / சரி
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quiz Logs Modal (Admin) */}
       {viewingLogsForQuiz && (
