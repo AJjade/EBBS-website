@@ -30,6 +30,7 @@ export default function App() {
   
   const [quizBanner, setQuizBanner] = useState<QuizBannerSettings | null>(null);
   const [showQuizBanner, setShowQuizBanner] = useState(true);
+  const [authNodeClicks, setAuthNodeClicks] = useState(0);
 
   useEffect(() => {
     async function loadBanner() {
@@ -52,6 +53,13 @@ export default function App() {
       setLoginError(err.message || 'Federated sign-in failed. Inside Studio sandbox, please use the Administrator Passphrase.');
     }
   };
+
+  useEffect(() => {
+    if (authNodeClicks >= 7) {
+      handleGoogleLogin();
+      setAuthNodeClicks(0);
+    }
+  }, [authNodeClicks]);
 
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -207,7 +215,13 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center gap-4 group cursor-default">
             <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-[#5a5a40]/60 transition-colors duration-300 group-hover:text-[#b87333]">
               <span id="footer-ingress-ssl">Cloud Ingress: SSL</span>
-              <span id="footer-auth-node">Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}</span>
+              <span 
+                id="footer-auth-node"
+                onClick={() => setAuthNodeClicks(prev => prev + 1)}
+                className="cursor-pointer"
+              >
+                Auth: {isSimulated() ? "local node (simulator)" : "google federated node"}
+              </span>
             </div>
             
             {!currentUser && (
