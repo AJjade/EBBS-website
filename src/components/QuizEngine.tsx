@@ -373,6 +373,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const handleTogglePauseQuiz = async (quiz: QuizDefinition) => {
+    const actionText = quiz.isPaused ? "RESUME" : "PAUSE";
+    const confirmMessage = quiz.isPaused
+      ? "Are you sure you want to RESUME this quiz? Students will be able to access and start/write the exam again."
+      : "Are you sure you want to PAUSE this quiz? Any student attempting to write or access this quiz will be locked out and shown your custom message.";
+
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
     try {
       setLoading(true);
       const updatedQuiz = {
