@@ -3269,7 +3269,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             <div className="space-y-4">
-              {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions.map((q, idx) => (
+              {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.map((q, idx) => (
                 <div key={idx} className="p-4 bg-white border border-stone-200 rounded-sm">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-serif text-sm font-bold text-stone-800">Q{idx + 1}. {q.questionText}</p>
@@ -3285,19 +3285,24 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     </button>
                   </div>
                   <div className="grid grid-cols-1 gap-2">
-                    {q.options.map((opt, optIdx) => (
-                      <label key={optIdx} className={`flex items-center space-x-2 p-2 border rounded-sm cursor-pointer transition-colors ${adminEditingAnswers[idx] === opt ? 'bg-[#b87333]/10 border-[#b87333]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
-                        <input
-                          type="radio"
-                          name={`override-q-${idx}`}
-                          value={opt}
-                          checked={adminEditingAnswers[idx] === opt}
-                          onChange={() => setAdminEditingAnswers({ ...adminEditingAnswers, [idx]: opt })}
-                          className="text-[#b87333] focus:ring-[#b87333] accent-[#b87333]"
-                        />
-                        <span className="text-sm font-sans">{opt}</span>
-                      </label>
-                    ))}
+                    {['A', 'B', 'C', 'D'].map((optKey) => {
+                      const optVal = q.options ? q.options[optKey] : undefined;
+                      if (!optVal) return null;
+                      return (
+                        <label key={optKey} className={`flex items-center space-x-2 p-2 border rounded-sm cursor-pointer transition-colors ${adminEditingAnswers[idx] === optKey ? 'bg-[#b87333]/10 border-[#b87333]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
+                          <input
+                            type="radio"
+                            name={`override-q-${idx}`}
+                            value={optKey}
+                            checked={adminEditingAnswers[idx] === optKey}
+                            onChange={() => setAdminEditingAnswers({ ...adminEditingAnswers, [idx]: optKey })}
+                            className="text-[#b87333] focus:ring-[#b87333] accent-[#b87333]"
+                          />
+                          <span className="font-bold text-stone-500 w-4">{optKey}.</span>
+                          <span className="text-sm font-sans">{optVal}</span>
+                        </label>
+                      );
+                    })}
                   </div>
                   <p className="text-[10px] mt-2 font-mono text-emerald-700">Correct Answer: {q.correctAnswer}</p>
                 </div>
