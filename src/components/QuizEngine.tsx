@@ -104,6 +104,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [offlineSubmitError, setOfflineSubmitError] = useState("");
   const [offlineSubmitSuccess, setOfflineSubmitSuccess] = useState("");
   const [showPendingStudents, setShowPendingStudents] = useState(false);
+  const [adminEditingAttempt, setAdminEditingAttempt] = useState<QuizAttempt | null>(null);
+  const [adminEditingAnswers, setAdminEditingAnswers] = useState<Record<number, string>>({});
 
   useEffect(() => {
     loadQuizzes();
@@ -205,6 +207,38 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     } catch (err) {
       console.error("Failed to force submit attempt:", err);
       alert("Failed to force submit attempt.");
+    }
+  };
+
+  const handleStartEditAttempt = (log: QuizAttempt) => {
+    setAdminEditingAttempt(log);
+    setAdminEditingAnswers(log.answers || {});
+  };
+
+  const handleSaveEditAttempt = async () => {
+    if (!adminEditingAttempt || !viewingLogsForQuiz) return;
+    try {
+      setLoadingQuizLogs(true);
+      let scoreCount = 0;
+      viewingLogsForQuiz.questions.forEach((q, idx) => {
+        if (adminEditingAnswers[idx] === q.correctAnswer) {
+          scoreCount++;
+        }
+      });
+      const updatedAttempt = {
+        ...adminEditingAttempt,
+        answers: adminEditingAnswers,
+        score: scoreCount,
+        lastUpdatedAt: new Date().toISOString()
+      };
+      await saveQuizAttempt(updatedAttempt);
+      setAdminEditingAttempt(null);
+      await loadQuizLogs(viewingLogsForQuiz);
+    } catch (e: any) {
+      console.error(e);
+      alert("Failed to save changes: " + e.message);
+    } finally {
+      setLoadingQuizLogs(false);
     }
   };
 
@@ -3177,6 +3211,74 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       {/* Forgot registration helpline */}
       <ForgotRegistration />
 
+      {/* Admin Override Attempt Modal */}
+      {adminEditingAttempt && viewingLogsForQuiz && (
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
+          <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
+            <div className="flex items-center justify-between border-b border-[#b87333]/20 pb-4 mb-4">
+              <h3 className="font-serif italic font-bold text-xl text-[#1a1a1a]">
+                Override Options for {adminEditingAttempt.studentName}
+              </h3>
+              <button onClick={() => setAdminEditingAttempt(null)} className="text-stone-500 hover:text-stone-700 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {viewingLogsForQuiz.questions.map((q, idx) => (
+                <div key={idx} className="p-4 bg-white border border-stone-200 rounded-sm">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="font-serif text-sm font-bold text-stone-800">Q{idx + 1}. {q.questionText}</p>
+                    <button
+                      onClick={() => {
+                        const newAnswers = { ...adminEditingAnswers };
+                        delete newAnswers[idx];
+                        setAdminEditingAnswers(newAnswers);
+                      }}
+                      className="text-[9px] font-bold uppercase tracking-widest text-stone-500 hover:text-rose-600 border border-transparent hover:border-rose-200 px-2 py-1 rounded-sm transition-colors cursor-pointer"
+                    >
+                      Clear Answer
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {q.options.map((opt, optIdx) => (
+                      <label key={optIdx} className={`flex items-center space-x-2 p-2 border rounded-sm cursor-pointer transition-colors ${adminEditingAnswers[idx] === opt ? 'bg-[#b87333]/10 border-[#b87333]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
+                        <input
+                          type="radio"
+                          name={`override-q-${idx}`}
+                          value={opt}
+                          checked={adminEditingAnswers[idx] === opt}
+                          onChange={() => setAdminEditingAnswers({ ...adminEditingAnswers, [idx]: opt })}
+                          className="text-[#b87333] focus:ring-[#b87333] accent-[#b87333]"
+                        />
+                        <span className="text-sm font-sans">{opt}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-[10px] mt-2 font-mono text-emerald-700">Correct Answer: {q.correctAnswer}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex justify-end space-x-3">
+              <button
+                onClick={() => setAdminEditingAttempt(null)}
+                className="px-5 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveEditAttempt}
+                disabled={loadingQuizLogs}
+                className="px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer disabled:opacity-50"
+              >
+                {loadingQuizLogs ? 'Saving...' : 'Save Override'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Custom Quiz Paused Message Modal */}
       {pausedQuizMessage && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
@@ -3461,6 +3563,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                   {log.isCompleted ? (
                                     <>
                                       <button
+                                        onClick={() => handleStartEditAttempt(log)}
+                                        className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 hover:bg-amber-700 hover:text-white border border-amber-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                        title="Manually override student answers"
+                                      >
+                                        Override Options
+                                      </button>
+                                      <button
                                         onClick={() => handleUnlockAttempt(log)}
                                         className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 hover:bg-teal-700 hover:text-white border border-teal-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
                                         title="Let student resume with current answers"
@@ -3476,13 +3585,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                       </button>
                                     </>
                                   ) : (
-                                    <button
-                                      onClick={() => handleForceSubmitAttempt(log)}
-                                      className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-stone-700 bg-stone-50 hover:bg-stone-700 hover:text-white border border-stone-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
-                                      title="Force submit active attempt"
-                                    >
-                                      Force Submit
-                                    </button>
+                                    <>
+                                      <button
+                                        onClick={() => handleStartEditAttempt(log)}
+                                        className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 hover:bg-amber-700 hover:text-white border border-amber-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                        title="Manually override student answers"
+                                      >
+                                        Override Options
+                                      </button>
+                                      <button
+                                        onClick={() => handleForceSubmitAttempt(log)}
+                                        className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-stone-700 bg-stone-50 hover:bg-stone-700 hover:text-white border border-stone-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                                        title="Force submit active attempt"
+                                      >
+                                        Force Submit
+                                      </button>
+                                    </>
                                   )}
                                 </td>
                               </tr>
