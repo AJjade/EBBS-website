@@ -216,11 +216,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const handleSaveEditAttempt = async () => {
-    if (!adminEditingAttempt || !viewingLogsForQuiz) return;
+    const quizContext = viewingLogsForQuiz || adminLeaderboardQuiz;
+    if (!adminEditingAttempt || !quizContext) return;
     try {
       setLoadingQuizLogs(true);
       let scoreCount = 0;
-      viewingLogsForQuiz.questions.forEach((q, idx) => {
+      quizContext.questions.forEach((q, idx) => {
         if (adminEditingAnswers[idx] === q.correctAnswer) {
           scoreCount++;
         }
@@ -233,7 +234,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       };
       await saveQuizAttempt(updatedAttempt);
       setAdminEditingAttempt(null);
-      await loadQuizLogs(viewingLogsForQuiz);
+      if (viewingLogsForQuiz) {
+        await loadQuizLogs(viewingLogsForQuiz);
+      } else if (adminLeaderboardQuiz) {
+        const attempts = await getAllQuizAttempts(adminLeaderboardQuiz.id);
+        setAdminLeaderboardAttempts(attempts);
+      }
     } catch (e: any) {
       console.error(e);
       alert("Failed to save changes: " + e.message);
@@ -1102,14 +1108,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   const optVal = dispOptions[optKey];
                   if (!optVal) return null;
                   const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
+                  const isAdmin = currentUser?.role === 'admin';
+                  const isCorrect = isAdmin && activeQuiz.questions[currentQuestionIdx].correctAnswer === optKey;
                   return (
-                    <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                    <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"} ${isCorrect ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/30" : ""}`}>
                       <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
-                      <div className="flex">
-                        <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
-                          {optKey}.
-                        </span>
-                        <span className="text-stone-700 text-sm leading-relaxed">{optVal}</span>
+                      <div className="flex justify-between items-center w-full">
+                        <div className="flex">
+                          <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"} ${isCorrect ? "text-emerald-700" : ""}`}>
+                            {optKey}.
+                          </span>
+                          <span className={`text-sm leading-relaxed ${isCorrect ? "text-emerald-800 font-bold" : "text-stone-700"}`}>{optVal}</span>
+                        </div>
+                        {isCorrect && (
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-sm">Correct Answer</span>
+                        )}
                       </div>
                     </label>
                   );
@@ -1270,6 +1283,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           >
             <ChevronLeft className="w-4 h-4 mr-1" /> Back to Portal
           </button>
+          
+          {currentUser?.role === 'admin' && (
+            <button
+              onClick={() => handleStartEditAttempt(attempt)}
+              className="inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 hover:bg-amber-700 hover:text-white border border-amber-200 px-3 py-1.5 rounded-sm transition-all shadow-xs cursor-pointer"
+            >
+              Override Options
+            </button>
+          )}
         </div>
         <div className="bg-white border-t-2 border-emerald-600 shadow-md p-4 sm:p-8 text-center">
           <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
@@ -1619,18 +1641,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <th className="p-3">Score</th>
                 <th className="p-3">Time Taken</th>
                 <th className="p-3">Submitted</th>
+                <th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
               {adminLeaderboardAttempts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
+                  <td colSpan={7} className="p-4 text-center text-stone-500">No attempts found for this exam.</td>
                 </tr>
               ) : (
-                adminLeaderboardAttempts.filter(a => a.isCompleted).map((attempt, index) => (
+                adminLeaderboardAttempts.map((attempt, index) => (
                   <tr key={attempt.id} 
                     onClick={() => { setAttempt(attempt); setActiveQuiz(adminLeaderboardQuiz); }}
-                    className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/50 cursor-pointer"
+                    className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/50 cursor-pointer group"
                   >
                     <td className="p-3 font-mono text-stone-600">#{index + 1}</td>
                     <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
@@ -1658,6 +1681,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     </td>
                     <td className="p-3 text-xs text-stone-400 font-mono whitespace-nowrap">
                       {attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt).toLocaleString() : 'Active'}
+                    </td>
+                    <td className="p-3 text-right">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStartEditAttempt(attempt);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 inline-flex items-center text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 hover:bg-amber-700 hover:text-white border border-amber-200 px-2 py-1 rounded-sm transition-all shadow-xs cursor-pointer"
+                        title="Manually override student answers"
+                      >
+                        Override Options
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -3212,7 +3247,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       <ForgotRegistration />
 
       {/* Admin Override Attempt Modal */}
-      {adminEditingAttempt && viewingLogsForQuiz && (
+      {adminEditingAttempt && (viewingLogsForQuiz || adminLeaderboardQuiz) && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
           <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
             <div className="flex items-center justify-between border-b border-[#b87333]/20 pb-4 mb-4">
@@ -3225,7 +3260,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             <div className="space-y-4">
-              {viewingLogsForQuiz.questions.map((q, idx) => (
+              {(viewingLogsForQuiz || adminLeaderboardQuiz)?.questions.map((q, idx) => (
                 <div key={idx} className="p-4 bg-white border border-stone-200 rounded-sm">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-serif text-sm font-bold text-stone-800">Q{idx + 1}. {q.questionText}</p>
