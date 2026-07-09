@@ -216,7 +216,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   };
 
   const handleSaveEditAttempt = async () => {
-    const quizContext = viewingLogsForQuiz || adminLeaderboardQuiz;
+    const quizContext = viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz;
     if (!adminEditingAttempt || !quizContext) return;
     try {
       setLoadingQuizLogs(true);
@@ -234,11 +234,20 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       };
       await saveQuizAttempt(updatedAttempt);
       setAdminEditingAttempt(null);
+      
+      // Update state based on where the override was performed
       if (viewingLogsForQuiz) {
         await loadQuizLogs(viewingLogsForQuiz);
       } else if (adminLeaderboardQuiz) {
         const attempts = await getAllQuizAttempts(adminLeaderboardQuiz.id);
         setAdminLeaderboardAttempts(attempts);
+        // Also update the currently viewed attempt if it's the one we just edited
+        if (attempt?.id === updatedAttempt.id) {
+          setAttempt(updatedAttempt);
+        }
+      } else if (activeQuiz && attempt?.id === updatedAttempt.id) {
+        // We are viewing a completed attempt directly
+        setAttempt(updatedAttempt);
       }
     } catch (e: any) {
       console.error(e);
@@ -3247,7 +3256,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       <ForgotRegistration />
 
       {/* Admin Override Attempt Modal */}
-      {adminEditingAttempt && (viewingLogsForQuiz || adminLeaderboardQuiz) && (
+      {adminEditingAttempt && (viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz) && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
           <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
             <div className="flex items-center justify-between border-b border-[#b87333]/20 pb-4 mb-4">
@@ -3260,7 +3269,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             <div className="space-y-4">
-              {(viewingLogsForQuiz || adminLeaderboardQuiz)?.questions.map((q, idx) => (
+              {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions.map((q, idx) => (
                 <div key={idx} className="p-4 bg-white border border-stone-200 rounded-sm">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-serif text-sm font-bold text-stone-800">Q{idx + 1}. {q.questionText}</p>
