@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
-import { OfflineTestSet, OfflineStudentResult } from '../types';
+import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer } from '../types';
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
 import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2 } from 'lucide-react';
 
@@ -50,20 +50,29 @@ export default function OfflineTestManager() {
       if (lineMatch) {
         const qNum = parseInt(lineMatch[1]);
         const remainder = lineMatch[2].trim();
-        // Match A/B/C/D option(s) optionally followed by separator and an explanation
-        const ansMatch = remainder.match(/^([A-D\s\/]+)(?:\s*[:\-]\s*(.+))?$/i);
-        if (ansMatch) {
-          parsed[qNum] = {
-            correctAnswer: ansMatch[1].trim(),
-            explanation: ansMatch[2] ? ansMatch[2].trim() : undefined
-          };
+        
+        // Separate answer and explanation if there is a colon (:)
+        let ansPart = remainder;
+        let explanation: string | undefined = undefined;
+        
+        const colonIdx = remainder.indexOf(':');
+        if (colonIdx !== -1) {
+          ansPart = remainder.substring(0, colonIdx).trim();
+          explanation = remainder.substring(colonIdx + 1).trim();
         } else {
-          // Fallback if the answer part doesn't follow strict A-D letters (e.g. true/false or something, keep remainder as is)
-          parsed[qNum] = {
-            correctAnswer: remainder,
-            explanation: undefined
-          };
+          // If no colon, see if there is a dash that acts as explanation separator.
+          // e.g. "A - explanation text" or "A, B - explanation text"
+          const dashMatch = remainder.match(/^([A-D\s\,\;\/\-\|]+(?:or\s+)?[A-D\s\,\;\/\-\|]*)\s+-\s+(.+)$/i);
+          if (dashMatch) {
+            ansPart = dashMatch[1].trim();
+            explanation = dashMatch[2].trim();
+          }
         }
+        
+        parsed[qNum] = {
+          correctAnswer: ansPart.trim(),
+          explanation: explanation
+        };
       }
     }
     return parsed;
@@ -74,11 +83,8 @@ export default function OfflineTestManager() {
     testSet.questions.forEach((q: any, idx) => {
        const qKey = `Q${q.qNum || (idx + 1)}`;
        const ans = answers[qKey]?.toUpperCase();
-       if (ans) {
-         const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
-         if (correctAnswers.includes(ans)) {
-           offlineScore++;
-         }
+       if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+         offlineScore++;
        }
     });
 
@@ -260,11 +266,8 @@ export default function OfflineTestManager() {
           testSet.questions.forEach((q: any, idx) => {
              const qKey = `Q${q.qNum || (idx + 1)}`;
              const ans = answers[qKey]?.toUpperCase();
-             if (ans) {
-               const correctAnswers = q.correctAnswer.split('/').map((s: string) => s.trim());
-               if (correctAnswers.includes(ans)) {
-                 offlineScore++;
-               }
+             if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+               offlineScore++;
              }
           });
           const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);

@@ -207,9 +207,9 @@ export function isCorrectAnswer(studentAns: any, correctAnswerStr: any): boolean
   if (studentClean === correctClean) return true;
   if (studentClean === 'BLANK' || studentClean === 'N' || studentClean === '' || studentClean === '—') return false;
   
-  // Split correct answers by standard separators: slash /, comma ,, semicolon ;, vertical bar |, "OR", or whitespace
+  // Split correct answers by standard separators: slash /, comma ,, semicolon ;, vertical bar |, dash -, "OR", or whitespace
   const accepted = correctClean
-    .split(/[\s,;/|]+|or/gi)
+    .split(/[\s,;\-/|]+|or/gi)
     .map(s => s.trim())
     .filter(s => s.length > 0);
     
