@@ -255,6 +255,12 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                                     <div className={q.correctAnswer === 'D' ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
                                   </div>
                                 )}
+                                {q.explanation && (
+                                  <div className="mt-2 p-2 bg-[#fdfaf2] border border-[#b87333]/15 rounded-xs text-[#b87333] text-[11px] italic font-serif leading-relaxed">
+                                    <span className="font-bold font-sans text-[9px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Why this is the answer:</span>
+                                    {q.explanation}
+                                  </div>
+                                )}
                               </td>
                             </tr>
                           )

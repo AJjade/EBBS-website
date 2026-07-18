@@ -44,12 +44,26 @@ export default function OfflineTestManager() {
 
   const parseTextOptions = (rawText: string) => {
     const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
-    const parsed: Record<number, string> = {};
+    const parsed: Record<number, { correctAnswer: string; explanation?: string }> = {};
     for (const line of lines) {
-      const match = line.match(/^(?:###\s*)?(?:Q)?(\d+)[\-\.\)\s]+(.+)$/i);
-      if (match) {
-         // Ignore lines that just look like options if they somehow match, though starting with letter won't match \d+
-         parsed[parseInt(match[1])] = match[2];
+      const lineMatch = line.match(/^(?:###\s*)?(?:Q)?(\d+)[\-\.\)\s]+(.+)$/i);
+      if (lineMatch) {
+        const qNum = parseInt(lineMatch[1]);
+        const remainder = lineMatch[2].trim();
+        // Match A/B/C/D option(s) optionally followed by separator and an explanation
+        const ansMatch = remainder.match(/^([A-D\s\/]+)(?:\s*[:\-]\s*(.+))?$/i);
+        if (ansMatch) {
+          parsed[qNum] = {
+            correctAnswer: ansMatch[1].trim(),
+            explanation: ansMatch[2] ? ansMatch[2].trim() : undefined
+          };
+        } else {
+          // Fallback if the answer part doesn't follow strict A-D letters (e.g. true/false or something, keep remainder as is)
+          parsed[qNum] = {
+            correctAnswer: remainder,
+            explanation: undefined
+          };
+        }
       }
     }
     return parsed;
@@ -117,16 +131,17 @@ export default function OfflineTestManager() {
 
     const questions: any[] = [];
     
-    // Support up to 100 questions, based on whatever is provided
+    // Support up to 150 questions, based on whatever is provided
     for (let i = 1; i <= 150; i++) {
        const qObj = parsedQuestions[i];
-       const aText = parsedAnswers[i];
-       if (qObj && aText) {
+       const aObj = parsedAnswers[i];
+       if (qObj && aObj) {
          questions.push({ 
            qNum: i,
            text: qObj.text, 
            options: qObj.options,
-           correctAnswer: aText.toUpperCase() 
+           correctAnswer: aObj.correctAnswer.toUpperCase(),
+           explanation: aObj.explanation || ''
          });
        }
     }
@@ -198,7 +213,7 @@ export default function OfflineTestManager() {
     
     setNewTestQuestions(qText);
     
-    const aText = testSet.questions.map((q: any) => `${q.qNum || ''}-${q.correctAnswer}`).join('\n');
+    const aText = testSet.questions.map((q: any) => `${q.qNum || ''}-${q.correctAnswer}${q.explanation ? `: ${q.explanation}` : ''}`).join('\n');
     setNewTestAnswerKey(aText);
     
     setEditingTestSetId(id);
@@ -362,7 +377,7 @@ D) Option 4`}
                  />
                </div>
                <div>
-                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key (Format: 1-A)</label>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key (Format: 1-A: Explanation)</label>
                  <textarea
                    required
                    value={newTestAnswerKey}

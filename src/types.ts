@@ -161,6 +161,7 @@ export interface OfflineTestSet {
       D: string;
     };
     correctAnswer: string;
+    explanation?: string;
   }[];
   createdAt: any;
 }
