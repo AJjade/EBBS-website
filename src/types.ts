@@ -196,5 +196,33 @@ export interface ConsolidatedGrade {
   totalScore?: number;
 }
 
+export function isCorrectAnswer(studentAns: any, correctAnswerStr: any): boolean {
+  if (studentAns === undefined || studentAns === null || correctAnswerStr === undefined || correctAnswerStr === null) {
+    return false;
+  }
+  
+  const studentClean = String(studentAns).trim().toUpperCase();
+  const correctClean = String(correctAnswerStr).trim().toUpperCase();
+  
+  if (studentClean === correctClean) return true;
+  if (studentClean === 'BLANK' || studentClean === 'N' || studentClean === '' || studentClean === '—') return false;
+  
+  // Split correct answers by standard separators: slash /, comma ,, semicolon ;, vertical bar |, "OR", or whitespace
+  const accepted = correctClean
+    .split(/[\s,;/|]+|or/gi)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+    
+  if (accepted.includes(studentClean)) return true;
+  
+  // Also check character-by-character if they wrote multi-letters like "AB" or "ABC" (without separators)
+  // but only if correctClean contains only valid options (A, B, C, D)
+  if (/^[A-D]+$/.test(correctClean) && correctClean.length > 1) {
+    return correctClean.split('').includes(studentClean);
+  }
+  
+  return false;
+}
+
 
 

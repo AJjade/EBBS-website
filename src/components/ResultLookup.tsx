@@ -1,4 +1,4 @@
-import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet } from '../types';
+import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer } from '../types';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X } from 'lucide-react';
 import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets } from '../firebase';
@@ -224,8 +224,8 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                           
                           if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
                           const isUnattended = marked.startsWith('—');
-                          const correctAnswers = q.correctAnswer ? q.correctAnswer.split('/').map((s: string) => s.trim()) : [];
-                          const ok = !isUnattended && correctAnswers.includes(marked.toUpperCase());
+                          const ok = !isUnattended && isCorrectAnswer(marked, q.correctAnswer);
+                          const correctAnswers = q.correctAnswer ? q.correctAnswer.split(/[\s,;/|]+|or/gi).map((s: string) => s.trim().toUpperCase()).filter(Boolean) : [];
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
@@ -249,10 +249,10 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                                 <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
                                 {q.options && (
                                   <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
-                                    <div className={q.correctAnswer === 'A' ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
-                                    <div className={q.correctAnswer === 'B' ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
-                                    <div className={q.correctAnswer === 'C' ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
-                                    <div className={q.correctAnswer === 'D' ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
+                                    <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
+                                    <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
+                                    <div className={isCorrectAnswer('C', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
+                                    <div className={isCorrectAnswer('D', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
                                   </div>
                                 )}
                                 {q.explanation && (

@@ -4,7 +4,7 @@ import {
   SimulatedUserState, deleteQuizAttempt,
   getAllQuizAttempts, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
  } from '../firebase';
-import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQuizSurveyQuestion } from '../types';
+import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQuizSurveyQuestion, isCorrectAnswer } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
@@ -16,7 +16,7 @@ const getDynamicScore = (attempt: QuizAttempt, quiz: QuizDefinition) => {
   if (!attempt || !attempt.answers || !quiz || !quiz.questions) return 0;
   let corr = 0;
   quiz.questions.forEach((q, idx) => {
-    if (attempt.answers[idx] === q.correctAnswer) corr++;
+    if (isCorrectAnswer(attempt.answers[idx], q.correctAnswer)) corr++;
   });
   return corr;
 };
@@ -189,7 +189,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       const answers = log.answers || {};
       viewingLogsForQuiz.questions.forEach((q, idx) => {
         const ans = answers[idx];
-        if (ans === q.correctAnswer) {
+        if (isCorrectAnswer(ans, q.correctAnswer)) {
           score += 1;
         }
       });
@@ -223,7 +223,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       setLoadingQuizLogs(true);
       let scoreCount = 0;
       quizContext.questions.forEach((q, idx) => {
-        if (adminEditingAnswers[idx] === q.correctAnswer) {
+        if (isCorrectAnswer(adminEditingAnswers[idx], q.correctAnswer)) {
           scoreCount++;
         }
       });
@@ -697,7 +697,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       
       let scoreCount = 0;
       editingQuiz.questions.forEach((q, idx) => {
-        if (parsed[idx] === q.correctAnswer) {
+        if (isCorrectAnswer(parsed[idx], q.correctAnswer)) {
           scoreCount++;
         }
       });
@@ -907,7 +907,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const answers = attToComplete.answers || {};
     activeQuiz.questions.forEach((q, idx) => {
       const ans = answers[idx];
-      if (ans === q.correctAnswer) {
+      if (isCorrectAnswer(ans, q.correctAnswer)) {
         score += 1;
       }
     });
@@ -1123,7 +1123,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   if (!optVal) return null;
                   const isSelected = (attempt.answers || {})[currentQuestionIdx] === optKey;
                   const isAdmin = currentUser?.role === 'admin';
-                  const isCorrect = isAdmin && activeQuiz.questions[currentQuestionIdx].correctAnswer === optKey;
+                  const isCorrect = isAdmin && isCorrectAnswer(optKey, activeQuiz.questions[currentQuestionIdx].correctAnswer);
                   return (
                     <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"} ${isCorrect ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/30" : ""}`}>
                       <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
@@ -1361,7 +1361,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   const answers = attempt.answers || {};
                   const ans = answers[idx];
                   const isAnswered = ans && ans !== 'Blank';
-                  const isCorrect = isAnswered && ans === q.correctAnswer;
+                  const isCorrect = isAnswered && isCorrectAnswer(ans, q.correctAnswer);
                   const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
                   const prefLanguage = studentOverride?.language || 'default';
                   const isMl = prefLanguage === 'ml';
@@ -1403,13 +1403,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           if (!optVal) return null;
                           
                           const isStudentAnswer = ans === optKey;
-                          const isCorrectAnswer = q.correctAnswer === optKey;
+                          const isOptionCorrect = isCorrectAnswer(optKey, q.correctAnswer);
                           
                           let optionStyle = 'border-stone-200 bg-white/70 text-stone-700';
                           let labelStyle = 'text-stone-400 font-bold';
                           let checkDot = null;
                           
-                          if (isCorrectAnswer) {
+                          if (isOptionCorrect) {
                             optionStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-900 shadow-xs';
                             labelStyle = 'text-emerald-700 font-bold';
                             checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
@@ -1419,7 +1419,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
                           }
                           
-                          if (isStudentAnswer && isCorrectAnswer) {
+                          if (isStudentAnswer && isOptionCorrect) {
                             optionStyle = 'border-emerald-600 bg-emerald-100/90 text-emerald-950 shadow-xs';
                             labelStyle = 'text-emerald-800 font-bold';
                             checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-[#0f766e] text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer / உங்கள் சரியான விடை</span>;
@@ -2245,7 +2245,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       const parsed = getParsedOfflineAnswers();
                       return editingQuiz.questions.map((q, qIndex) => {
                         const studentAns = parsed[qIndex];
-                        const isCorrect = studentAns === q.correctAnswer;
+                        const isCorrect = isCorrectAnswer(studentAns, q.correctAnswer);
                         const hasAns = !!studentAns;
 
                         return (
@@ -2288,7 +2288,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         const parsed = getParsedOfflineAnswers();
                         let score = 0;
                         editingQuiz.questions.forEach((q, idx) => {
-                          if (parsed[idx] === q.correctAnswer) {
+                          if (isCorrectAnswer(parsed[idx], q.correctAnswer)) {
                             score++;
                           }
                         });
@@ -3607,7 +3607,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 const q = viewingLogsForQuiz?.questions[idx];
                                 if (q) {
                                   const ans = log.answers[idx];
-                                  if (ans === q.correctAnswer) {
+                                  if (isCorrectAnswer(ans, q.correctAnswer)) {
                                     correctCount += 1;
                                   }
                                 }
@@ -3785,7 +3785,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             const parsed = getParsedOfflineAnswers();
                             return viewingLogsForQuiz.questions.map((q, qIndex) => {
                               const studentAns = parsed[qIndex];
-                              const isCorrect = studentAns === q.correctAnswer;
+                              const isCorrect = isCorrectAnswer(studentAns, q.correctAnswer);
                               const hasAns = !!studentAns;
 
                               return (
@@ -3829,7 +3829,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                               const parsed = getParsedOfflineAnswers();
                               let score = 0;
                               viewingLogsForQuiz.questions.forEach((q, idx) => {
-                                if (parsed[idx] === q.correctAnswer) {
+                                if (isCorrectAnswer(parsed[idx], q.correctAnswer)) {
                                   score++;
                                 }
                               });
@@ -3863,7 +3863,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                               // Calculate score
                               let scoreCount = 0;
                               viewingLogsForQuiz.questions.forEach((q, idx) => {
-                                if (parsed[idx] === q.correctAnswer) {
+                                if (isCorrectAnswer(parsed[idx], q.correctAnswer)) {
                                   scoreCount++;
                                 }
                               });
