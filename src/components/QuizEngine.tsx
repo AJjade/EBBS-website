@@ -72,6 +72,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [newQuizResultsReleased, setNewQuizResultsReleased] = useState(false);
   const [newQuizHasPreQuizSurvey, setNewQuizHasPreQuizSurvey] = useState(false);
   const [newQuizPreQuizSurveyRaw, setNewQuizPreQuizSurveyRaw] = useState('');
+  const [newQuizHideMarksFromStudents, setNewQuizHideMarksFromStudents] = useState(false);
 
   // Admin Edit Quiz
   const [editingQuiz, setEditingQuiz] = useState<QuizDefinition | null>(null);
@@ -398,7 +399,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       resultsReleased: newQuizResultsReleased,
       hasPreQuizSurvey: newQuizHasPreQuizSurvey,
       preQuizSurveyQuestions,
-      allowedRegistrationNumbers: newQuizAllowedRegistrationNumbers.split(',').map(s => s.trim()).filter(s => s !== '')
+      allowedRegistrationNumbers: newQuizAllowedRegistrationNumbers.split(',').map(s => s.trim()).filter(s => s !== ''),
+      hideMarksFromStudents: newQuizHideMarksFromStudents
     };
 
     await saveQuizDefinition(newQuiz);
@@ -418,6 +420,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     setNewQuizResultsReleased(false);
     setNewQuizHasPreQuizSurvey(false);
     setNewQuizPreQuizSurveyRaw('');
+    setNewQuizHideMarksFromStudents(false);
     loadQuizzes();
   };
 
@@ -451,6 +454,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const handleStartEditQuiz = (quiz: QuizDefinition) => {
     // Deep copy question list to avoid modifying in-place before saving
     const copiedQuestions = quiz.questions.map(q => ({
+      ...q,
       questionText: q.questionText || '',
       options: {
         A: q.options?.A || '',
@@ -458,7 +462,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         C: q.options?.C || '',
         D: q.options?.D || ''
       },
-      correctAnswer: q.correctAnswer || 'A'
+      correctAnswer: q.correctAnswer || 'A',
+      options_ml: q.options_ml ? { ...q.options_ml } : undefined
     }));
     setEditingQuiz({
       ...quiz,
@@ -1276,6 +1281,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     });
 
     const totalQuestions = activeQuiz.questions.length;
+    const isStudentHidingMarks = activeQuiz.hideMarksFromStudents && currentUser?.role !== 'admin';
 
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 font-sans mt-4">
@@ -1310,119 +1316,132 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <p className="text-xs sm:text-sm text-stone-500 mb-6 uppercase tracking-widest">{attempt.registrationNumber} • {activeQuiz.title}</p>
           
           {/* Results Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
-            <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
-              <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
-                {corr}
-                <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ {totalQuestions}</span>
+          {isStudentHidingMarks ? (
+            <div className="max-w-lg mx-auto mb-8 p-6 bg-amber-50 border border-amber-200/60 rounded-sm text-center">
+              <p className="text-sm text-amber-800 font-serif italic leading-relaxed">
+                இந்த தேர்விற்கான மதிப்பெண்கள் மற்றும் விடைகள் தற்காலிகமாக மறைக்கப்பட்டுள்ளன. உங்கள் பதில்கள் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டுள்ளன.
+              </p>
+              <p className="text-xs text-stone-500 font-sans uppercase tracking-widest mt-3">
+                Marks and answers are hidden for this exam. Your responses have been submitted successfully.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
+              <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
+                <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
+                  {corr}
+                  <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ {totalQuestions}</span>
+                </div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
+              
+              <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
+                 <div className="flex justify-between items-center text-xs sm:text-sm">
+                    <span className="font-bold text-emerald-700">Correct / சரி</span>
+                    <span className="font-mono text-stone-600">{corr}</span>
+                 </div>
+                 <div className="flex justify-between items-center text-xs sm:text-sm">
+                    <span className="font-bold text-rose-700">Incorrect / தவறு</span>
+                    <span className="font-mono text-stone-600">{wrg}</span>
+                 </div>
+                 <div className="flex justify-between items-center text-xs sm:text-sm">
+                    <span className="font-bold text-stone-500">Unanswered / விடையளிக்கப்படவில்லை</span>
+                    <span className="font-mono text-stone-600">{blnk}</span>
+                 </div>
+              </div>
             </div>
-            
-            <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-emerald-700">Correct / சரி</span>
-                  <span className="font-mono text-stone-600">{corr}</span>
-               </div>
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-rose-700">Incorrect / தவறு</span>
-                  <span className="font-mono text-stone-600">{wrg}</span>
-               </div>
-               <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="font-bold text-stone-500">Unanswered / விடையளிக்கப்படவில்லை</span>
-                  <span className="font-mono text-stone-600">{blnk}</span>
-               </div>
-            </div>
-          </div>
+          )}
 
           {/* Detailed Question View */}
-          <div className="text-left mt-8 border-t pt-6">
-            <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
-            <div className="space-y-4">
-              {activeQuiz.questions.map((q, idx) => {
-                const answers = attempt.answers || {};
-                const ans = answers[idx];
-                const isAnswered = ans && ans !== 'Blank';
-                const isCorrect = isAnswered && ans === q.correctAnswer;
-                const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
-                const prefLanguage = studentOverride?.language || 'default';
-                const isMl = prefLanguage === 'ml';
-                const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
-                const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
+          {!isStudentHidingMarks && (
+            <div className="text-left mt-8 border-t pt-6">
+              <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
+              <div className="space-y-4">
+                {activeQuiz.questions.map((q, idx) => {
+                  const answers = attempt.answers || {};
+                  const ans = answers[idx];
+                  const isAnswered = ans && ans !== 'Blank';
+                  const isCorrect = isAnswered && ans === q.correctAnswer;
+                  const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
+                  const prefLanguage = studentOverride?.language || 'default';
+                  const isMl = prefLanguage === 'ml';
+                  const dispQuestionText = (isMl && q.questionText_ml) ? q.questionText_ml : q.questionText;
+                  const dispOptions = (isMl && q.options_ml) ? q.options_ml : q.options;
 
-                let statusLabel = 'Incorrect / தவறு';
-                let statusStyle = 'bg-rose-100 text-rose-800';
-                let containerStyle = 'bg-rose-50/40 border-rose-200';
+                  let statusLabel = 'Incorrect / தவறு';
+                  let statusStyle = 'bg-rose-100 text-rose-800';
+                  let containerStyle = 'bg-rose-50/40 border-rose-200';
 
-                if (isCorrect) {
-                  statusLabel = 'Correct / சரி';
-                  statusStyle = 'bg-emerald-100 text-emerald-800';
-                  containerStyle = 'bg-emerald-50/40 border-emerald-200';
-                } else if (!isAnswered) {
-                  statusLabel = 'Unattended / விடையளிக்கப்படவில்லை';
-                  statusStyle = 'bg-rose-100 text-rose-600';
-                  containerStyle = 'bg-rose-50 border-rose-100';
-                }
+                  if (isCorrect) {
+                    statusLabel = 'Correct / சரி';
+                    statusStyle = 'bg-emerald-100 text-emerald-800';
+                    containerStyle = 'bg-emerald-50/40 border-emerald-200';
+                  } else if (!isAnswered) {
+                    statusLabel = 'Unattended / விடையளிக்கப்படவில்லை';
+                    statusStyle = 'bg-rose-100 text-rose-600';
+                    containerStyle = 'bg-rose-50 border-rose-100';
+                  }
 
-                return (
-                  <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${containerStyle} space-y-3`}>
-                    <div className="flex justify-between items-start text-xs sm:text-sm">
-                      <span className="font-semibold text-stone-800 bg-stone-100 px-2 py-0.5 rounded-sm font-mono">Q{idx + 1}</span>
-                      <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-sm ${statusStyle}`}>
-                        {statusLabel}
-                      </span>
-                    </div>
-                    
-                    <div className="text-sm font-medium text-stone-900 leading-relaxed whitespace-pre-wrap">
-                      {dispQuestionText}
-                      {isMl && <span className="ml-2 bg-teal-50 text-teal-700 font-bold border border-teal-100 px-1 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider">Malayalam Translation</span>}
-                    </div>
-                    
-                    {/* Render the options */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200/40">
-                      {['A', 'B', 'C', 'D'].map(optKey => {
-                        const optVal = dispOptions[optKey];
-                        if (!optVal) return null;
-                        
-                        const isStudentAnswer = ans === optKey;
-                        const isCorrectAnswer = q.correctAnswer === optKey;
-                        
-                        let optionStyle = 'border-stone-200 bg-white/70 text-stone-700';
-                        let labelStyle = 'text-stone-400 font-bold';
-                        let checkDot = null;
-                        
-                        if (isCorrectAnswer) {
-                          optionStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-900 shadow-xs';
-                          labelStyle = 'text-emerald-700 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
-                        } else if (isStudentAnswer) {
-                          optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
-                          labelStyle = 'text-rose-700 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
-                        }
-                        
-                        if (isStudentAnswer && isCorrectAnswer) {
-                          optionStyle = 'border-emerald-600 bg-emerald-100/90 text-emerald-950 shadow-xs';
-                          labelStyle = 'text-emerald-800 font-bold';
-                          checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-700 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer / உங்கள் சரியான விடை</span>;
-                        }
-                        
-                        return (
-                          <div key={optKey} className={`p-3 border text-xs flex items-center justify-between gap-2.5 rounded-sm transition-all ${optionStyle}`}>
-                            <div className="flex items-start gap-2.5 flex-1 pr-1">
-                              <span className={`font-mono text-xs ${labelStyle}`}>{optKey}.</span>
-                              <div className="text-stone-800">{optVal}</div>
+                  return (
+                    <div key={idx} className={`p-4 sm:p-5 rounded-sm border ${containerStyle} space-y-3`}>
+                      <div className="flex justify-between items-start text-xs sm:text-sm">
+                        <span className="font-semibold text-stone-800 bg-stone-100 px-2 py-0.5 rounded-sm font-mono">Q{idx + 1}</span>
+                        <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-sm ${statusStyle}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      
+                      <div className="text-sm font-medium text-stone-900 leading-relaxed whitespace-pre-wrap">
+                        {dispQuestionText}
+                        {isMl && <span className="ml-2 bg-teal-50 text-teal-700 font-bold border border-teal-100 px-1 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider">Malayalam Translation</span>}
+                      </div>
+                      
+                      {/* Render the options */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200/40">
+                        {['A', 'B', 'C', 'D'].map(optKey => {
+                          const optVal = dispOptions[optKey];
+                          if (!optVal) return null;
+                          
+                          const isStudentAnswer = ans === optKey;
+                          const isCorrectAnswer = q.correctAnswer === optKey;
+                          
+                          let optionStyle = 'border-stone-200 bg-white/70 text-stone-700';
+                          let labelStyle = 'text-stone-400 font-bold';
+                          let checkDot = null;
+                          
+                          if (isCorrectAnswer) {
+                            optionStyle = 'border-emerald-500 bg-emerald-50/80 text-emerald-900 shadow-xs';
+                            labelStyle = 'text-emerald-700 font-bold';
+                            checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
+                          } else if (isStudentAnswer) {
+                            optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
+                            labelStyle = 'text-rose-700 font-bold';
+                            checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
+                          }
+                          
+                          if (isStudentAnswer && isCorrectAnswer) {
+                            optionStyle = 'border-emerald-600 bg-emerald-100/90 text-emerald-950 shadow-xs';
+                            labelStyle = 'text-emerald-800 font-bold';
+                            checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-[#0f766e] text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your & Correct Answer / உங்கள் சரியான விடை</span>;
+                          }
+                          
+                          return (
+                            <div key={optKey} className={`p-3 border text-xs flex items-center justify-between gap-2.5 rounded-sm transition-all ${optionStyle}`}>
+                              <div className="flex items-start gap-2.5 flex-1 pr-1">
+                                <span className={`font-mono text-xs ${labelStyle}`}>{optKey}.</span>
+                                <div className="text-stone-800">{optVal}</div>
+                              </div>
+                              {checkDot}
                             </div>
-                            {checkDot}
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           <button 
             onClick={() => {
@@ -1914,6 +1933,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
                   />
                   <span className="text-emerald-700">Release Results to Students</span>
+                </label>
+              )}
+
+              {!editingQuiz.isOffline && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={editingQuiz.hideMarksFromStudents || false} 
+                    onChange={(e) => setEditingQuiz({ ...editingQuiz, hideMarksFromStudents: e.target.checked })}
+                    className="rounded border-stone-300 text-rose-600 focus:ring-rose-600"
+                  />
+                  <span className="text-rose-700 font-bold">Hide Marks from Students</span>
                 </label>
               )}
             </div>
@@ -2745,7 +2776,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-6 mt-3 pt-3 border-t border-stone-100">
+             <div className="flex flex-col sm:flex-row gap-6 mt-3 pt-3 border-t border-stone-100">
               <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
                 <input 
                   type="checkbox" 
@@ -2765,6 +2796,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     className="rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
                   />
                   <span className="text-emerald-700">Release Results Immediately</span>
+                </label>
+              )}
+
+              {!newQuizIsOffline && (
+                <label className="flex items-center space-x-2 text-stone-700 text-sm font-semibold cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={newQuizHideMarksFromStudents} 
+                    onChange={(e) => setNewQuizHideMarksFromStudents(e.target.checked)}
+                    className="rounded border-stone-300 text-rose-600 focus:ring-rose-600"
+                  />
+                  <span className="text-rose-700 font-bold">Hide Marks from Students</span>
                 </label>
               )}
             </div>

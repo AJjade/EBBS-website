@@ -108,6 +108,7 @@ export interface QuizDefinition {
   allowedRegistrationNumbers?: string[];
   isPaused?: boolean;
   pauseMessage?: string;
+  hideMarksFromStudents?: boolean;
 }
 
 export interface QuizBannerSettings {
