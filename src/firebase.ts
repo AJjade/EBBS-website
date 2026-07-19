@@ -1872,7 +1872,8 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
     const path = `quiz_definitions/${quiz.id}`;
     try {
       const createdAtDate = quiz.createdAt ? new Date(quiz.createdAt) : new Date();
-      const payload = { ...quiz, createdAt: Timestamp.fromDate(createdAtDate) };
+      const cleanQuiz = JSON.parse(JSON.stringify(quiz));
+      const payload = { ...cleanQuiz, createdAt: Timestamp.fromDate(createdAtDate) };
       await setDoc(doc(db, 'quiz_definitions', quiz.id), payload);
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
@@ -1928,7 +1929,8 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<void> {
     const path = `quiz_attempts/${attempt.id}`;
     try {
       const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
-      const payload = { ...attempt, lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate) };
+      const cleanAttempt = JSON.parse(JSON.stringify(attempt));
+      const payload = { ...cleanAttempt, lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate) };
       await setDoc(doc(db, 'quiz_attempts', attempt.id), payload);
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
@@ -2124,8 +2126,9 @@ export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void>
   if (!useSimulation && db) {
     const path = 'offline_test_sets';
     try {
+      const cleanTestSet = JSON.parse(JSON.stringify(testSet));
       const payload = {
-        ...testSet,
+        ...cleanTestSet,
         createdAt: testSet.createdAt || serverTimestamp()
       };
       await setDoc(doc(db, path, testSet.id), payload);
@@ -2197,8 +2200,9 @@ export async function saveOfflineStudentResult(result: OfflineStudentResult): Pr
   if (!useSimulation && db) {
     const path = 'offline_student_results';
     try {
+      const cleanResult = JSON.parse(JSON.stringify(result));
       const payload = {
-        ...result,
+        ...cleanResult,
         createdAt: result.createdAt || serverTimestamp()
       };
       await setDoc(doc(db, path, result.id), payload);
