@@ -625,52 +625,58 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     }
     setLoading(true);
 
-    let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
-    if (editingQuiz.hasPreQuizSurvey && editingQuizPreQuizSurveyRaw) {
-      const normalizedRaw = editingQuizPreQuizSurveyRaw.replace(/\r\n/g, '\n');
-      const surveyMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
-      if (surveyMatch) {
-        surveyMatch.forEach(qm => {
-          const lines = qm.split('\n');
-          const numMatch = lines[0].match(/### (\d+)\./);
-          if (!numMatch) return;
-          const number = numMatch[1];
-          const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
-          const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
-          const otherLines = optionAIndex > 0 ? lines.slice(1, optionAIndex).map(l => l.trim()) : lines.slice(1).map(l => l.trim());
-          const text = [headerLine, ...otherLines].join('\n').trim();
-          const aMatch = lines.find(l => l.startsWith('A) '));
-          const bMatch = lines.find(l => l.startsWith('B) '));
-          const cMatch = lines.find(l => l.startsWith('C) '));
-          const dMatch = lines.find(l => l.startsWith('D) '));
-          const eMatch = lines.find(l => l.startsWith('E) '));
+    try {
+      let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
+      if (editingQuiz.hasPreQuizSurvey && editingQuizPreQuizSurveyRaw) {
+        const normalizedRaw = editingQuizPreQuizSurveyRaw.replace(/\r\n/g, '\n');
+        const surveyMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
+        if (surveyMatch) {
+          surveyMatch.forEach(qm => {
+            const lines = qm.split('\n');
+            const numMatch = lines[0].match(/### (\d+)\./);
+            if (!numMatch) return;
+            const number = numMatch[1];
+            const optionAIndex = lines.findIndex(l => l.startsWith('A) '));
+            const headerLine = lines[0].replace(/### \d+\.\s/, '').trim();
+            const otherLines = optionAIndex > 0 ? lines.slice(1, optionAIndex).map(l => l.trim()) : lines.slice(1).map(l => l.trim());
+            const text = [headerLine, ...otherLines].join('\n').trim();
+            const aMatch = lines.find(l => l.startsWith('A) '));
+            const bMatch = lines.find(l => l.startsWith('B) '));
+            const cMatch = lines.find(l => l.startsWith('C) '));
+            const dMatch = lines.find(l => l.startsWith('D) '));
+            const eMatch = lines.find(l => l.startsWith('E) '));
 
-          const options: Record<string, string> = {};
-          if (aMatch) options.A = aMatch.replace('A)', '').trim();
-          if (bMatch) options.B = bMatch.replace('B)', '').trim();
-          if (cMatch) options.C = cMatch.replace('C)', '').trim();
-          if (dMatch) options.D = dMatch.replace('D)', '').trim();
-          if (eMatch) options.E = eMatch.replace('E)', '').trim();
+            const options: Record<string, string> = {};
+            if (aMatch) options.A = aMatch.replace('A)', '').trim();
+            if (bMatch) options.B = bMatch.replace('B)', '').trim();
+            if (cMatch) options.C = cMatch.replace('C)', '').trim();
+            if (dMatch) options.D = dMatch.replace('D)', '').trim();
+            if (eMatch) options.E = eMatch.replace('E)', '').trim();
 
-          preQuizSurveyQuestions.push({
-            id: `q${number}`,
-            question: text,
-            options
+            preQuizSurveyQuestions.push({
+              id: `q${number}`,
+              question: text,
+              options
+            });
           });
-        });
+        }
       }
+
+      const updatedQuiz = {
+        ...editingQuiz,
+        preQuizSurveyQuestions
+      };
+
+      await saveQuizDefinition(updatedQuiz);
+      setEditingQuiz(null);
+      setEditingQuizPreQuizSurveyRaw('');
+      await loadQuizzes();
+    } catch (e: any) {
+      console.error("Failed to save edited quiz:", e);
+      alert(`Error saving quiz: ${e.message || e}`);
+    } finally {
+      setLoading(false);
     }
-
-    const updatedQuiz = {
-      ...editingQuiz,
-      preQuizSurveyQuestions
-    };
-
-    await saveQuizDefinition(updatedQuiz);
-    setEditingQuiz(null);
-    setEditingQuizPreQuizSurveyRaw('');
-    await loadQuizzes();
-    setLoading(false);
   };
 
   const handleSaveOfflineAttemptFromEdit = async () => {
