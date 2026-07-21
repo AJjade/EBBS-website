@@ -453,12 +453,12 @@ D) Option 4`}
                    <th className="p-3">Internals</th>
                    <th className="p-3">Q1-Q{testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100} Score</th>
                    <th 
-                     className="p-3 cursor-pointer hover:bg-[#e0e0d5] transition-colors group" 
+                     className="p-3 cursor-pointer hover:bg-[#e0e0d5] transition-colors group select-none whitespace-nowrap" 
                      onClick={() => setSortOrder(prev => prev === 'none' ? 'desc' : prev === 'desc' ? 'asc' : 'none')}
                    >
                      Total Score
-                     <span className="ml-1 inline-block text-[14px]">
-                       {sortOrder === 'desc' ? '↓' : sortOrder === 'asc' ? '↑' : <span className="opacity-0 group-hover:opacity-50">↓</span>}
+                     <span className="ml-1.5 inline-block text-[10px] text-stone-400 group-hover:text-stone-700">
+                       {sortOrder === 'desc' ? '▼' : sortOrder === 'asc' ? '▲' : '⇅'}
                      </span>
                    </th>
                    <th className="p-3 text-right">Actions</th>
