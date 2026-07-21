@@ -19,6 +19,7 @@ export default function OfflineTestManager() {
 
   const [editingResultId, setEditingResultId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>({});
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('none');
 
   useEffect(() => {
     fetchTestSets();
@@ -451,12 +452,24 @@ D) Option 4`}
                    <th className="p-3">Name</th>
                    <th className="p-3">Internals</th>
                    <th className="p-3">Q1-Q{testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100} Score</th>
-                   <th className="p-3">Total Score</th>
+                   <th 
+                     className="p-3 cursor-pointer hover:bg-[#e0e0d5] transition-colors group" 
+                     onClick={() => setSortOrder(prev => prev === 'none' ? 'desc' : prev === 'desc' ? 'asc' : 'none')}
+                   >
+                     Total Score
+                     <span className="ml-1 inline-block text-[14px]">
+                       {sortOrder === 'desc' ? '↓' : sortOrder === 'asc' ? '↑' : <span className="opacity-0 group-hover:opacity-50">↓</span>}
+                     </span>
+                   </th>
                    <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1a1a1a]/5">
-                 {results.map(res => {
+                 {[...results].sort((a, b) => {
+                   if (sortOrder === 'desc') return (b.totalScore || 0) - (a.totalScore || 0);
+                   if (sortOrder === 'asc') return (a.totalScore || 0) - (b.totalScore || 0);
+                   return 0;
+                 }).map(res => {
                     const isEditing = editingResultId === res.id;
                     return (
                       <tr key={res.id} className="hover:bg-[#f5f5f0]/50 text-sm">
