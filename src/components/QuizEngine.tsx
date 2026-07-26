@@ -296,7 +296,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   const parseQuizAdmin = async () => {
     const normalizedRaw = newQuizRawText.replace(/\r\n/g, '\n');
-    const questionsMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\s+A\)\s(.*?)\s+B\)\s(.*?)\s+C\)\s(.*?)\s+D\)\s(.*?)(?=\s+###|$)/gs);
+    const questionsMatch = normalizedRaw.match(/### \d+\.[\s\S]*?(?=\n\s*### |$)/g);
     const rawKey = newQuizRawKeys;
     const keyDict: Record<string, string> = {};
     rawKey.split('\n').forEach(line => {
@@ -348,7 +348,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
     if (newQuizHasPreQuizSurvey && newQuizPreQuizSurveyRaw) {
-      const surveyMatch = newQuizPreQuizSurveyRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
+      const surveyMatch = newQuizPreQuizSurveyRaw.match(/### \d+\.[\s\S]*?(?=\n\s*### |$)/g);
       if (surveyMatch) {
         surveyMatch.forEach(qm => {
           const lines = qm.split('\n');
@@ -574,7 +574,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
     const normalizedRaw = rawText.replace(/\r\n/g, '\n');
-    const questionsMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\s+A\)\s(.*?)\s+B\)\s(.*?)\s+C\)\s(.*?)\s+D\)\s(.*?)(?=\s+###|$)/gs);
+    const questionsMatch = normalizedRaw.match(/### \d+\.[\s\S]*?(?=\n\s*### |$)/g);
     if (!questionsMatch || questionsMatch.length === 0) {
       alert("No questions matched. Please check your text format.");
       return;
@@ -629,7 +629,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       let preQuizSurveyQuestions: PreQuizSurveyQuestion[] = [];
       if (editingQuiz.hasPreQuizSurvey && editingQuizPreQuizSurveyRaw) {
         const normalizedRaw = editingQuizPreQuizSurveyRaw.replace(/\r\n/g, '\n');
-        const surveyMatch = normalizedRaw.match(/### (\d+)\.\s(.*?)\n\nA\)\s(.*?)\nB\)\s(.*?)(?:\nC\)\s(.*?))?(?:\nD\)\s(.*?))?(?=\n\n###|$)/gs);
+        const surveyMatch = normalizedRaw.match(/### \d+\.[\s\S]*?(?=\n\s*### |$)/g);
         if (surveyMatch) {
           surveyMatch.forEach(qm => {
             const lines = qm.split('\n');
