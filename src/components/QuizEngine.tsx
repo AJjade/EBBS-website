@@ -299,9 +299,36 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const questionsMatch = normalizedRaw.match(/### \d+\.[\s\S]*?(?=\n\s*### |$)/g);
     const rawKey = newQuizRawKeys;
     const keyDict: Record<string, string> = {};
+    const explanationDict: Record<string, string> = {};
+
     rawKey.split('\n').forEach(line => {
-      const p = line.split('-');
-      if (p.length === 2) keyDict[p[0].trim()] = p[1].trim();
+      const cleanLine = line.trim();
+      if (!cleanLine) return;
+      const firstDashIdx = cleanLine.indexOf('-');
+      if (firstDashIdx === -1) return;
+      
+      const qNumStr = cleanLine.substring(0, firstDashIdx).trim();
+      const remainder = cleanLine.substring(firstDashIdx + 1).trim();
+      
+      let ans = remainder;
+      let explanation = '';
+      
+      const colonIdx = remainder.indexOf(':');
+      if (colonIdx !== -1) {
+        ans = remainder.substring(0, colonIdx).trim();
+        explanation = remainder.substring(colonIdx + 1).trim();
+      } else {
+        const dashMatch = remainder.match(/^([A-D](?:\s*[,\/]\s*[A-D])*)\s*-\s*(.+)$/i);
+        if (dashMatch) {
+          ans = dashMatch[1].trim();
+          explanation = dashMatch[2].trim();
+        }
+      }
+      
+      keyDict[qNumStr] = ans;
+      if (explanation) {
+        explanationDict[qNumStr] = explanation;
+      }
     });
 
     let questions: any[] = [];
@@ -330,7 +357,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             C: cMatch ? cMatch.replace(/C\)\s/, '').trim() : '',
             D: dMatch ? dMatch.replace(/D\)\s/, '').trim() : '',
           },
-          correctAnswer: keyDict[number] || 'A' // Default if missing
+          correctAnswer: keyDict[number] || 'A', // Default if missing
+          explanation: explanationDict[number] || ''
         });
       });
     }
@@ -538,6 +566,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     updatedQs[editingQuizSelectIndex] = {
       ...updatedQs[editingQuizSelectIndex],
       correctAnswer: value
+    };
+    setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+  };
+
+  const handleEditExplanation = (value: string) => {
+    if (!editingQuiz) return;
+    const updatedQs = [...editingQuiz.questions];
+    updatedQs[editingQuizSelectIndex] = {
+      ...updatedQs[editingQuizSelectIndex],
+      explanation: value
     };
     setEditingQuiz({ ...editingQuiz, questions: updatedQs });
   };
@@ -2626,6 +2664,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     </div>
                   </div>
                 </div>
+
+                {/* Explanation Section */}
+                <div className="pt-4 border-t border-stone-100 mt-4">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Question Explanation (Optional)</label>
+                  <p className="text-[11px] text-stone-500 leading-normal mb-2">
+                    Provide a brief explanation of why this answer is correct. This will be shown to students after they complete the quiz.
+                  </p>
+                  <input 
+                    type="text" 
+                    value={currentQ.explanation || ''} 
+                    onChange={(e) => handleEditExplanation(e.target.value)}
+                    className="w-full border border-stone-300 px-3 py-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-sm"
+                    placeholder="e.g. Genesis 1:1 reveals that God created the heavens and the earth."
+                  />
+                </div>
               </>
             ) : (
               <div className="text-center py-24 text-stone-400">
@@ -2845,7 +2898,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             onChange={(e) => setNewQuizRawText(e.target.value)}
           />
           <textarea
-            placeholder="Paste answer key here (e.g. 1-A \n 2-C)"
+            placeholder="Paste answer key here. Format: 1-A: Optional explanation text (or 1-A - explanation)"
             className="w-full h-32 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
             value={newQuizRawKeys}
             onChange={(e) => setNewQuizRawKeys(e.target.value)}

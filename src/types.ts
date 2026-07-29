@@ -90,6 +90,7 @@ export interface QuizDefinition {
     options: Record<string, string>; // e.g. { A: 'மோசேக்கு', B: 'யோவானுக்கு', C: ... }
     options_ml?: Record<string, string>; // Malayalam options translation
     correctAnswer: string; // e.g. 'B'
+    explanation?: string;
   }[];
   createdAt: any;
   status?: 'active' | 'stopped';
