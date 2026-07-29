@@ -1319,7 +1319,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     const answers = attempt.answers || {};
     activeQuiz.questions.forEach((q, idx) => {
       const ans = answers[idx];
-      if (ans === q.correctAnswer) corr++;
+      if (isCorrectAnswer(ans, q.correctAnswer)) corr++;
       else if (ans && ans !== 'Blank') wrg++;
       else blnk++;
     });
