@@ -231,7 +231,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         ...adminEditingAttempt,
         answers: adminEditingAnswers,
         score: scoreCount,
-        lastUpdatedAt: new Date().toISOString()
+        lastUpdatedAt: adminEditingAttempt.lastUpdatedAt || new Date().toISOString()
       };
       await saveQuizAttempt(updatedAttempt);
       setAdminEditingAttempt(null);
