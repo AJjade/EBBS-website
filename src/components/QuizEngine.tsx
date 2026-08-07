@@ -702,7 +702,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
       const updatedQuiz = {
         ...editingQuiz,
-        preQuizSurveyQuestions
+        preQuizSurveyQuestions,
+        allowedRegistrationNumbers: (editingQuiz.allowedRegistrationNumbers || []).map(s => s.trim()).filter(s => s !== '')
       };
 
       await saveQuizDefinition(updatedQuiz);
@@ -1850,8 +1851,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Allowed Registration Numbers (Comma Separated, Optional)</label>
               <input 
                 type="text" 
-                value={editingQuiz.allowedRegistrationNumbers?.join(', ') || ''} 
-                onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value.split(',').map(s => s.trim()).filter(s => s !== '') })}
+                value={editingQuiz.allowedRegistrationNumbers?.join(',') || ''} 
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value.split(',') })}
                 className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
                 placeholder="E.g. 728537, 359093"
               />
