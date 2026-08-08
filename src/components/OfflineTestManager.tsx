@@ -517,7 +517,7 @@ D) Option 4`}
                          </td>
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
-                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100) + (res.internals ? Object.keys(res.internals).length * 50 : 0)}</span>
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100) + (res.internals ? Object.keys(res.internals).length * 25 : 0)}</span>
                          </td>
                          <td className="p-3 text-right">
                            {isEditing ? (

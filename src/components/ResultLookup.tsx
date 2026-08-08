@@ -152,7 +152,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
                     className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
                     <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
-                    <span className="text-2xl ml-2 opacity-60">/ {100 + (student.internals ? Object.keys(student.internals).length * 50 : (student.quiz1Mark !== undefined ? 50 : 0) + (student.quiz2Mark !== undefined ? 50 : 0))}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {(selectedQuiz?.questions.length || 100) + (student.internals ? Object.keys(student.internals).length * 25 : (student.quiz1Mark !== undefined ? 25 : 0) + (student.quiz2Mark !== undefined ? 25 : 0))}</span>
                   </motion.div>
                 </div>
               </div>
