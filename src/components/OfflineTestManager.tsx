@@ -259,13 +259,23 @@ export default function OfflineTestManager() {
           if (!regNo) continue;
 
           let internals: Record<string, number> = {};
+          let internalsMax: Record<string, number> = {};
           let answers: Record<string, string> = {};
           
           Object.keys(row).forEach(key => {
             const val = (row[key] || '').toString().trim();
             if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
-              const numVal = parseFloat(val.split('/')[0]);
-              if (!isNaN(numVal)) internals[key] = numVal;
+              const parts = val.split('/');
+              const numVal = parseFloat(parts[0]);
+              if (!isNaN(numVal)) {
+                 internals[key] = numVal;
+                 if (parts.length > 1) {
+                    const maxVal = parseFloat(parts[1]);
+                    if (!isNaN(maxVal)) internalsMax[key] = maxVal;
+                 } else {
+                    internalsMax[key] = 50; // Fallback to 50 if they didn't provide /
+                 }
+              }
             } else if (key.match(/^Q\d+$/i)) {
               answers[key.toUpperCase()] = val.toUpperCase();
             }
@@ -287,6 +297,7 @@ export default function OfflineTestManager() {
             registrationNumber: regNo,
             name: name || 'Unknown',
             internals,
+            internalsMax,
             answers,
             offlineScore,
             totalScore: offlineScore + internalsTotal,
@@ -563,7 +574,7 @@ D) Option 4`}
                          </td>
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
-                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100))) + (res.internals ? Object.keys(res.internals).length * 50 : 0)}</span>
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100))) + (res.internalsMax ? Object.values(res.internalsMax).reduce((s, v) => s + Number(v), 0) : (res.internals ? Object.keys(res.internals).length * 50 : 0))}</span>
                          </td>
                          <td className="p-3 text-right">
                            {isEditing ? (

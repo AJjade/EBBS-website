@@ -175,6 +175,7 @@ export interface OfflineStudentResult {
   registrationNumber: string;
   name: string;
   internals: Record<string, number>;
+  internalsMax?: Record<string, number>;
   answers: Record<string, string>; // "1": "A", "2": "B", ...
   offlineScore: number;
   totalScore: number;
@@ -195,6 +196,7 @@ export interface ConsolidatedGrade {
   // New dynamic properties for CSV upload
   offlineQuizId?: string;
   internals?: Record<string, number>; // e.g. { "Internal 1": 50, "Internal 2": 49 }
+  internalsMax?: Record<string, number>;
   offlineAnswers?: Record<string, string>; // e.g. { "Q1": "A", "Q2": "B" }
   offlineScore?: number;
   totalScore?: number;

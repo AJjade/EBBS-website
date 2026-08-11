@@ -58,6 +58,7 @@ const loadHistory = async (regNum: string) => {
           score: r.offlineScore || 0,
           maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet?.questions.length || 100),
           internals: r.internals,
+          internalsMax: r.internalsMax,
           studentName: r.name,
           answers: r.answers
         });
@@ -246,7 +247,7 @@ const loadHistory = async (regNum: string) => {
        
        const internalsSum = latestRecord.internals ? Object.values(latestRecord.internals).reduce((acc: any, v: any) => acc + (Number(v) || 0), 0) : 0;
        const totalScore = (latestRecord.score || 0) + (internalsSum as number);
-       const maxScore = (latestRecord.maxScore || 100) + (latestRecord.internals ? Object.keys(latestRecord.internals).length * 50 : 0);
+       const maxScore = (latestRecord.maxScore || 100) + (latestRecord.internalsMax ? Object.values(latestRecord.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (latestRecord.internals ? Object.keys(latestRecord.internals).length * 50 : 0));
        
        return { 
            ...staticStudent, 
@@ -257,6 +258,7 @@ const loadHistory = async (regNum: string) => {
            totalScore, 
            maxScore,
            internals: latestRecord.internals,
+           internalsMax: latestRecord.internalsMax,
            latestTitle: latestRecord.title
        };
     }
@@ -544,7 +546,7 @@ const loadHistory = async (regNum: string) => {
     )}
   </td>
   <td className="py-3 px-3 font-mono font-bold">
-    {rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0)} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore + (rec.internals ? Object.keys(rec.internals).length * 50 : 0)}</span>
+    {rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0)} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore + (rec.internalsMax ? Object.values(rec.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (rec.internals ? Object.keys(rec.internals).length * 50 : 0))}</span>
   </td>
   {currentUser?.role === 'admin' && (
     <td className="py-3 px-3 text-right whitespace-nowrap">
