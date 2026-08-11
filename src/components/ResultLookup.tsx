@@ -60,7 +60,8 @@ const loadHistory = async (regNum: string) => {
           internals: r.internals,
           internalsMax: r.internalsMax,
           studentName: r.name,
-          answers: r.answers
+          answers: r.answers,
+          testSetId: r.testSetId
         });
       });
       
@@ -260,7 +261,8 @@ const loadHistory = async (regNum: string) => {
            internals: latestRecord.internals,
            internalsMax: latestRecord.internalsMax,
            latestTitle: latestRecord.title,
-           answers: latestRecord.answers
+           answers: latestRecord.answers,
+           testSetId: latestRecord.testSetId
        };
     }
     
