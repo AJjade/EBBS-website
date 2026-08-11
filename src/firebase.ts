@@ -2299,3 +2299,16 @@ export async function getConsolidatedGradesByStudent(regNum: string): Promise<Co
     return [];
   }
 }
+
+
+export async function updateOfflineStudentResult(id: string, data: any): Promise<void> {
+  if (useSimulation) return;
+  const docRef = doc(db, 'offline_student_results', id);
+  await updateDoc(docRef, data);
+}
+
+export async function updateQuizAttemptRecord(id: string, data: any): Promise<void> {
+  if (useSimulation) return;
+  const docRef = doc(db, 'quiz_attempts', id);
+  await updateDoc(docRef, data);
+}
