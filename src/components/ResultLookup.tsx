@@ -540,8 +540,11 @@ const loadHistory = async (regNum: string) => {
   <td className="py-3 px-3 font-medium text-[#1a1a1a]">
     {rec.title}
     {rec.internals && Object.keys(rec.internals).length > 0 && (
-      <div className="text-[10px] text-[#b87333] mt-0.5">
-        + {Object.keys(rec.internals).length} internal(s)
+      <div className="text-[10px] text-[#b87333] mt-0.5 flex flex-col">
+        <span>+ {Object.keys(rec.internals).length} internal(s)</span>
+        <span className="text-[#5a5a40] opacity-80 text-[9px] mt-0.5">
+          ({Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}`).join(', ')})
+        </span>
       </div>
     )}
   </td>
