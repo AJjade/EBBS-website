@@ -178,6 +178,8 @@ export interface OfflineStudentResult {
   offlineScore: number;
   totalScore: number;
   createdAt?: any;
+  titleOverride?: string;
+  maxScoreOverride?: number;
 }
 
 export interface ConsolidatedGrade {

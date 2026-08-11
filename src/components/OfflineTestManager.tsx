@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
 import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer } from '../types';
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
-import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2 } from 'lucide-react';
+import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings } from 'lucide-react';
 
 export default function OfflineTestManager() {
   const [testSets, setTestSets] = useState<OfflineTestSet[]>([]);
@@ -19,6 +19,10 @@ export default function OfflineTestManager() {
 
   const [editingResultId, setEditingResultId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>({});
+
+  const [overridingResultId, setOverridingResultId] = useState<string | null>(null);
+  const [overrideForm, setOverrideForm] = useState({ score: 0, maxScore: 100 });
+
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('none');
 
   useEffect(() => {
@@ -302,6 +306,43 @@ export default function OfflineTestManager() {
     setLoading(false);
   };
 
+  
+  const startOverride = (res: OfflineStudentResult) => {
+    setOverridingResultId(res.id);
+    const testSet = testSets.find(t => t.id === selectedTestSetId);
+    
+    // We want the current total score, without internals? Actually totalScore is what we display.
+    // In ResultLookup, totalScore includes internals.
+    // We should let them override the base offlineScore or the maxScoreOverride
+    
+    setOverrideForm({
+      score: res.totalScore || res.offlineScore || 0,
+      maxScore: res.maxScoreOverride || (testSet?.questions.length || 100)
+    });
+  };
+
+  const handleSaveOverride = async () => {
+    if (!overridingResultId || !selectedTestSetId) return;
+    setLoading(true);
+    const resToEdit = results.find(r => r.id === overridingResultId);
+    if (resToEdit) {
+       // Similar to ResultLookup, we subtract internals to store base score
+       const internalsSum = resToEdit.internals ? Object.values(resToEdit.internals).reduce((acc: any, v: any) => acc + (Number(v) || 0), 0) : 0;
+       const newBaseScore = Number(overrideForm.score) - (internalsSum as number);
+       
+       const updatedResult = { 
+          ...resToEdit, 
+          offlineScore: newBaseScore,
+          totalScore: Number(overrideForm.score),
+          maxScoreOverride: Number(overrideForm.maxScore)
+       };
+       await saveOfflineStudentResult(updatedResult);
+       await fetchResults(selectedTestSetId);
+    }
+    setOverridingResultId(null);
+    setLoading(false);
+  };
+
   const startEditing = (res: OfflineStudentResult) => {
     setEditingResultId(res.id);
     setEditForm({ ...res });
@@ -497,7 +538,7 @@ D) Option 4`}
                            )}
                          </td>
                          <td className="p-3">
-                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100}
+                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {res.maxScoreOverride || (testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)}
                             {isEditing && (
                               <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
                                 {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
@@ -517,7 +558,7 @@ D) Option 4`}
                          </td>
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
-                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100) + (res.internals ? Object.keys(res.internals).length * 25 : 0)}</span>
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || (testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)) + (res.internals ? Object.keys(res.internals).length * 25 : 0)}</span>
                          </td>
                          <td className="p-3 text-right">
                            {isEditing ? (
@@ -526,10 +567,13 @@ D) Option 4`}
                                <button onClick={() => setEditingResultId(null)} className="p-1.5 text-white bg-[#5a5a40]" title="Cancel"><X className="h-4 w-4" /></button>
                              </div>
                            ) : (
+                             
                              <div className="flex justify-end space-x-2">
+                               <button onClick={() => startOverride(res)} className="p-1.5 text-[#b87333] hover:bg-[#f5f5f0]" title="Override Total Score"><Settings className="h-4 w-4" /></button>
                                <button onClick={() => startEditing(res)} className="p-1.5 text-[#5a5a40] hover:bg-[#e0e0d5]" title="Edit"><Edit2 className="h-4 w-4" /></button>
                                <button onClick={() => handleDeleteResult(res.id)} className="p-1.5 text-[#8a2020] hover:bg-[#fbf0f0]" title="Delete"><Trash2 className="h-4 w-4" /></button>
                              </div>
+
                            )}
                          </td>
                       </tr>
@@ -539,6 +583,32 @@ D) Option 4`}
             </table>
          </div>
        )}
+
+      {overridingResultId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white border border-[#1a1a1a]/10 w-full max-w-sm p-6 relative">
+            <button onClick={() => setOverridingResultId(null)} className="absolute top-4 right-4 text-[#1a1a1a]/40 hover:text-[#1a1a1a]">
+              <X className="h-5 w-5" />
+            </button>
+            <h3 className="font-serif italic font-bold text-xl mb-4 text-[#1a1a1a]">Override Score</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Total Score (incl. internals)</label>
+                <input type="number" value={overrideForm.score} onChange={e => setOverrideForm({...overrideForm, score: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Max Score Base (excl. internals max)</label>
+                <input type="number" value={overrideForm.maxScore} onChange={e => setOverrideForm({...overrideForm, maxScore: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+              </div>
+              <div className="mt-6">
+                <button onClick={handleSaveOverride} disabled={loading} className="w-full bg-[#1a1a1a] text-white font-bold uppercase tracking-widest text-[10px] py-3 hover:bg-[#b87333] transition-colors disabled:opacity-50">
+                  {loading ? 'Saving...' : 'Save Override'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
