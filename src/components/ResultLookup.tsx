@@ -1,7 +1,8 @@
-import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer } from '../types';
+import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, QuizAttempt } from '../types';
+import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X } from 'lucide-react';
-import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets } from '../firebase';
+import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult } from '../firebase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
 import OfflineTestManager from './OfflineTestManager';
@@ -14,18 +15,92 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   const [lookupValue, setLookupValue] = useState<string>('');
   const [searchTriggered, setSearchTriggered] = useState<boolean>(false);
   const [viewingTeacherDashboard, setViewingTeacherDashboard] = useState<boolean>(false);
+
   const [expandedSection, setExpandedSection] = useState(false);
   
+  const [historyRecords, setHistoryRecords] = useState<any[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  
+const loadHistory = async (regNum: string) => {
+    setLoadingHistory(true);
+    try {
+      const [onlineAttempts, offlineResults] = await Promise.all([
+        getQuizAttemptsByStudent(regNum),
+        getOfflineStudentResultsByStudent(regNum)
+      ]);
+      
+      const combined = [];
+      onlineAttempts.forEach(a => {
+        const oq = onlineQuizzes.find(q => q.id === a.quizId);
+        combined.push({
+          type: 'online',
+          id: a.id,
+          title: oq ? oq.title : ((a as any).quizTitle || 'Online Quiz'),
+          date: a.startTime || a.lastUpdatedAt,
+          score: a.totalMarks || 0,
+          maxScore: oq ? oq.questions.length : Object.keys(a.answers || {}).length,
+          internals: null,
+          studentName: a.studentName
+        });
+      });
+      
+      offlineResults.forEach(r => {
+        const testSet = quizzes.find(q => q.id === r.testSetId);
+        combined.push({
+          type: 'offline',
+          id: r.id,
+          title: testSet ? testSet.title : 'Offline Test',
+          date: r.createdAt,
+          score: r.totalScore || r.offlineScore || 0,
+          maxScore: (testSet?.questions.length || 100) + (r.internals ? Object.keys(r.internals).length * 25 : 0),
+          internals: r.internals,
+          studentName: r.name
+        });
+      });
+      
+      combined.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      setHistoryRecords(combined);
+      setShowHistory(true);
+    } catch(e) {
+      console.error(e);
+    }
+    setLoadingHistory(false);
+  };
+
+  const handleDeleteHistoryRecord = async (record: any) => {
+    if (!window.confirm("Are you sure you want to delete this record? This action cannot be undone.")) return;
+    
+    try {
+      if (record.type === 'online') {
+        await deleteQuizAttempt(record.id);
+      } else {
+        await removeOfflineStudentResult(record.id);
+      }
+      // Reload history
+      if (lookupValue) {
+        await loadHistory(lookupValue.trim());
+      }
+    } catch(e) {
+      alert("Error deleting record");
+      console.error(e);
+    }
+  };
+
+  
   const [grades, setGrades] = useState<OfflineStudentResult[]>([]);
-  const [quizzes, setQuizzes] = useState<OfflineTestSet[]>([]);
+const [quizzes, setQuizzes] = useState<OfflineTestSet[]>([]);
+  const [onlineQuizzes, setOnlineQuizzes] = useState<QuizDefinition[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchData() {
+async function fetchData() {
       const gs = await getOfflineStudentResults();
       setGrades(gs || []);
       const qs = await getOfflineTestSets();
       setQuizzes(qs || []);
+      const oqs = await getQuizDefinitions();
+      setOnlineQuizzes(oqs || []);
       setLoading(false);
     }
     fetchData();
@@ -60,12 +135,40 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
     
     setViewingTeacherDashboard(false);
     setSearchTriggered(true);
+    loadHistory(lookupValue.trim());
   };
 
-  const getStudent = () => {
+const getStudent = () => {
     const val = lookupValue.trim();
     if (!val) return null;
-    return grades.find(g => String(g.registrationNumber) === val || String(g.id) === val) || null;
+    
+    // First, try to find in hardcoded student lists
+    const numVal = parseInt(val);
+    let staticStudent = null;
+    if (STUDENTS_A[numVal]) staticStudent = { ...STUDENTS_A[numVal], group: 'A', registrationNumber: val };
+    else if (STUDENTS_B[numVal]) staticStudent = { ...STUDENTS_B[numVal], group: 'B', registrationNumber: val };
+    
+    // Also look in grades to get the latest offline test set if any
+    const gradeRecord = grades.find(g => String(g.registrationNumber) === val || String(g.id) === val);
+    
+    if (staticStudent && gradeRecord) {
+      return { ...gradeRecord, ...staticStudent };
+    }
+    if (gradeRecord) return gradeRecord;
+    if (staticStudent) return staticStudent;
+    
+    // If not found statically or in offline grades, check historyRecords
+    if (historyRecords && historyRecords.length > 0) {
+       const recordWithName = historyRecords.find(r => r.studentName);
+       const name = recordWithName ? recordWithName.studentName : 'Student ' + val;
+       
+       // Calculate total score dynamically from history
+       const totalScore = historyRecords.reduce((acc, curr) => acc + (curr.score || 0), 0);
+       
+       return { name, registrationNumber: val, group: 'Unknown', offlineScore: 0, totalScore };
+    }
+    
+    return null;
   };
 
   const student = getStudent() as any;
@@ -122,7 +225,7 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
         <div id="results-area" className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
           {viewingTeacherDashboard ? (
              <OfflineTestManager />
-          ) : !student ? (
+) : (!student && historyRecords.length === 0 && !loadingHistory) ? (
             <div className="bg-[#fbf0f0] border border-[#e8baba] p-6 text-center text-[#8a1f1f]">
               <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-80" />
               <h3 className="font-bold text-lg mb-1">Record Not Found</h3>

@@ -2236,3 +2236,66 @@ export async function removeOfflineStudentResult(id: string): Promise<void> {
 
 
 
+
+export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAttempt[]> {
+  if (!useSimulation && db) {
+    const path = 'quiz_attempts';
+    try {
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const snapshot = await getDocs(q);
+      const list: QuizAttempt[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({ ...d, lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt } as QuizAttempt);
+      });
+      return list.sort((a, b) => new Date(b.lastUpdatedAt || 0).getTime() - new Date(a.lastUpdatedAt || 0).getTime());
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return [];
+  }
+}
+
+export async function getOfflineStudentResultsByStudent(regNum: string): Promise<OfflineStudentResult[]> {
+  if (!useSimulation && db) {
+    const path = 'offline_student_results';
+    try {
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const snapshot = await getDocs(q);
+      const list: OfflineStudentResult[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({ ...d, createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt } as OfflineStudentResult);
+      });
+      return list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return [];
+  }
+}
+
+export async function getConsolidatedGradesByStudent(regNum: string): Promise<ConsolidatedGrade[]> {
+  if (!useSimulation && db) {
+    const path = 'consolidated_grades';
+    try {
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const snapshot = await getDocs(q);
+      const list: ConsolidatedGrade[] = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        list.push({ ...d, createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt } as ConsolidatedGrade);
+      });
+      return list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    } catch (e) {
+      handleFirestoreError(e, OperationType.LIST, path);
+      return [];
+    }
+  } else {
+    return [];
+  }
+}
