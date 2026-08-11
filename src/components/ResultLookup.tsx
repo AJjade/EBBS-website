@@ -32,24 +32,11 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 const loadHistory = async (regNum: string) => {
     setLoadingHistory(true);
     try {
-      const [offlineResults, onlineResults] = await Promise.all([
-        getOfflineStudentResultsByStudent(regNum),
-        getQuizAttemptsByStudent(regNum)
-      ]);
+      const offlineResults = await getOfflineStudentResultsByStudent(regNum);
       
       const combined: any[] = [];
       
-      onlineResults.forEach(r => {
-        combined.push({
-           type: 'online',
-           id: r.id,
-           title: 'Online Assessment',
-           date: r.completedAt || r.startedAt,
-           score: r.score || 0,
-           maxScore: 100,
-           studentName: regNum,
-        });
-      });
+      
       
       offlineResults.forEach(r => {
         const testSet = quizzes.find(q => q.id === r.testSetId);
@@ -68,7 +55,13 @@ const loadHistory = async (regNum: string) => {
         });
       });
       
-      combined.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      const getTime = (d: any) => {
+        if (!d) return 0;
+        if (d.toDate) return d.toDate().getTime();
+        if (d.seconds) return d.seconds * 1000;
+        return new Date(d).getTime();
+      };
+      combined.sort((a, b) => getTime(b.date) - getTime(a.date));
       setHistoryRecords(combined);
       setShowHistory(true);
     } catch(e) {
@@ -135,13 +128,25 @@ const loadHistory = async (regNum: string) => {
     else if (STUDENTS_B[numVal]) staticStudent = { ...STUDENTS_B[numVal], group: 'B', registrationNumber: val };
     
     if (historyRecords && historyRecords.length > 0) {
+       const latestRecord = historyRecords[0];
        const recordWithName = historyRecords.find(r => r.studentName);
        const name = recordWithName ? recordWithName.studentName : (staticStudent ? staticStudent.name : 'Student ' + val);
        
-       const totalScore = historyRecords.reduce((acc, curr) => acc + (curr.score || 0), 0);
-       const maxScore = historyRecords.reduce((acc, curr) => acc + (curr.maxScore || 100), 0);
+       const internalsSum = latestRecord.internals ? Object.values(latestRecord.internals).reduce((acc: any, v: any) => acc + (Number(v) || 0), 0) : 0;
+       const totalScore = (latestRecord.score || 0) + (internalsSum as number);
+       const maxScore = (latestRecord.maxScore || 100) + (latestRecord.internals ? Object.keys(latestRecord.internals).length * 25 : 0);
        
-       return { ...staticStudent, name, registrationNumber: val, group: staticStudent?.group || 'Unknown', offlineScore: 0, totalScore, maxScore };
+       return { 
+           ...staticStudent, 
+           name, 
+           registrationNumber: val, 
+           group: staticStudent?.group || 'Unknown', 
+           offlineScore: latestRecord.offlineScore || 0, 
+           totalScore, 
+           maxScore,
+           internals: latestRecord.internals,
+           latestTitle: latestRecord.title
+       };
     }
     
     if (staticStudent) return staticStudent;
@@ -418,8 +423,8 @@ const loadHistory = async (regNum: string) => {
                               </td>
                               
                               <td className="py-3 px-3 font-mono font-bold">
-                                {rec.score} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore}</span>
-                              </td>
+        {rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0)} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore + (rec.internals ? Object.keys(rec.internals).length * 25 : 0)}</span>
+     </td>
                               {currentUser?.role === 'admin' && (
                                 <td className="py-3 px-3 text-right">
                                   <button
