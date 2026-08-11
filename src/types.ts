@@ -10,7 +10,8 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   name: string;
-  createdAt: any; // Firestore Timestamp or Date ISO string
+  createdAt: any;
+  maxScoreOverride?: number; // Firestore Timestamp or Date ISO string
 }
 
 export interface Post {

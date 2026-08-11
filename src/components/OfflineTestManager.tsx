@@ -14,6 +14,7 @@ export default function OfflineTestManager() {
   const [editingTestSetId, setEditingTestSetId] = useState<string | null>(null);
   
   const [newTestTitle, setNewTestTitle] = useState('');
+  const [newTestMaxScoreOverride, setNewTestMaxScoreOverride] = useState<number | ''>('');
   const [newTestQuestions, setNewTestQuestions] = useState('');
   const [newTestAnswerKey, setNewTestAnswerKey] = useState('');
 
@@ -165,6 +166,7 @@ export default function OfflineTestManager() {
     const newTestSet: OfflineTestSet = {
       id: editingTestSetId || Date.now().toString(),
       title: newTestTitle.trim(),
+      maxScoreOverride: newTestMaxScoreOverride ? Number(newTestMaxScoreOverride) : undefined,
       questions,
       createdAt: editingTestSetId ? (testSets.find(t => t.id === editingTestSetId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
     };
@@ -186,6 +188,7 @@ export default function OfflineTestManager() {
     setIsCreatingTestSet(false);
     setEditingTestSetId(null);
     setNewTestTitle('');
+    setNewTestMaxScoreOverride('');
     setNewTestQuestions('');
     setNewTestAnswerKey('');
     setSelectedTestSetId(newTestSet.id);
@@ -210,6 +213,7 @@ export default function OfflineTestManager() {
     if (!testSet) return;
     
     setNewTestTitle(testSet.title);
+    setNewTestMaxScoreOverride(testSet.maxScoreOverride || '');
     
     const qText = testSet.questions.map((q: any) => {
       let str = `### ${q.qNum || ''}. ${q.text}\n\n`;
@@ -377,6 +381,7 @@ export default function OfflineTestManager() {
                 setIsCreatingTestSet(false);
                 setEditingTestSetId(null);
                 setNewTestTitle('');
+    setNewTestMaxScoreOverride('');
                 setNewTestQuestions('');
                 setNewTestAnswerKey('');
              } else {
@@ -538,7 +543,7 @@ D) Option 4`}
                            )}
                          </td>
                          <td className="p-3">
-                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {res.maxScoreOverride || (testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)}
+                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)}
                             {isEditing && (
                               <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
                                 {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
@@ -558,7 +563,7 @@ D) Option 4`}
                          </td>
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
-                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || (testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)) + (res.internals ? Object.keys(res.internals).length * 25 : 0)}</span>
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100))) + (res.internals ? Object.keys(res.internals).length * 50 : 0)}</span>
                          </td>
                          <td className="p-3 text-right">
                            {isEditing ? (
