@@ -21,13 +21,35 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
   const [historyRecords, setHistoryRecords] = useState<any[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [quizzes, setQuizzes] = useState<OfflineTestSet[]>([]);
+
+  useEffect(() => {
+    getOfflineTestSets().then(setQuizzes).catch(console.error);
+  }, []);
+
   
 const loadHistory = async (regNum: string) => {
     setLoadingHistory(true);
     try {
-      const offlineResults = await getOfflineStudentResultsByStudent(regNum);
+      const [offlineResults, onlineResults] = await Promise.all([
+        getOfflineStudentResultsByStudent(regNum),
+        getQuizAttemptsByStudent(regNum)
+      ]);
       
-      const combined = [];
+      const combined: any[] = [];
+      
+      onlineResults.forEach(r => {
+        combined.push({
+           type: 'online',
+           id: r.id,
+           title: 'Online Assessment',
+           date: r.completedAt || r.startedAt,
+           score: r.score || 0,
+           maxScore: 100,
+           studentName: regNum,
+        });
+      });
       
       offlineResults.forEach(r => {
         const testSet = quizzes.find(q => q.id === r.testSetId);
@@ -38,8 +60,8 @@ const loadHistory = async (regNum: string) => {
           id: r.id,
           title: title,
           date: r.createdAt,
-          score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
-          maxScore: (testSet?.questions.length || 100) + (r.internals && Object.keys(r.internals).length > 0 ? 100 : 0),
+          score: r.offlineScore || 0,
+          maxScore: testSet?.questions.length || 100,
           internals: r.internals,
           studentName: r.name,
           answers: r.answers
@@ -54,6 +76,54 @@ const loadHistory = async (regNum: string) => {
     }
     setLoadingHistory(false);
   };
+
+  
+  const handleDeleteHistoryRecord = async (rec: any) => {
+    if (!window.confirm(`Are you sure you want to delete the record "${rec.title}"?`)) return;
+    try {
+      if (rec.type === 'offline') {
+        await removeOfflineStudentResult(rec.id);
+      } else {
+        await deleteQuizAttempt(rec.id);
+      }
+      loadHistory(lookupValue.trim());
+    } catch(e) {
+      console.error('Failed to delete history record', e);
+      alert('Failed to delete record');
+    }
+  };
+
+    const handleLookup = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!lookupValue.trim()) return;
+        
+    if (lookupValue.trim().toLowerCase() === 'onemoment150905') { 
+       if (currentUser?.role === 'admin') { 
+         setViewingTeacherDashboard(true); 
+         setSearchTriggered(true); 
+         return; 
+       } else { 
+         alert("Unauthorized: Administrator access required."); 
+         return; 
+       }
+    }
+        
+    setViewingTeacherDashboard(false);
+    setSearchTriggered(true);
+    loadHistory(lookupValue.trim());
+  };
+
+  useEffect(() => {
+    if (searchTriggered) {
+      setTimeout(() => {
+        const resultsEl = document.getElementById('results-area');
+        if (resultsEl) {
+          const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }, 100);
+    }
+  }, [searchTriggered]);
 
   const getStudent = () => {
     const val = lookupValue.trim();
@@ -180,7 +250,7 @@ const loadHistory = async (regNum: string) => {
                     className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
                     <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
-                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || ((selectedQuiz?.questions.length || 100) + (student.internals && Object.keys(student.internals).length > 0 ? 100 : ((student.quiz1Mark !== undefined || student.quiz2Mark !== undefined) ? 50 : 0)))}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.questions.length || 100)}</span>
                   </motion.div>
                 </div>
               </div>
