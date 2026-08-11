@@ -2,7 +2,7 @@ import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X } from 'lucide-react';
-import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, getConsolidatedGradesByStudent, deleteQuizAttempt, removeOfflineStudentResult } from '../firebase';
+import { getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult } from '../firebase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
 import OfflineTestManager from './OfflineTestManager';
@@ -25,16 +25,12 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 const loadHistory = async (regNum: string) => {
     setLoadingHistory(true);
     try {
-      const [offlineResults, cgResults] = await Promise.all([
-        getOfflineStudentResultsByStudent(regNum),
-        getConsolidatedGradesByStudent(regNum)
-      ]);
+      const offlineResults = await getOfflineStudentResultsByStudent(regNum);
       
       const combined = [];
       
       offlineResults.forEach(r => {
         const testSet = quizzes.find(q => q.id === r.testSetId);
-        // Identify if it's Joshua, Isaiah, Torah based on title
         let title = testSet ? testSet.title : 'Offline Test';
         
         combined.push({
@@ -50,28 +46,6 @@ const loadHistory = async (regNum: string) => {
         });
       });
       
-      cgResults.forEach(r => {
-        // Map old offlineQuizId to Torah Main as a fallback if not found
-        let title = 'Torah Main'; 
-        
-        // Let's deduce based on ID or something if needed, but the user says they uploaded them as CSV in the past. 
-        // We can just name it Torah Main for quiz-1782451380609 or generally "Main Exam".
-        if (r.offlineQuizId === 'quiz-1782451380609') title = 'Pentateuch & Torah Main';
-        if (r.offlineQuizId === 'quiz-isaiah-main') title = 'Isaiah Main';
-        
-        combined.push({
-          type: 'offline',
-          id: r.id || r.registrationNumber + '_cg',
-          title: title,
-          date: r.createdAt,
-          score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
-          maxScore: 100 + (r.internals && Object.keys(r.internals).length > 0 ? 100 : 0),
-          internals: r.internals,
-          studentName: r.name,
-          answers: r.offlineAnswers
-        });
-      });
-      
       combined.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
       setHistoryRecords(combined);
       setShowHistory(true);
@@ -80,105 +54,27 @@ const loadHistory = async (regNum: string) => {
     }
     setLoadingHistory(false);
   };
-  const handleDeleteHistoryRecord = async (record: any) => {
-    if (!window.confirm("Are you sure you want to delete this record? This action cannot be undone.")) return;
-    
-    try {
-      if (record.type === 'online') {
-        await deleteQuizAttempt(record.id);
-      } else {
-        await removeOfflineStudentResult(record.id);
-      }
-      // Reload history
-      if (lookupValue) {
-        await loadHistory(lookupValue.trim());
-      }
-    } catch(e) {
-      alert("Error deleting record");
-      console.error(e);
-    }
-  };
 
-  
-  const [grades, setGrades] = useState<OfflineStudentResult[]>([]);
-const [quizzes, setQuizzes] = useState<OfflineTestSet[]>([]);
-  const [onlineQuizzes, setOnlineQuizzes] = useState<QuizDefinition[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-async function fetchData() {
-      const gs = await getOfflineStudentResults();
-      setGrades(gs || []);
-      const qs = await getOfflineTestSets();
-      setQuizzes(qs || []);
-      const oqs = await getQuizDefinitions();
-      setOnlineQuizzes(oqs || []);
-      setLoading(false);
-    }
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    if (searchTriggered) {
-      setTimeout(() => {
-        const resultsEl = document.getElementById('results-area');
-        if (resultsEl) {
-          const y = resultsEl.getBoundingClientRect().top + window.scrollY - 20;
-          window.scrollTo({ top: y, behavior: 'smooth' });
-        }
-      }, 100);
-    }
-  }, [searchTriggered]);
-
-  const handleLookup = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!lookupValue.trim()) return;
-    
-    if (lookupValue.trim().toLowerCase() === 'onemoment150905') {
-       if (currentUser?.role === 'admin') {
-         setViewingTeacherDashboard(true);
-         setSearchTriggered(true);
-         return;
-       } else {
-         alert("Unauthorized: Administrator access required.");
-         return;
-       }
-    }
-    
-    setViewingTeacherDashboard(false);
-    setSearchTriggered(true);
-    loadHistory(lookupValue.trim());
-  };
-
-const getStudent = () => {
+  const getStudent = () => {
     const val = lookupValue.trim();
     if (!val) return null;
     
-    // First, try to find in hardcoded student lists
     const numVal = parseInt(val);
     let staticStudent = null;
     if (STUDENTS_A[numVal]) staticStudent = { ...STUDENTS_A[numVal], group: 'A', registrationNumber: val };
     else if (STUDENTS_B[numVal]) staticStudent = { ...STUDENTS_B[numVal], group: 'B', registrationNumber: val };
     
-    // Also look in grades to get the latest offline test set if any
-    const gradeRecord = grades.find(g => String(g.registrationNumber) === val || String(g.id) === val);
-    
-    if (staticStudent && gradeRecord) {
-      return { ...gradeRecord, ...staticStudent };
-    }
-    if (gradeRecord) return gradeRecord;
-    if (staticStudent) return staticStudent;
-    
-    // If not found statically or in offline grades, check historyRecords
     if (historyRecords && historyRecords.length > 0) {
        const recordWithName = historyRecords.find(r => r.studentName);
-       const name = recordWithName ? recordWithName.studentName : 'Student ' + val;
+       const name = recordWithName ? recordWithName.studentName : (staticStudent ? staticStudent.name : 'Student ' + val);
        
-       // Calculate total score dynamically from history
        const totalScore = historyRecords.reduce((acc, curr) => acc + (curr.score || 0), 0);
+       const maxScore = historyRecords.reduce((acc, curr) => acc + (curr.maxScore || 100), 0);
        
-       return { name, registrationNumber: val, group: 'Unknown', offlineScore: 0, totalScore };
+       return { ...staticStudent, name, registrationNumber: val, group: staticStudent?.group || 'Unknown', offlineScore: 0, totalScore, maxScore };
     }
+    
+    if (staticStudent) return staticStudent;
     
     return null;
   };
@@ -284,7 +180,7 @@ const getStudent = () => {
                     className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
                     <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
-                    <span className="text-2xl ml-2 opacity-60">/ {(selectedQuiz?.questions.length || 100) + (student.internals ? Object.keys(student.internals).length * 25 : (student.quiz1Mark !== undefined ? 25 : 0) + (student.quiz2Mark !== undefined ? 25 : 0))}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || ((selectedQuiz?.questions.length || 100) + (student.internals && Object.keys(student.internals).length > 0 ? 100 : ((student.quiz1Mark !== undefined || student.quiz2Mark !== undefined) ? 50 : 0)))}</span>
                   </motion.div>
                 </div>
               </div>
