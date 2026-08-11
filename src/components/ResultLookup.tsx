@@ -2,7 +2,7 @@ import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X } from 'lucide-react';
-import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult } from '../firebase';
+import { getConsolidatedGrades, getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, getConsolidatedGradesByStudent, deleteQuizAttempt, removeOfflineStudentResult } from '../firebase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
 import OfflineTestManager from './OfflineTestManager';
@@ -25,37 +25,49 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 const loadHistory = async (regNum: string) => {
     setLoadingHistory(true);
     try {
-      const [onlineAttempts, offlineResults] = await Promise.all([
-        getQuizAttemptsByStudent(regNum),
-        getOfflineStudentResultsByStudent(regNum)
+      const [offlineResults, cgResults] = await Promise.all([
+        getOfflineStudentResultsByStudent(regNum),
+        getConsolidatedGradesByStudent(regNum)
       ]);
       
       const combined = [];
-      onlineAttempts.forEach(a => {
-        const oq = onlineQuizzes.find(q => q.id === a.quizId);
-        combined.push({
-          type: 'online',
-          id: a.id,
-          title: oq ? oq.title : ((a as any).quizTitle || 'Online Quiz'),
-          date: a.startTime || a.lastUpdatedAt,
-          score: a.totalMarks || 0,
-          maxScore: oq ? oq.questions.length : Object.keys(a.answers || {}).length,
-          internals: null,
-          studentName: a.studentName
-        });
-      });
       
       offlineResults.forEach(r => {
         const testSet = quizzes.find(q => q.id === r.testSetId);
+        // Identify if it's Joshua, Isaiah, Torah based on title
+        let title = testSet ? testSet.title : 'Offline Test';
+        
         combined.push({
           type: 'offline',
           id: r.id,
-          title: testSet ? testSet.title : 'Offline Test',
+          title: title,
           date: r.createdAt,
-          score: r.totalScore || r.offlineScore || 0,
-          maxScore: (testSet?.questions.length || 100) + (r.internals ? Object.keys(r.internals).length * 25 : 0),
+          score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
+          maxScore: (testSet?.questions.length || 100) + (r.internals ? Object.keys(r.internals).length * 50 : 0),
           internals: r.internals,
-          studentName: r.name
+          studentName: r.name,
+          answers: r.answers
+        });
+      });
+      
+      cgResults.forEach(r => {
+        // Map old offlineQuizId to Torah Main as a fallback if not found
+        let title = 'Torah Main'; 
+        
+        // Let's deduce based on ID or something if needed, but the user says they uploaded them as CSV in the past. 
+        // We can just name it Torah Main for quiz-1782451380609 or generally "Main Exam".
+        if (r.offlineQuizId === 'quiz-1782451380609') title = 'Pentateuch & Torah Main';
+        
+        combined.push({
+          type: 'offline',
+          id: r.id || r.registrationNumber + '_cg',
+          title: title,
+          date: r.createdAt,
+          score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
+          maxScore: 100 + (r.internals ? Object.keys(r.internals).length * 50 : 0),
+          internals: r.internals,
+          studentName: r.name,
+          answers: r.offlineAnswers
         });
       });
       
@@ -67,7 +79,6 @@ const loadHistory = async (regNum: string) => {
     }
     setLoadingHistory(false);
   };
-
   const handleDeleteHistoryRecord = async (record: any) => {
     if (!window.confirm("Are you sure you want to delete this record? This action cannot be undone.")) return;
     
@@ -402,7 +413,7 @@ const getStudent = () => {
                           <tr className="bg-stone-50 border-b border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
                             <th className="py-2 px-3 font-bold">Date</th>
                             <th className="py-2 px-3 font-bold">Exam Title</th>
-                            <th className="py-2 px-3 font-bold">Type</th>
+                            
                             <th className="py-2 px-3 font-bold">Score</th>
                             {currentUser?.role === 'admin' && <th className="py-2 px-3 font-bold text-right">Actions</th>}
                           </tr>
@@ -421,11 +432,7 @@ const getStudent = () => {
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3 px-3">
-                                <span className={`inline-block px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest ${rec.type === 'online' ? 'bg-[#e3f2e1] text-[#2d6b2a]' : 'bg-[#f0f0f0] text-[#5a5a40]'}`}>
-                                  {rec.type}
-                                </span>
-                              </td>
+                              
                               <td className="py-3 px-3 font-mono font-bold">
                                 {rec.score} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore}</span>
                               </td>
