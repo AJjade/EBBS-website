@@ -254,12 +254,13 @@ const loadHistory = async (regNum: string) => {
            name, 
            registrationNumber: val, 
            group: staticStudent?.group || 'Unknown', 
-           offlineScore: latestRecord.offlineScore || 0, 
+           offlineScore: latestRecord.score || 0, 
            totalScore, 
            maxScore,
            internals: latestRecord.internals,
            internalsMax: latestRecord.internalsMax,
-           latestTitle: latestRecord.title
+           latestTitle: latestRecord.title,
+           answers: latestRecord.answers
        };
     }
     
