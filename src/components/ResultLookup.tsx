@@ -43,7 +43,7 @@ const loadHistory = async (regNum: string) => {
           title: title,
           date: r.createdAt,
           score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
-          maxScore: (testSet?.questions.length || 100) + (r.internals ? Object.keys(r.internals).length * 50 : 0),
+          maxScore: (testSet?.questions.length || 100) + (r.internals && Object.keys(r.internals).length > 0 ? 100 : 0),
           internals: r.internals,
           studentName: r.name,
           answers: r.answers
@@ -57,6 +57,7 @@ const loadHistory = async (regNum: string) => {
         // Let's deduce based on ID or something if needed, but the user says they uploaded them as CSV in the past. 
         // We can just name it Torah Main for quiz-1782451380609 or generally "Main Exam".
         if (r.offlineQuizId === 'quiz-1782451380609') title = 'Pentateuch & Torah Main';
+        if (r.offlineQuizId === 'quiz-isaiah-main') title = 'Isaiah Main';
         
         combined.push({
           type: 'offline',
@@ -64,7 +65,7 @@ const loadHistory = async (regNum: string) => {
           title: title,
           date: r.createdAt,
           score: r.totalScore !== undefined ? r.totalScore : (r.offlineScore || 0),
-          maxScore: 100 + (r.internals ? Object.keys(r.internals).length * 50 : 0),
+          maxScore: 100 + (r.internals && Object.keys(r.internals).length > 0 ? 100 : 0),
           internals: r.internals,
           studentName: r.name,
           answers: r.offlineAnswers
