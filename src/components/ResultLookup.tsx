@@ -229,6 +229,23 @@ const getStudent = () => {
             <span>{loading ? 'Loading...' : 'Retrieve'}</span>
           </button>
         </form>
+        
+        {currentUser?.role === 'admin' && !viewingTeacherDashboard && (
+          <button 
+            onClick={() => setViewingTeacherDashboard(true)}
+            className="mt-4 text-xs font-bold text-[#b87333] hover:text-[#1a1a1a] underline decoration-[#b87333]/30 underline-offset-4 uppercase tracking-widest transition-colors"
+          >
+            Open Offline Tests Manager
+          </button>
+        )}
+        {viewingTeacherDashboard && (
+           <button 
+             onClick={() => setViewingTeacherDashboard(false)}
+             className="mt-4 text-xs font-bold text-[#1a1a1a] hover:text-[#b87333] underline decoration-[#1a1a1a]/30 underline-offset-4 uppercase tracking-widest transition-colors"
+           >
+             Close Manager
+           </button>
+        )}
       </div>
 
       <ForgotRegistration />
