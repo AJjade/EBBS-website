@@ -546,7 +546,7 @@ const loadHistory = async (regNum: string) => {
       <div className="text-[10px] text-[#b87333] mt-0.5 flex flex-col">
         <span>+ {Object.keys(rec.internals).length} internal(s)</span>
         <span className="text-[#5a5a40] opacity-80 text-[9px] mt-0.5">
-          (Main Exam: {rec.score}/{rec.maxScore || 100}, Internals: {Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0)}/{rec.internalsMax ? Object.values(rec.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : Object.keys(rec.internals).length * 50} [{Object.values(rec.internals).join(' + ')}])
+          (Main Mark: {rec.score}, {Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}`).join(', ')})
         </span>
       </div>
     )}
