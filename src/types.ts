@@ -154,6 +154,7 @@ export interface HelplineRequest {
 export interface OfflineTestSet {
   id: string;
   title: string;
+  maxScoreOverride?: number;
   questions: {
     qNum?: number;
     text: string;
