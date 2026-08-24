@@ -56,7 +56,7 @@ const loadHistory = async (regNum: string) => {
           title: title,
           date: r.createdAt,
           score: r.offlineScore || 0,
-          maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet?.questions.length || 100),
+          maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet ? testSet.questions.length : 100),
           internals: r.internals,
           internalsMax: r.internalsMax,
           studentName: r.name,
@@ -130,7 +130,7 @@ const loadHistory = async (regNum: string) => {
   const handleEditOverallClick = () => {
     setOverallForm({
       score: student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0)),
-      maxScore: student.maxScore || (selectedQuiz?.maxScoreOverride || selectedQuiz?.questions.length || 100)
+      maxScore: student.maxScore || (selectedQuiz?.maxScoreOverride || (selectedQuiz ? selectedQuiz.questions.length : 100))
     });
     setEditingOverall(true);
   };
@@ -381,7 +381,7 @@ const loadHistory = async (regNum: string) => {
                     className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
                     <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
-                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.maxScoreOverride || selectedQuiz?.questions.length || 100)}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.maxScoreOverride || (selectedQuiz ? selectedQuiz.questions.length : 100))}</span>
                   </motion.div>
                 </div>
               </div>
