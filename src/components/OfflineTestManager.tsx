@@ -256,7 +256,18 @@ export default function OfflineTestManager() {
       
       Object.keys(row).forEach(key => {
         const val = (row[key] || '').toString().trim();
-        if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
+        const lowerKey = key.toLowerCase();
+        
+        // Skip standard identifiers
+        if (['reg. no.', 'registrationnumber', 'reg no', 'id', 'name', 'student name', 'timestamp'].includes(lowerKey)) {
+          return;
+        }
+
+        if (key.match(/^Q\d+$/i)) {
+          answers[key.toUpperCase()] = val.toUpperCase();
+        } else {
+          // Treat any other non-empty column as a custom internal score if it parses to a number
+          if (!val) return;
           const parts = val.split('/');
           const numVal = parseFloat(parts[0]);
           if (!isNaN(numVal)) {
@@ -268,8 +279,6 @@ export default function OfflineTestManager() {
                 internalsMax[key] = 50; // Fallback to 50 if they didn't provide /
              }
           }
-        } else if (key.match(/^Q\d+$/i)) {
-          answers[key.toUpperCase()] = val.toUpperCase();
         }
       });
 
@@ -390,7 +399,7 @@ export default function OfflineTestManager() {
     
     setOverrideForm({
       score: res.totalScore || res.offlineScore || 0,
-      maxScore: res.maxScoreOverride || (testSet?.questions.length || 100)
+      maxScore: res.maxScoreOverride || (testSet?.questions?.length || 0)
     });
   };
 
@@ -483,7 +492,6 @@ export default function OfflineTestManager() {
                <div>
                  <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Questions (Format: 1. Text)</label>
                  <textarea
-                   required
                    value={newTestQuestions}
                    onChange={e => setNewTestQuestions(e.target.value)}
                    className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
@@ -498,7 +506,6 @@ D) Option 4`}
                <div>
                  <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key (Format: 1-A: Explanation)</label>
                  <textarea
-                   required
                    value={newTestAnswerKey}
                    onChange={e => setNewTestAnswerKey(e.target.value)}
                    className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
@@ -593,7 +600,7 @@ D) Option 4`}
                    <th className="p-3">Reg No.</th>
                    <th className="p-3">Name</th>
                    <th className="p-3">Internals</th>
-                   <th className="p-3">Q1-Q{testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100} Score</th>
+                   <th className="p-3">Main Test Score</th>
                    <th 
                      className="p-3 cursor-pointer hover:bg-[#e0e0d5] transition-colors group select-none whitespace-nowrap" 
                      onClick={() => setSortOrder(prev => prev === 'none' ? 'desc' : prev === 'desc' ? 'asc' : 'none')}
@@ -639,7 +646,7 @@ D) Option 4`}
                            )}
                          </td>
                          <td className="p-3">
-                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100)}
+                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0)}
                             {isEditing && (
                               <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
                                 {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
@@ -659,7 +666,7 @@ D) Option 4`}
                          </td>
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
-                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions.length || 100))) + (res.internalsMax ? Object.values(res.internalsMax).reduce((accum: number, val: number) => accum + val, 0) : (res.internals ? Object.keys(res.internals).length * 50 : 0))}</span>
+                           <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0))) + (res.internalsMax ? Object.values(res.internalsMax).reduce((accum: number, val: number) => accum + val, 0) : (res.internals ? Object.keys(res.internals).length * 50 : 0))}</span>
                          </td>
                          <td className="p-3 text-right">
                            {isEditing ? (
