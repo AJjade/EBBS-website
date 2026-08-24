@@ -25,6 +25,7 @@ export default function OfflineTestManager() {
   const [overrideForm, setOverrideForm] = useState({ score: 0, maxScore: 100 });
 
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('none');
+  const [sheetUrl, setSheetUrl] = useState('');
 
   useEffect(() => {
     fetchTestSets();
@@ -235,6 +236,65 @@ export default function OfflineTestManager() {
     setIsCreatingTestSet(true);
   };
 
+  const processCSVData = async (parsedData: any[], testSet: OfflineTestSet) => {
+    let count = 0;
+    for (const row of parsedData) {
+      const regNo = row['Reg. No.'] || row['registrationNumber'] || row['Reg No'] || row['id'];
+      const name = row['Name'] || row['name'] || row['Student Name'];
+      if (!regNo) continue;
+
+      let internals: Record<string, number> = {};
+      let internalsMax: Record<string, number> = {};
+      let answers: Record<string, string> = {};
+      
+      Object.keys(row).forEach(key => {
+        const val = (row[key] || '').toString().trim();
+        if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
+          const parts = val.split('/');
+          const numVal = parseFloat(parts[0]);
+          if (!isNaN(numVal)) {
+             internals[key] = numVal;
+             if (parts.length > 1) {
+                const maxVal = parseFloat(parts[1]);
+                if (!isNaN(maxVal)) internalsMax[key] = maxVal;
+             } else {
+                internalsMax[key] = 50; // Fallback to 50 if they didn't provide /
+             }
+          }
+        } else if (key.match(/^Q\d+$/i)) {
+          answers[key.toUpperCase()] = val.toUpperCase();
+        }
+      });
+
+      let offlineScore = 0;
+      testSet.questions.forEach((q: any, idx) => {
+         const qKey = `Q${q.qNum || (idx + 1)}`;
+         const ans = answers[qKey]?.toUpperCase();
+         if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+           offlineScore++;
+         }
+      });
+      const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+
+      const result: OfflineStudentResult = {
+        id: `${testSet.id}_${regNo}`,
+        testSetId: testSet.id,
+        registrationNumber: regNo,
+        name: name || 'Unknown',
+        internals,
+        internalsMax,
+        answers,
+        offlineScore,
+        totalScore: offlineScore + internalsTotal,
+      };
+
+      await saveOfflineStudentResult(result);
+      count++;
+    }
+    await fetchResults(testSet.id);
+    return count;
+  };
+
   const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -252,65 +312,50 @@ export default function OfflineTestManager() {
       skipEmptyLines: true,
       complete: async (parsedFile) => {
         setLoading(true);
-        let count = 0;
-        for (const row of parsedFile.data as any[]) {
-          const regNo = row['Reg. No.'] || row['registrationNumber'] || row['Reg No'] || row['id'];
-          const name = row['Name'] || row['name'] || row['Student Name'];
-          if (!regNo) continue;
-
-          let internals: Record<string, number> = {};
-          let internalsMax: Record<string, number> = {};
-          let answers: Record<string, string> = {};
-          
-          Object.keys(row).forEach(key => {
-            const val = (row[key] || '').toString().trim();
-            if (key.toLowerCase().startsWith('internal') || key.toLowerCase().startsWith('quiz')) {
-              const parts = val.split('/');
-              const numVal = parseFloat(parts[0]);
-              if (!isNaN(numVal)) {
-                 internals[key] = numVal;
-                 if (parts.length > 1) {
-                    const maxVal = parseFloat(parts[1]);
-                    if (!isNaN(maxVal)) internalsMax[key] = maxVal;
-                 } else {
-                    internalsMax[key] = 50; // Fallback to 50 if they didn't provide /
-                 }
-              }
-            } else if (key.match(/^Q\d+$/i)) {
-              answers[key.toUpperCase()] = val.toUpperCase();
-            }
-          });
-
-          let offlineScore = 0;
-          testSet.questions.forEach((q: any, idx) => {
-             const qKey = `Q${q.qNum || (idx + 1)}`;
-             const ans = answers[qKey]?.toUpperCase();
-             if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
-               offlineScore++;
-             }
-          });
-          const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
-
-          const result: OfflineStudentResult = {
-            id: `${selectedTestSetId}_${regNo}`,
-            testSetId: selectedTestSetId,
-            registrationNumber: regNo,
-            name: name || 'Unknown',
-            internals,
-            internalsMax,
-            answers,
-            offlineScore,
-            totalScore: offlineScore + internalsTotal,
-          };
-
-          await saveOfflineStudentResult(result);
-          count++;
-        }
-        await fetchResults(selectedTestSetId);
+        const count = await processCSVData(parsedFile.data as any[], testSet);
         setLoading(false);
         alert(`Successfully imported ${count} student results!`);
       }
     });
+  };
+
+  const handleSyncSheet = async () => {
+    if (!sheetUrl) {
+      alert("Please enter a Google Sheets published CSV URL.");
+      return;
+    }
+    if (!selectedTestSetId) {
+      alert("Please select a Test Set first.");
+      return;
+    }
+    const testSet = testSets.find(t => t.id === selectedTestSetId);
+    if (!testSet) return;
+
+    setLoading(true);
+    try {
+      const response = await fetch(sheetUrl);
+      if (!response.ok) throw new Error("Failed to fetch Google Sheet");
+      const csvText = await response.text();
+      
+      Papa.parse(csvText, {
+        header: true,
+        skipEmptyLines: true,
+        complete: async (parsedFile) => {
+          const count = await processCSVData(parsedFile.data as any[], testSet);
+          setLoading(false);
+          alert(`Successfully synced ${count} student results from Google Sheets!`);
+        },
+        error: (err: any) => {
+          console.error(err);
+          setLoading(false);
+          alert("Error parsing CSV data from the provided URL.");
+        }
+      });
+    } catch (err) {
+      console.error(err);
+      setLoading(false);
+      alert("Could not fetch the Google Sheet. Make sure it is published to the web as CSV and the link is correct.");
+    }
   };
 
   const handleDeleteResult = async (id: string) => {
@@ -461,40 +506,67 @@ D) Option 4`}
          </div>
        )}
 
-       <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-6 flex flex-col md:flex-row gap-4 items-end">
-          <div className="flex-1 w-full">
-            <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-2">Select Test Set</label>
-            <select
-              value={selectedTestSetId}
-              onChange={e => setSelectedTestSetId(e.target.value)}
-              className="w-full px-4 py-2 border border-[#1a1a1a]/10 bg-white text-sm focus:outline-none focus:border-[#b87333]"
-            >
-              <option value="">-- Choose Test Set --</option>
-              {testSets.map(t => (
-                <option key={t.id} value={t.id}>{t.title} ({t.questions?.length || 0} Questions)</option>
-              ))}
-            </select>
+       <div className="bg-[#f5f5f0] border border-[#1a1a1a]/10 p-6 flex flex-col gap-4">
+          <div className="flex flex-col md:flex-row gap-4 items-end">
+            <div className="flex-1 w-full">
+              <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-2">Select Test Set</label>
+              <select
+                value={selectedTestSetId}
+                onChange={e => setSelectedTestSetId(e.target.value)}
+                className="w-full px-4 py-2 border border-[#1a1a1a]/10 bg-white text-sm focus:outline-none focus:border-[#b87333]"
+              >
+                <option value="">-- Choose Test Set --</option>
+                {testSets.map(t => (
+                  <option key={t.id} value={t.id}>{t.title} ({t.questions?.length || 0} Questions)</option>
+                ))}
+              </select>
+            </div>
+            {selectedTestSetId && (
+              <div className="flex space-x-2">
+                <label className="cursor-pointer px-4 py-2 bg-white border border-[#1a1a1a]/10 hover:border-[#b87333] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 transition-colors">
+                  <Upload className="h-4 w-4 text-[#b87333]" />
+                  <span>Import CSV</span>
+                  <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} disabled={loading} />
+                </label>
+                <button
+                  onClick={() => handleEditTestSet(selectedTestSetId)}
+                  className="px-4 py-2 bg-white text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#1a1a1a]/10 hover:border-[#b87333]"
+                  disabled={loading}
+                >
+                  <Edit2 className="h-4 w-4" />
+                  <span>Edit Test</span>
+                </button>
+                <button
+                  onClick={() => handleDeleteTestSet(selectedTestSetId)}
+                  className="px-4 py-2 bg-[#fbf0f0] text-[#8a2020] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#e8baba] hover:bg-[#f5e0e0]"
+                  disabled={loading}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete Test</span>
+                </button>
+              </div>
+            )}
           </div>
+          
           {selectedTestSetId && (
-            <div className="flex space-x-2">
-              <label className="cursor-pointer px-4 py-2 bg-white border border-[#1a1a1a]/10 hover:border-[#b87333] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 transition-colors">
-                <Upload className="h-4 w-4 text-[#b87333]" />
-                <span>Import CSV</span>
-                <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} disabled={loading} />
-              </label>
+            <div className="flex flex-col md:flex-row gap-4 items-end pt-4 border-t border-[#1a1a1a]/10">
+              <div className="flex-1 w-full">
+                <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-2">Google Sheets Published CSV Link</label>
+                <input
+                  type="text"
+                  value={sheetUrl}
+                  onChange={e => setSheetUrl(e.target.value)}
+                  className="w-full px-4 py-2 border border-[#1a1a1a]/10 bg-white text-sm focus:outline-none focus:border-[#b87333]"
+                  placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv"
+                  disabled={loading}
+                />
+              </div>
               <button
-                onClick={() => handleEditTestSet(selectedTestSetId)}
-                className="px-4 py-2 bg-white text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#1a1a1a]/10 hover:border-[#b87333]"
+                onClick={handleSyncSheet}
+                className="px-4 py-2 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center space-x-2 hover:bg-[#333]"
+                disabled={loading || !sheetUrl}
               >
-                <Edit2 className="h-4 w-4" />
-                <span>Edit Test</span>
-              </button>
-              <button
-                onClick={() => handleDeleteTestSet(selectedTestSetId)}
-                className="px-4 py-2 bg-[#fbf0f0] text-[#8a2020] text-xs font-bold uppercase tracking-wider flex items-center space-x-2 border border-[#e8baba] hover:bg-[#f5e0e0]"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Delete Test</span>
+                {loading ? 'Syncing...' : 'Sync Sheet'}
               </button>
             </div>
           )}
