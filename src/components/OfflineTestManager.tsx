@@ -34,10 +34,17 @@ export default function OfflineTestManager() {
   useEffect(() => {
     if (selectedTestSetId) {
       fetchResults(selectedTestSetId);
+      const testSet = testSets.find(t => t.id === selectedTestSetId);
+      if (testSet?.sheetUrl) {
+        setSheetUrl(testSet.sheetUrl);
+      } else {
+        setSheetUrl('');
+      }
     } else {
       setResults([]);
+      setSheetUrl('');
     }
-  }, [selectedTestSetId]);
+  }, [selectedTestSetId, testSets]);
 
   const fetchTestSets = async () => {
     const data = await getOfflineTestSets();
@@ -342,6 +349,12 @@ export default function OfflineTestManager() {
         skipEmptyLines: true,
         complete: async (parsedFile) => {
           const count = await processCSVData(parsedFile.data as any[], testSet);
+          
+          if (testSet.sheetUrl !== sheetUrl) {
+            await saveOfflineTestSet({ ...testSet, sheetUrl });
+            await fetchTestSets();
+          }
+
           setLoading(false);
           alert(`Successfully synced ${count} student results from Google Sheets!`);
         },

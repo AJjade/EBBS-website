@@ -155,6 +155,7 @@ export interface OfflineTestSet {
   id: string;
   title: string;
   maxScoreOverride?: number;
+  sheetUrl?: string;
   questions: {
     qNum?: number;
     text: string;
