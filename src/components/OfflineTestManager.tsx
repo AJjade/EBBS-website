@@ -4,6 +4,39 @@ import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer } from '../types'
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
 import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings } from 'lucide-react';
 
+const convertGoogleSheetUrl = (url: string): string => {
+  let cleanUrl = url.trim();
+  
+  // 1. Check if it's a published web page (HTML or general pub link)
+  if (cleanUrl.includes('docs.google.com/spreadsheets/d/e/2PACX-')) {
+    // If it has '/pubhtml', convert it to '/pub?output=csv'
+    if (cleanUrl.includes('/pubhtml')) {
+      cleanUrl = cleanUrl.replace(/\/pubhtml([?#].*)?$/, '/pub?output=csv');
+    } else if (!cleanUrl.includes('output=csv')) {
+      // If it ends with /pub but does not have ?output=csv
+      if (cleanUrl.includes('/pub')) {
+        cleanUrl = cleanUrl.replace(/\/pub([?#].*)?$/, '/pub?output=csv');
+      } else {
+        if (cleanUrl.includes('?')) {
+          cleanUrl += '&output=csv';
+        } else {
+          cleanUrl += '?output=csv';
+        }
+      }
+    }
+  } 
+  // 2. Check if it's a standard editable/viewable sheet link (containing /spreadsheets/d/SPREADSHEET_ID)
+  else if (cleanUrl.includes('docs.google.com/spreadsheets/d/')) {
+    const match = cleanUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+    if (match && match[1]) {
+      const docId = match[1];
+      cleanUrl = `https://docs.google.com/spreadsheets/d/${docId}/export?format=csv`;
+    }
+  }
+  
+  return cleanUrl;
+};
+
 export default function OfflineTestManager() {
   const [testSets, setTestSets] = useState<OfflineTestSet[]>([]);
   const [selectedTestSetId, setSelectedTestSetId] = useState<string>('');
@@ -246,50 +279,78 @@ export default function OfflineTestManager() {
   const processCSVData = async (parsedData: any[], testSet: OfflineTestSet) => {
     let count = 0;
     for (const row of parsedData) {
-      const regNo = row['Reg. No.'] || row['registrationNumber'] || row['Reg No'] || row['id'];
-      const name = row['Name'] || row['name'] || row['Student Name'];
-      if (!regNo) continue;
+      if (!row) continue;
+      
+      // Normalize row keys to lower-case and trimmed strings
+      const normalizedRow: Record<string, string> = {};
+      Object.keys(row).forEach(key => {
+        if (key) {
+          normalizedRow[key.trim().toLowerCase()] = (row[key] || '').toString().trim();
+        }
+      });
+
+      // Attempt to find registration number under various names
+      const regNo = normalizedRow['reg. no.'] || 
+                    normalizedRow['registrationnumber'] || 
+                    normalizedRow['reg no'] || 
+                    normalizedRow['reg.no'] ||
+                    normalizedRow['regno'] || 
+                    normalizedRow['id'];
+                    
+      // Attempt to find student name
+      const name = normalizedRow['name'] || 
+                   normalizedRow['student name'] || 
+                   normalizedRow['studentname'];
+
+      if (!regNo) {
+        console.warn("Skipping row due to missing registration number:", row);
+        continue;
+      }
 
       let internals: Record<string, number> = {};
       let internalsMax: Record<string, number> = {};
       let answers: Record<string, string> = {};
       
       Object.keys(row).forEach(key => {
+        if (!key) return;
         const val = (row[key] || '').toString().trim();
-        const lowerKey = key.toLowerCase();
+        const lowerKey = key.trim().toLowerCase();
         
         // Skip standard identifiers
-        if (['reg. no.', 'registrationnumber', 'reg no', 'id', 'name', 'student name', 'timestamp'].includes(lowerKey)) {
+        if (['reg. no.', 'registrationnumber', 'reg no', 'reg.no', 'regno', 'id', 'name', 'student name', 'studentname', 'timestamp'].includes(lowerKey)) {
           return;
         }
 
-        if (key.match(/^Q\d+$/i)) {
-          answers[key.toUpperCase()] = val.toUpperCase();
+        if (lowerKey.match(/^q\d+$/i)) {
+          answers[lowerKey.toUpperCase()] = val.toUpperCase();
         } else {
           // Treat any other non-empty column as a custom internal score if it parses to a number
           if (!val) return;
           const parts = val.split('/');
           const numVal = parseFloat(parts[0]);
           if (!isNaN(numVal)) {
-             internals[key] = numVal;
+             internals[key.trim()] = numVal;
              if (parts.length > 1) {
                 const maxVal = parseFloat(parts[1]);
-                if (!isNaN(maxVal)) internalsMax[key] = maxVal;
+                if (!isNaN(maxVal)) internalsMax[key.trim()] = maxVal;
              } else {
-                internalsMax[key] = 50; // Fallback to 50 if they didn't provide /
+                internalsMax[key.trim()] = 50; // Fallback to 50 if they didn't provide /
              }
           }
         }
       });
 
       let offlineScore = 0;
-      testSet.questions.forEach((q: any, idx) => {
-         const qKey = `Q${q.qNum || (idx + 1)}`;
-         const ans = answers[qKey]?.toUpperCase();
-         if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
-           offlineScore++;
-         }
-      });
+      if (testSet.questions && testSet.questions.length > 0) {
+        testSet.questions.forEach((q: any, idx) => {
+           const qKey = `Q${q.qNum || (idx + 1)}`;
+           const ans = answers[qKey]?.toUpperCase();
+           if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+             offlineScore++;
+           }
+        });
+      }
+      
       const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
 
       const result: OfflineStudentResult = {
@@ -349,7 +410,8 @@ export default function OfflineTestManager() {
 
     setLoading(true);
     try {
-      const response = await fetch(sheetUrl);
+      const convertedUrl = convertGoogleSheetUrl(sheetUrl);
+      const response = await fetch(convertedUrl);
       if (!response.ok) throw new Error("Failed to fetch Google Sheet");
       const csvText = await response.text();
       
@@ -357,6 +419,13 @@ export default function OfflineTestManager() {
         header: true,
         skipEmptyLines: true,
         complete: async (parsedFile) => {
+          // Check if parsed file looks like HTML (Google PubHTML page)
+          if (csvText.toLowerCase().includes('<!doctype html') || csvText.toLowerCase().includes('<html')) {
+            setLoading(false);
+            alert("Error: The URL returned an HTML page instead of CSV data. Please make sure you published to the Web as 'Comma-separated values (.csv)' and NOT 'Web page'. We have attempted to convert the URL, but Google Sheets requires the 'Comma-separated values (.csv)' export format to be selected.");
+            return;
+          }
+
           const count = await processCSVData(parsedFile.data as any[], testSet);
           
           if (testSet.sheetUrl !== sheetUrl) {
