@@ -669,7 +669,9 @@ D) Option 4`}
                    <th className="p-3">Reg No.</th>
                    <th className="p-3">Name</th>
                    <th className="p-3">Internals</th>
-                   <th className="p-3">Main Test Score</th>
+                   {(testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0) > 0 && (
+                     <th className="p-3">Main Test Score</th>
+                   )}
                    <th 
                      className="p-3 cursor-pointer hover:bg-[#e0e0d5] transition-colors group select-none whitespace-nowrap" 
                      onClick={() => setSortOrder(prev => prev === 'none' ? 'desc' : prev === 'desc' ? 'asc' : 'none')}
@@ -714,25 +716,27 @@ D) Option 4`}
                               ))
                            )}
                          </td>
-                         <td className="p-3">
-                            <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0)}
-                            {isEditing && (
-                              <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
-                                {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
-                                   <div key={q} className="flex items-center justify-between mb-1">
-                                     <span>{q}</span>
-                                     <input 
-                                       type="text" 
-                                       value={ans as string} 
-                                       onChange={e => setEditForm({...editForm, answers: {...editForm.answers, [q]: e.target.value.toUpperCase()}})}
-                                       className="w-10 border text-center uppercase"
-                                       maxLength={1}
-                                     />
-                                   </div>
-                                ))}
-                              </div>
-                            )}
-                         </td>
+                         {(testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0) > 0 && (
+                           <td className="p-3">
+                              <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0)}
+                              {isEditing && (
+                                <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
+                                  {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
+                                     <div key={q} className="flex items-center justify-between mb-1">
+                                       <span>{q}</span>
+                                       <input 
+                                         type="text" 
+                                         value={ans as string} 
+                                         onChange={e => setEditForm({...editForm, answers: {...editForm.answers, [q]: e.target.value.toUpperCase()}})}
+                                         className="w-10 border text-center uppercase"
+                                         maxLength={1}
+                                       />
+                                     </div>
+                                  ))}
+                                </div>
+                              )}
+                           </td>
+                         )}
                          <td className="p-3 text-lg font-serif font-black">
                            {res.totalScore}
                            <span className="text-xs text-[#5a5a40] font-sans ml-1 opacity-70 font-normal">/ {(res.maxScoreOverride || ((testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0))) + (res.internalsMax ? Object.values(res.internalsMax).reduce((accum: number, val: number) => accum + val, 0) : (res.internals ? Object.keys(res.internals).length * 50 : 0))}</span>
