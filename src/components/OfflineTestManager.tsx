@@ -166,7 +166,7 @@ export default function OfflineTestManager() {
        }
     }
 
-    if (questions.length === 0) {
+    if (questions.length === 0 && (newTestQuestions.trim() !== '' || newTestAnswerKey.trim() !== '')) {
       return alert("Could not parse any questions/answers. Please ensure format is like '1. text' or '1-A'.");
     }
 
