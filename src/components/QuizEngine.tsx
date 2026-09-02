@@ -8,7 +8,7 @@ import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQu
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
-  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe, Pause
+  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe, Pause, Image as ImageIcon, Upload
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -1162,6 +1162,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 {dispQuestionText}
               </h3>
               
+              {q.imageUrl && (
+                <div className="mb-6 flex justify-center">
+                  <img src={q.imageUrl} alt={`Question ${currentQuestionIdx + 1}`} className="max-h-64 object-contain border border-stone-200 rounded-sm shadow-sm" />
+                </div>
+              )}
+              
               <div className="space-y-3">
                 {['A', 'B', 'C', 'D'].map(optKey => {
                   const optVal = dispOptions[optKey];
@@ -1440,6 +1446,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         {dispQuestionText}
                         {isMl && <span className="ml-2 bg-teal-50 text-teal-700 font-bold border border-teal-100 px-1 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider">Malayalam Translation</span>}
                       </div>
+                      
+                      {q.imageUrl && (
+                        <div className="flex justify-start my-2">
+                          <img src={q.imageUrl} alt={`Question ${idx + 1}`} className="max-h-48 object-contain border border-stone-200 rounded-sm shadow-sm" />
+                        </div>
+                      )}
                       
                       {/* Render the options */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200/40">
@@ -2559,6 +2571,79 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   />
                 </div>
 
+                {/* Optional Image Attachment */}
+                <div className="pt-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5 flex items-center">
+                    <ImageIcon className="w-3 h-3 mr-1" /> Attached Image (Optional)
+                  </label>
+                  <div className="flex space-x-2">
+                    <input 
+                      type="url"
+                      value={currentQ.imageUrl || ''} 
+                      onChange={(e) => {
+                        if (!editingQuiz) return;
+                        const updatedQs = [...editingQuiz.questions];
+                        updatedQs[editingQuizSelectIndex] = {
+                          ...updatedQs[editingQuizSelectIndex],
+                          imageUrl: e.target.value
+                        };
+                        setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                      }}
+                      className="flex-1 px-3 py-2 border border-stone-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#b87333] rounded-xs"
+                      placeholder="Image URL (https://...) or click Upload"
+                    />
+                    <label className="flex items-center justify-center bg-stone-100 hover:bg-stone-200 border border-stone-300 px-3 py-2 text-xs font-bold uppercase tracking-widest cursor-pointer rounded-xs transition-colors">
+                      <Upload className="w-4 h-4 mr-1" /> Upload
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        className="hidden" 
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          
+                          // Check file size (e.g. limit to ~1.5MB for base64 storage)
+                          if (file.size > 1.5 * 1024 * 1024) {
+                            alert("Image is too large. Please select an image under 1.5MB.");
+                            return;
+                          }
+                          
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            if (!editingQuiz || !event.target?.result) return;
+                            const updatedQs = [...editingQuiz.questions];
+                            updatedQs[editingQuizSelectIndex] = {
+                              ...updatedQs[editingQuizSelectIndex],
+                              imageUrl: event.target.result as string
+                            };
+                            setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {currentQ.imageUrl && (
+                    <div className="mt-2 relative inline-block">
+                      <img src={currentQ.imageUrl} alt="Attached" className="h-24 w-auto object-contain border border-stone-200 rounded-xs" />
+                      <button 
+                        onClick={() => {
+                          if (!editingQuiz) return;
+                          const updatedQs = [...editingQuiz.questions];
+                          updatedQs[editingQuizSelectIndex] = {
+                            ...updatedQs[editingQuizSelectIndex],
+                            imageUrl: ''
+                          };
+                          setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                        }}
+                        className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 hover:bg-rose-600 transition-colors shadow-sm"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 {/* MCQ Options */}
                 <div className="space-y-3">
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-0.5">Define Multiple-Choice Options</label>
@@ -3387,6 +3472,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       Clear Answer
                     </button>
                   </div>
+                  {q.imageUrl && (
+                    <div className="mb-2">
+                      <img src={q.imageUrl} alt={`Question ${idx + 1}`} className="max-h-24 object-contain border border-stone-200 rounded-sm" />
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-2">
                     {['A', 'B', 'C', 'D'].map((optKey) => {
                       const optVal = q.options ? q.options[optKey] : undefined;
@@ -3852,8 +3942,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 <div key={qIndex} className="flex justify-between items-center py-1.5 font-sans">
                                   <div className="flex items-center space-x-2">
                                     <span className="font-mono text-stone-500 font-bold">Q{qIndex + 1}:</span>
-                                    <span className="text-stone-700 italic text-[11px] whitespace-pre-wrap">
+                                    <span className="text-stone-700 italic text-[11px] whitespace-pre-wrap flex items-center">
                                       {q.questionText}
+                                      {q.imageUrl && <ImageIcon className="w-3 h-3 ml-1 text-stone-400" />}
                                     </span>
                                   </div>
                                   <div className="flex items-center space-x-3 font-mono text-[11px]">

@@ -88,6 +88,7 @@ export interface QuizDefinition {
   questions: {
     questionText: string;
     questionText_ml?: string; // Malayalam translation
+    imageUrl?: string; // Image attachment for the question
     options: Record<string, string>; // e.g. { A: 'மோசேக்கு', B: 'யோவானுக்கு', C: ... }
     options_ml?: Record<string, string>; // Malayalam options translation
     correctAnswer: string; // e.g. 'B'
