@@ -2602,21 +2602,52 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           const file = e.target.files?.[0];
                           if (!file) return;
                           
-                          // Check file size (e.g. limit to ~1.5MB for base64 storage)
-                          if (file.size > 1.5 * 1024 * 1024) {
-                            alert("Image is too large. Please select an image under 1.5MB.");
-                            return;
-                          }
-                          
                           const reader = new FileReader();
                           reader.onload = (event) => {
-                            if (!editingQuiz || !event.target?.result) return;
-                            const updatedQs = [...editingQuiz.questions];
-                            updatedQs[editingQuizSelectIndex] = {
-                              ...updatedQs[editingQuizSelectIndex],
-                              imageUrl: event.target.result as string
+                            const img = new window.Image();
+                            img.onload = () => {
+                              const canvas = document.createElement('canvas');
+                              let width = img.width;
+                              let height = img.height;
+                              
+                              const MAX_SIZE = 800;
+                              if (width > height) {
+                                if (width > MAX_SIZE) {
+                                  height = Math.round((height * MAX_SIZE) / width);
+                                  width = MAX_SIZE;
+                                }
+                              } else {
+                                if (height > MAX_SIZE) {
+                                  width = Math.round((width * MAX_SIZE) / height);
+                                  height = MAX_SIZE;
+                                }
+                              }
+                              
+                              canvas.width = width;
+                              canvas.height = height;
+                              const ctx = canvas.getContext('2d');
+                              if (!ctx) return;
+                              
+                              ctx.drawImage(img, 0, 0, width, height);
+                              
+                              // Compress to JPEG with 0.6 quality to drastically reduce size
+                              const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                              
+                              // Ensure it stays under 200KB (~270,000 chars) to prevent Firestore 1MB document limit
+                              if (compressedBase64.length > 270000) {
+                                alert("Image is too complex/large even after compression. Please choose a smaller image.");
+                                return;
+                              }
+
+                              if (!editingQuiz) return;
+                              const updatedQs = [...editingQuiz.questions];
+                              updatedQs[editingQuizSelectIndex] = {
+                                ...updatedQs[editingQuizSelectIndex],
+                                imageUrl: compressedBase64
+                              };
+                              setEditingQuiz({ ...editingQuiz, questions: updatedQs });
                             };
-                            setEditingQuiz({ ...editingQuiz, questions: updatedQs });
+                            img.src = event.target?.result as string;
                           };
                           reader.readAsDataURL(file);
                         }}
