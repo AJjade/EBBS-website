@@ -427,7 +427,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       resultsReleased: newQuizResultsReleased,
       hasPreQuizSurvey: newQuizHasPreQuizSurvey,
       preQuizSurveyQuestions,
-      allowedRegistrationNumbers: newQuizAllowedRegistrationNumbers.split(',').map(s => s.trim()).filter(s => s !== ''),
+      allowedRegistrationNumbers: newQuizAllowedRegistrationNumbers ? newQuizAllowedRegistrationNumbers.split(',').map(s => s.trim()).filter(Boolean) : [],
       hideMarksFromStudents: newQuizHideMarksFromStudents
     };
 
@@ -703,7 +703,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       const updatedQuiz = {
         ...editingQuiz,
         preQuizSurveyQuestions,
-        allowedRegistrationNumbers: (editingQuiz.allowedRegistrationNumbers || []).map(s => s.trim()).filter(s => s !== '')
+        allowedRegistrationNumbers: (editingQuiz.allowedRegistrationNumbers || []).map(s => s.trim()).filter(Boolean)
       };
 
       await saveQuizDefinition(updatedQuiz);
@@ -825,7 +825,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       return;
     }
 
-    if (q.allowedRegistrationNumbers && q.allowedRegistrationNumbers.length > 0 && !q.allowedRegistrationNumbers.includes(quizReg)) {
+    const allowedRegs = (q.allowedRegistrationNumbers || []).map(s => s.trim()).filter(Boolean);
+    if (allowedRegs.length > 0 && !allowedRegs.includes(quizReg)) {
       alert("You are not authorized to take this quiz.");
       return;
     }
@@ -1864,7 +1865,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <input 
                 type="text" 
                 value={editingQuiz.allowedRegistrationNumbers?.join(',') || ''} 
-                onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value.split(',') })}
+                onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value ? e.target.value.split(',') : [] })}
                 className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
                 placeholder="E.g. 728537, 359093"
               />
