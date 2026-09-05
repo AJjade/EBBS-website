@@ -1,0 +1,24 @@
+import { initializeApp } from "firebase/app";
+import { getFirestore, collection, getDocs, query, where } from "firebase/firestore";
+import fs from "fs";
+
+const configPath = './firebase-applet-config.json';
+const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+async function run() {
+  const cgs = collection(db, 'quiz_attempts');
+  let q = query(cgs, where('registrationNumber', '==', '874628'));
+  let snap = await getDocs(q);
+  console.log("874628 records in quiz_attempts:", snap.size);
+  snap.forEach(d => console.log(d.id));
+
+  q = query(cgs, where('registrationNumber', '==', '874629'));
+  snap = await getDocs(q);
+  console.log("874629 records in quiz_attempts:", snap.size);
+  snap.forEach(d => console.log(d.id));
+
+  process.exit(0);
+}
+run().catch(console.error);
