@@ -696,7 +696,18 @@ D) Option 4`}
 
        {selectedTestSetId && results.length > 0 && (
          <div className="bg-white border border-[#1a1a1a]/10 overflow-x-auto">
+            
+            <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-stone-50">
+              <button 
+                onClick={handleDownloadCSV}
+                className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download CSV</span>
+              </button>
+            </div>
             <table className="w-full text-left border-collapse min-w-[800px]">
+
               <thead>
                 <tr className="bg-[#f5f5f0] border-b border-[#1a1a1a]/10 text-[10px] font-bold uppercase tracking-widest text-[#5a5a40]">
                    <th className="p-3">Reg No.</th>
