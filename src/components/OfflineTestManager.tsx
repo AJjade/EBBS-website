@@ -57,7 +57,7 @@ export default function OfflineTestManager() {
   const [overridingResultId, setOverridingResultId] = useState<string | null>(null);
   const [overrideForm, setOverrideForm] = useState({ score: 0, maxScore: 100 });
 
-  const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('none');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('desc');
   const [sheetUrl, setSheetUrl] = useState('');
 
   useEffect(() => {
@@ -492,6 +492,39 @@ export default function OfflineTestManager() {
     }
     setOverridingResultId(null);
     setLoading(false);
+  };
+
+  
+  const handleDownloadCSV = () => {
+    if (!selectedTestSetId || results.length === 0) return;
+    const testSet = testSets.find(t => t.id === selectedTestSetId);
+    
+    // Sort logic identical to the table display
+    const sortedResults = [...results].sort((a, b) => {
+      if (sortOrder === 'desc') return (b.totalScore || 0) - (a.totalScore || 0);
+      if (sortOrder === 'asc') return (a.totalScore || 0) - (b.totalScore || 0);
+      return 0;
+    });
+
+    let header = 'Reg No.,Name,Internals,Main Test Score,Total Score\n';
+    
+    const lines = sortedResults.map(res => {
+      const internalsStr = Object.entries(res.internals || {}).map(([k, v]) => `${k}:${v}`).join('; ');
+      
+      const mainTestScore = testSet?.questions?.length ? (res.offlineScore || 0) + '/' + testSet.questions.length : 'N/A';
+      
+      return `"${res.registrationNumber}","${res.name}","${internalsStr}","${mainTestScore}","${res.totalScore}"`;
+    });
+    
+    const csvContent = header + lines.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Offline_Test_${testSet?.title || selectedTestSetId}_Results.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const startEditing = (res: OfflineStudentResult) => {

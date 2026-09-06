@@ -1,7 +1,7 @@
 import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, QuizAttempt } from '../types';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
-import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2 } from 'lucide-react';
+import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download } from 'lucide-react';
 import { getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult, updateOfflineStudentResult, updateQuizAttemptRecord, saveOfflineStudentResult } from '../firebase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
@@ -200,7 +200,72 @@ const loadHistory = async (regNum: string) => {
     }
   };
 
-    const handleLookup = (e?: React.FormEvent) => {
+    
+  const handleDownloadStudentTestCSV = () => {
+    if (!selectedQuiz || !student) return;
+    
+    let header = 'No.,Your Answer,Key,Status,Question\n';
+    
+    const lines = selectedQuiz.questions.map((q: any, idx: number) => {
+      const qNum = q.qNum || (idx + 1);
+      let marked = '—';
+      if (student.answers) {
+         marked = student.answers[`Q${qNum}`] || student.answers[`${qNum}`] || '—';
+      } else if (student.offlineAnswers) {
+         marked = student.offlineAnswers[`Q${qNum}`] || student.offlineAnswers[`${qNum}`] || '—';
+      }
+      if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
+      
+      const isUnattended = marked.startsWith('—');
+      const ok = !isUnattended && isCorrectAnswer(marked, q.correctAnswer);
+      const status = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
+      
+      const questionText = q.question.replace(/\"/g, '""');
+      
+      return `"${qNum}","${marked}","${q.correctAnswer}","${status}","${questionText}"`;
+    });
+    
+    const csvContent = header + lines.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Student_${student.registrationNumber}_${selectedQuiz.id}_Answers.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  
+  const handleDownloadHistoryCSV = () => {
+    if (!student || historyRecords.length === 0) return;
+    
+    let header = 'Date,Exam Title,Internals Breakdown,Score,Max Score\n';
+    
+    const lines = historyRecords.map(rec => {
+      const dateStr = rec.date ? new Date(rec.date).toLocaleDateString('en-GB') : 'N/A';
+      
+      const internalsStr = rec.internals ? Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}`).join('; ') : '';
+      
+      const scoreNum = rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0);
+      
+      const maxScoreNum = rec.maxScore + (rec.internalsMax ? Object.values(rec.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (rec.internals ? Object.keys(rec.internals).length * 50 : 0));
+      
+      return `"${dateStr}","${rec.title}","${internalsStr}","${scoreNum}","${maxScoreNum}"`;
+    });
+    
+    const csvContent = header + lines.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Student_${student.registrationNumber}_Exam_History.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleLookup = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!lookupValue.trim()) return;
         
@@ -431,6 +496,15 @@ const loadHistory = async (regNum: string) => {
 
                 {expandedSection && selectedQuiz && (
                   <div className="overflow-x-auto p-0">
+                    <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-white">
+                      <button 
+                        onClick={handleDownloadStudentTestCSV}
+                        className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download Answers CSV</span>
+                      </button>
+                    </div>
                     <table className="w-full border-collapse text-xs text-left">
                       <thead>
                         <tr className="bg-white border-b-2 border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
@@ -523,7 +597,17 @@ const loadHistory = async (regNum: string) => {
                     ) : historyRecords.length === 0 ? (
                       <div className="text-center text-xs text-[#5a5a40] py-4 italic">No exam history found for this student.</div>
                     ) : (
-                      <table className="w-full border-collapse text-xs text-left">
+                      <div className="space-y-4">
+                        <div className="flex justify-end">
+                          <button 
+                            onClick={handleDownloadHistoryCSV}
+                            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#333] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Export Transcript</span>
+                          </button>
+                        </div>
+                        <table className="w-full border-collapse text-xs text-left">
                         <thead>
                           <tr className="bg-stone-50 border-b border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
                             <th className="py-2 px-3 font-bold">Date</th>
@@ -577,6 +661,7 @@ const loadHistory = async (regNum: string) => {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     )}
                   </div>
                 )}
