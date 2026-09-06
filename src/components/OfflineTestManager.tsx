@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
 import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer } from '../types';
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
-import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings } from 'lucide-react';
+import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings, Download } from 'lucide-react';
 
 const convertGoogleSheetUrl = (url: string): string => {
   let cleanUrl = url.trim();
