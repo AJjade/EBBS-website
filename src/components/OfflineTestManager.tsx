@@ -642,9 +642,7 @@ D) Option 4`}
                    value={newTestAnswerKey}
                    onChange={e => setNewTestAnswerKey(e.target.value)}
                    className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] h-48 font-mono text-xs"
-                   placeholder={`1-A
-2-B
-3-C`}
+                   placeholder={newTestType === 'written' ? `1-Noah|நோவா\n2-Adam|ஆதாம்\n3-மரியாள்` : `1-A\n2-B\n3-C`}
                  />
                </div>
              </div>
