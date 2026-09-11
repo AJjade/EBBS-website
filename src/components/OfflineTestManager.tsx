@@ -47,7 +47,7 @@ export default function OfflineTestManager() {
   const [editingTestSetId, setEditingTestSetId] = useState<string | null>(null);
   
   const [newTestTitle, setNewTestTitle] = useState('');
-  const [newTestType, setNewTestType] = useState<'mcq' | 'written'>('mcq');
+  const [newTestType, setNewTestType] = useState<'mcq' | 'written' | 'pregraded_written'>('mcq');
   const [newTestMaxScoreOverride, setNewTestMaxScoreOverride] = useState<number | ''>('');
   const [newTestQuestions, setNewTestQuestions] = useState('');
   const [newTestAnswerKey, setNewTestAnswerKey] = useState('');
@@ -558,8 +558,11 @@ export default function OfflineTestManager() {
        return;
     }
 
-    const { offlineScore, totalScore } = calculateScore(editForm.answers, editForm.internals, testSet);
-    const updatedResult = { ...editForm, offlineScore, totalScore };
+    let updatedResult = { ...editForm };
+    if (testSet.testType !== 'pregraded_written') {
+        const { offlineScore, totalScore } = calculateScore(editForm.answers, editForm.internals, testSet);
+        updatedResult = { ...editForm, offlineScore, totalScore };
+    }
 
     await saveOfflineStudentResult(updatedResult);
     await fetchResults(selectedTestSetId);
@@ -612,17 +615,18 @@ export default function OfflineTestManager() {
                  <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Type</label>
                  <select
                    value={newTestType}
-                   onChange={e => setNewTestType(e.target.value as 'mcq' | 'written')}
+                   onChange={e => setNewTestType(e.target.value as 'mcq' | 'written' | 'pregraded_written')}
                    className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] bg-white"
                  >
                    <option value="mcq">Multiple Choice</option>
                    <option value="written">One Word / Written Answer</option>
+                   <option value="pregraded_written">Pre-Graded Written Exam</option>
                  </select>
                </div>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div>
+               <div className={newTestType === 'pregraded_written' ? 'md:col-span-2' : ''}>
                  <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Questions</label>
                  <textarea
                    value={newTestQuestions}
@@ -636,6 +640,7 @@ C) Option 3
 D) Option 4`}
                  />
                </div>
+               {newTestType !== 'pregraded_written' && (
                <div>
                  <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key {newTestType === 'written' && <span className='normal-case text-stone-500 font-normal ml-2'>(Use | for multiple answers)</span>}</label>
                  <textarea
@@ -645,6 +650,7 @@ D) Option 4`}
                    placeholder={newTestType === 'written' ? `1-Noah|நோவா\n2-Adam|ஆதாம்\n3-மரியாள்` : `1-A\n2-B\n3-C`}
                  />
                </div>
+               )}
              </div>
              <button
                type="submit"
@@ -789,26 +795,59 @@ D) Option 4`}
                               ))
                            )}
                          </td>
-                         {(testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0) > 0 && (
+                         {((testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0) > 0 || testSets.find(t=>t.id===selectedTestSetId)?.testType === 'pregraded_written') && (
                            <td className="p-3">
-                              <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {(testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0)}
+                              <span className="font-bold text-[#b87333]">{res.offlineScore}</span> / {res.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.maxScoreOverride || testSets.find(t=>t.id===selectedTestSetId)?.questions?.length || 0}
+                              {isEditing && testSets.find(t=>t.id===selectedTestSetId)?.testType === 'pregraded_written' && (
+                                 <div className="mt-2 mb-2 flex items-center space-x-2 text-xs">
+                                     <input type="number" value={editForm.offlineScore} onChange={e => {
+                                        const newScore = parseFloat(e.target.value)||0;
+                                        setEditForm({...editForm, offlineScore: newScore, totalScore: newScore + Object.values(editForm.internals || {}).reduce((s,v)=>s+(v||0),0)});
+                                     }} className="w-16 border px-1" />
+                                     <span>/</span>
+                                     <input type="number" value={editForm.maxScoreOverride || ''} onChange={e => setEditForm({...editForm, maxScoreOverride: parseFloat(e.target.value)||undefined})} className="w-16 border px-1" />
+                                 </div>
+                              )}
                               {isEditing && (
-                                <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-32 overflow-y-auto font-mono text-[10px]">
-                                  {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => (
-                                     <div key={q} className="flex items-center justify-between mb-1">
+                                <div className="mt-2 p-2 bg-[#f5f5f0] border border-[#1a1a1a]/10 max-h-48 overflow-y-auto font-mono text-[10px]">
+                                  {Object.entries(editForm.answers).sort((a,b)=>parseInt(a[0].replace('Q',''))-parseInt(b[0].replace('Q',''))).map(([q, ans]) => {
+                                     const testSet = testSets.find(t => t.id === selectedTestSetId);
+                                     const isPreGraded = testSet?.testType === 'pregraded_written';
+                                     const isWritten = testSet?.testType === 'written';
+                                     return (
+                                     <div key={q} className="flex items-center justify-between mb-1 space-x-1">
                                        <span>{q}</span>
                                        <input 
                                          type="text"
                                          value={ans as string}
                                          onChange={e => {
-                                            const isWritten = testSets.find(t => t.id === selectedTestSetId)?.testType === 'written';
-                                            setEditForm({...editForm, answers: {...editForm.answers, [q]: isWritten ? e.target.value : e.target.value.toUpperCase()}})
+                                            setEditForm({...editForm, answers: {...editForm.answers, [q]: (isWritten || isPreGraded) ? e.target.value : e.target.value.toUpperCase()}})
                                          }}
-                                         className={`border px-1 ${testSets.find(t => t.id === selectedTestSetId)?.testType === 'written' ? 'w-24 text-left' : 'w-10 text-center uppercase'}`}
-                                         maxLength={testSets.find(t => t.id === selectedTestSetId)?.testType === 'written' ? undefined : 1}
+                                         className={`border px-1 ${(isWritten || isPreGraded) ? 'w-24 text-left' : 'w-10 text-center uppercase'}`}
+                                         maxLength={(isWritten || isPreGraded) ? undefined : 1}
+                                         placeholder="Ans"
                                        />
+                                       {isPreGraded && (
+                                          <>
+                                            <input 
+                                                type="text" 
+                                                value={(editForm.correctAnswers && editForm.correctAnswers[q]) || ''} 
+                                                onChange={e => setEditForm({...editForm, correctAnswers: {...editForm.correctAnswers, [q]: e.target.value}})} 
+                                                className="border px-1 w-24 text-left"
+                                                placeholder="Key"
+                                            />
+                                            <input 
+                                                type="text" 
+                                                value={(editForm.answerStatuses && editForm.answerStatuses[q]) || ''} 
+                                                onChange={e => setEditForm({...editForm, answerStatuses: {...editForm.answerStatuses, [q]: e.target.value}})} 
+                                                className="border px-1 w-20 text-left"
+                                                placeholder="Status"
+                                            />
+                                          </>
+                                       )}
                                      </div>
-                                  ))}
+                                     );
+                                  })}
                                 </div>
                               )}
                            </td>

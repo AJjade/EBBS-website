@@ -214,7 +214,7 @@ const loadHistory = async (regNum: string) => {
       } else if (student.offlineAnswers) {
          marked = student.offlineAnswers[`Q${qNum}`] || student.offlineAnswers[`${qNum}`] || '—';
       }
-      if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
+      if (marked.toUpperCase() === 'N' || marked.toUpperCase() === 'BLANK') marked = '— (Unattended)';
       
       const isUnattended = marked.startsWith('—');
       const isWritten = selectedQuiz.testType === 'written';
@@ -528,32 +528,46 @@ const loadHistory = async (regNum: string) => {
                           
                           if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
                           const isWritten = selectedQuiz.testType === 'written';
-                          const isUnattended = marked.startsWith('—');
-                          const ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
+                          const isPreGraded = selectedQuiz.testType === 'pregraded_written';
+                          const isUnattended = marked.startsWith('—') || (isPreGraded && student.answerStatuses?.[`Q${qNum}`]?.toLowerCase() === 'blank');
+                          
+                          let ok = false;
+                          let statusStr = '';
+                          let displayCorrectAnswer = '';
+
+                          if (isPreGraded) {
+                              statusStr = student.answerStatuses?.[`Q${qNum}`] || (isUnattended ? 'Unattended' : 'Incorrect');
+                              ok = statusStr.toLowerCase() === 'correct';
+                              displayCorrectAnswer = student.correctAnswers?.[`Q${qNum}`] || '';
+                          } else {
+                              ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
+                              displayCorrectAnswer = isWritten ? q.correctAnswer.split('|').join(' / ') : q.correctAnswer;
+                              statusStr = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
+                          }
+                          
                           const correctAnswers = q.correctAnswer ? q.correctAnswer.split(/[\s,;/|]+|or/gi).map((s: string) => s.trim().toUpperCase()).filter(Boolean) : [];
-                          const displayCorrectAnswer = isWritten ? q.correctAnswer.split('|').join(' / ') : q.correctAnswer;
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
                               <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
                               <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>
                                 <span className="font-bold">{marked}</span>
-                                {!isWritten && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
+                                {!(isWritten || isPreGraded) && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
                               </td>
                               <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
                                 <span className="font-bold">{displayCorrectAnswer}</span>
-                                {!isWritten && q.options && correctAnswers.length > 0 ? (
+                                {!(isWritten || isPreGraded) && q.options && correctAnswers.length > 0 ? (
                                   <div className="text-[10px] mt-0.5 font-sans opacity-80">
                                     {correctAnswers.map((ca: string) => q.options && q.options[ca as 'A'|'B'|'C'|'D']).filter(Boolean).join(' / ')}
                                   </div>
                                 ) : null}
                               </td>
                               <td className="py-3 px-4 text-center align-top">
-                                {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : (isUnattended ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}
+                                {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : ((isUnattended || statusStr.toLowerCase() === 'blank') ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}
                               </td>
                               <td className="py-3 px-4 align-top">
                                 <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
-                                {!isWritten && q.options && (
+                                {!(isWritten || isPreGraded) && q.options && (
                                   <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
                                     <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
                                     <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>

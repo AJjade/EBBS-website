@@ -154,6 +154,7 @@ export interface HelplineRequest {
 
 export interface OfflineTestSet {
   id: string;
+  testType?: 'mcq' | 'written' | 'pregraded_written';
   title: string;
   maxScoreOverride?: number;
   sheetUrl?: string;
@@ -179,7 +180,9 @@ export interface OfflineStudentResult {
   name: string;
   internals: Record<string, number>;
   internalsMax?: Record<string, number>;
-  answers: Record<string, string>; // "1": "A", "2": "B", ...
+  answers: Record<string, string>;
+  correctAnswers?: Record<string, string>;
+  answerStatuses?: Record<string, string>; // "1": "A", "2": "B", ...
   offlineScore: number;
   totalScore: number;
   createdAt?: any;
@@ -200,7 +203,9 @@ export interface ConsolidatedGrade {
   offlineQuizId?: string;
   internals?: Record<string, number>; // e.g. { "Internal 1": 50, "Internal 2": 49 }
   internalsMax?: Record<string, number>;
-  offlineAnswers?: Record<string, string>; // e.g. { "Q1": "A", "Q2": "B" }
+  offlineAnswers?: Record<string, string>;
+  correctAnswers?: Record<string, string>;
+  answerStatuses?: Record<string, string>; // e.g. { "Q1": "A", "Q2": "B" }
   offlineScore?: number;
   totalScore?: number;
 }
