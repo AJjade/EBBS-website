@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
-import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer } from '../types';
+import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer, isCorrectWrittenAnswer } from '../types';
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
 import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings, Download } from 'lucide-react';
 
@@ -47,6 +47,7 @@ export default function OfflineTestManager() {
   const [editingTestSetId, setEditingTestSetId] = useState<string | null>(null);
   
   const [newTestTitle, setNewTestTitle] = useState('');
+  const [newTestType, setNewTestType] = useState<'mcq' | 'written'>('mcq');
   const [newTestMaxScoreOverride, setNewTestMaxScoreOverride] = useState<number | ''>('');
   const [newTestQuestions, setNewTestQuestions] = useState('');
   const [newTestAnswerKey, setNewTestAnswerKey] = useState('');
@@ -129,9 +130,17 @@ export default function OfflineTestManager() {
     let offlineScore = 0;
     testSet.questions.forEach((q: any, idx) => {
        const qKey = `Q${q.qNum || (idx + 1)}`;
-       const ans = answers[qKey]?.toUpperCase();
-       if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
-         offlineScore++;
+       const rawAns = answers[qKey];
+       
+       if (testSet.testType === 'written') {
+         if (rawAns && isCorrectWrittenAnswer(rawAns, q.correctAnswer)) {
+           offlineScore++;
+         }
+       } else {
+         const ans = rawAns?.toUpperCase();
+         if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+           offlineScore++;
+         }
        }
     });
 
@@ -193,7 +202,7 @@ export default function OfflineTestManager() {
            qNum: i,
            text: qObj.text, 
            options: qObj.options,
-           correctAnswer: aObj.correctAnswer.toUpperCase(),
+           correctAnswer: newTestType === 'written' ? aObj.correctAnswer : aObj.correctAnswer.toUpperCase(),
            explanation: aObj.explanation || ''
          });
        }
@@ -229,7 +238,7 @@ export default function OfflineTestManager() {
     setIsCreatingTestSet(false);
     setEditingTestSetId(null);
     setNewTestTitle('');
-    setNewTestMaxScoreOverride('');
+                setNewTestMaxScoreOverride('');
     setNewTestQuestions('');
     setNewTestAnswerKey('');
     setSelectedTestSetId(newTestSet.id);
@@ -254,18 +263,25 @@ export default function OfflineTestManager() {
     if (!testSet) return;
     
     setNewTestTitle(testSet.title);
+    setNewTestType(testSet.testType || 'mcq');
     setNewTestMaxScoreOverride(testSet.maxScoreOverride || '');
     
     const qText = testSet.questions.map((q: any) => {
-      let str = `### ${q.qNum || ''}. ${q.text}\n\n`;
+      let str = `### ${q.qNum || ''}. ${q.text}
+
+`;
       if (q.options && (q.options.A || q.options.B || q.options.C || q.options.D)) {
-         if (q.options.A) str += `A) ${q.options.A}\n`;
-         if (q.options.B) str += `B) ${q.options.B}\n`;
-         if (q.options.C) str += `C) ${q.options.C}\n`;
-         if (q.options.D) str += `D) ${q.options.D}\n`;
+         if (q.options.A) str += `A) ${q.options.A}
+`;
+         if (q.options.B) str += `B) ${q.options.B}
+`;
+         if (q.options.C) str += `C) ${q.options.C}
+`;
+         if (q.options.D) str += `D) ${q.options.D}
+`;
       }
       return str.trim();
-    }).join('\n\n');
+    }).join('\n');
     
     setNewTestQuestions(qText);
     
@@ -322,7 +338,7 @@ export default function OfflineTestManager() {
         }
 
         if (lowerKey.match(/^q\d+$/i)) {
-          answers[lowerKey.toUpperCase()] = val.toUpperCase();
+          answers[lowerKey.toUpperCase()] = testSet.testType === 'written' ? val : val.toUpperCase();
         } else {
           // Treat any other non-empty column as a custom internal score if it parses to a number
           if (!val) return;
@@ -561,7 +577,7 @@ export default function OfflineTestManager() {
                 setIsCreatingTestSet(false);
                 setEditingTestSetId(null);
                 setNewTestTitle('');
-    setNewTestMaxScoreOverride('');
+                setNewTestMaxScoreOverride('');
                 setNewTestQuestions('');
                 setNewTestAnswerKey('');
              } else {
@@ -579,20 +595,35 @@ export default function OfflineTestManager() {
          <div className="bg-white border border-[#1a1a1a]/10 p-6">
            <h3 className="font-serif italic font-bold text-lg mb-4 text-[#b87333]">{editingTestSetId ? 'Edit Offline Test Set' : 'Create New Offline Test Set'}</h3>
            <form onSubmit={handleCreateTestSet} className="space-y-4">
-             <div>
-               <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Title</label>
-               <input
-                 type="text"
-                 required
-                 value={newTestTitle}
-                 onChange={e => setNewTestTitle(e.target.value)}
-                 className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333]"
-                 placeholder="e.g. Grand Finale Exam 2024"
-               />
-             </div>
+
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <div>
-                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Questions (Format: 1. Text)</label>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Title</label>
+                 <input
+                   type="text"
+                   required
+                   value={newTestTitle}
+                   onChange={e => setNewTestTitle(e.target.value)}
+                   className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333]"
+                   placeholder="e.g. Grand Finale Exam 2024"
+                 />
+               </div>
+               <div>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Test Type</label>
+                 <select
+                   value={newTestType}
+                   onChange={e => setNewTestType(e.target.value as 'mcq' | 'written')}
+                   className="w-full px-3 py-2 border border-[#1a1a1a]/10 text-sm focus:outline-none focus:border-[#b87333] bg-white"
+                 >
+                   <option value="mcq">Multiple Choice</option>
+                   <option value="written">One Word / Written Answer</option>
+                 </select>
+               </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               <div>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Questions</label>
                  <textarea
                    value={newTestQuestions}
                    onChange={e => setNewTestQuestions(e.target.value)}
@@ -606,7 +637,7 @@ D) Option 4`}
                  />
                </div>
                <div>
-                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key (Format: 1-A: Explanation)</label>
+                 <label className="block text-xs font-bold uppercase text-[#5a5a40] mb-1">Answer Key {newTestType === 'written' && <span className='normal-case text-stone-500 font-normal ml-2'>(Use | for multiple answers)</span>}</label>
                  <textarea
                    value={newTestAnswerKey}
                    onChange={e => setNewTestAnswerKey(e.target.value)}
@@ -769,11 +800,14 @@ D) Option 4`}
                                      <div key={q} className="flex items-center justify-between mb-1">
                                        <span>{q}</span>
                                        <input 
-                                         type="text" 
-                                         value={ans as string} 
-                                         onChange={e => setEditForm({...editForm, answers: {...editForm.answers, [q]: e.target.value.toUpperCase()}})}
-                                         className="w-10 border text-center uppercase"
-                                         maxLength={1}
+                                         type="text"
+                                         value={ans as string}
+                                         onChange={e => {
+                                            const isWritten = testSets.find(t => t.id === selectedTestSetId)?.testType === 'written';
+                                            setEditForm({...editForm, answers: {...editForm.answers, [q]: isWritten ? e.target.value : e.target.value.toUpperCase()}})
+                                         }}
+                                         className={`border px-1 ${testSets.find(t => t.id === selectedTestSetId)?.testType === 'written' ? 'w-24 text-left' : 'w-10 text-center uppercase'}`}
+                                         maxLength={testSets.find(t => t.id === selectedTestSetId)?.testType === 'written' ? undefined : 1}
                                        />
                                      </div>
                                   ))}

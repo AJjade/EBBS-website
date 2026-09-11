@@ -235,3 +235,21 @@ export function isCorrectAnswer(studentAns: any, correctAnswerStr: any): boolean
 
 
 
+
+export function isCorrectWrittenAnswer(studentAns: any, correctAnswerStr: any): boolean {
+  if (studentAns === undefined || studentAns === null || correctAnswerStr === undefined || correctAnswerStr === null) {
+    return false;
+  }
+  
+  const studentClean = String(studentAns).trim().replace(/\s+/g, ' ').toLowerCase();
+  const correctRaw = String(correctAnswerStr).trim();
+  
+  if (studentClean === 'blank' || studentClean === 'n' || studentClean === '' || studentClean === '—' || studentClean.startsWith('—')) return false;
+  
+  const accepted = correctRaw
+    .split('|')
+    .map(s => s.trim().replace(/\s+/g, ' ').toLowerCase())
+    .filter(s => s.length > 0);
+    
+  return accepted.includes(studentClean);
+}

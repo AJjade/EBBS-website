@@ -1,4 +1,4 @@
-import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, QuizAttempt } from '../types';
+import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download } from 'lucide-react';
@@ -217,10 +217,11 @@ const loadHistory = async (regNum: string) => {
       if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
       
       const isUnattended = marked.startsWith('—');
-      const ok = !isUnattended && isCorrectAnswer(marked, q.correctAnswer);
+      const isWritten = selectedQuiz.testType === 'written';
+      const ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
       const status = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
       
-      const questionText = q.question.replace(/\"/g, '""');
+      const questionText = (q.question || q.text || '').replace(/\"/g, '""');
       
       return `"${qNum}","${marked}","${q.correctAnswer}","${status}","${questionText}"`;
     });
@@ -526,20 +527,22 @@ const loadHistory = async (regNum: string) => {
                           }
                           
                           if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
+                          const isWritten = selectedQuiz.testType === 'written';
                           const isUnattended = marked.startsWith('—');
-                          const ok = !isUnattended && isCorrectAnswer(marked, q.correctAnswer);
+                          const ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
                           const correctAnswers = q.correctAnswer ? q.correctAnswer.split(/[\s,;/|]+|or/gi).map((s: string) => s.trim().toUpperCase()).filter(Boolean) : [];
+                          const displayCorrectAnswer = isWritten ? q.correctAnswer.split('|').join(' / ') : q.correctAnswer;
                           
                           return (
                             <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
                               <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
                               <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>
                                 <span className="font-bold">{marked}</span>
-                                {q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
+                                {!isWritten && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
                               </td>
                               <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
-                                <span className="font-bold">{q.correctAnswer}</span>
-                                {q.options && correctAnswers.length > 0 ? (
+                                <span className="font-bold">{displayCorrectAnswer}</span>
+                                {!isWritten && q.options && correctAnswers.length > 0 ? (
                                   <div className="text-[10px] mt-0.5 font-sans opacity-80">
                                     {correctAnswers.map((ca: string) => q.options && q.options[ca as 'A'|'B'|'C'|'D']).filter(Boolean).join(' / ')}
                                   </div>
@@ -550,7 +553,7 @@ const loadHistory = async (regNum: string) => {
                               </td>
                               <td className="py-3 px-4 align-top">
                                 <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
-                                {q.options && (
+                                {!isWritten && q.options && (
                                   <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
                                     <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
                                     <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
