@@ -55,12 +55,14 @@ const loadHistory = async (regNum: string) => {
           id: r.id,
           title: title,
           date: r.createdAt,
-          score: r.offlineScore || 0,
-          maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet ? testSet.questions.length : 100),
-          internals: r.internals,
-          internalsMax: r.internalsMax,
+          score: r.offlineScore !== undefined ? r.offlineScore : (r.totalScore || 0),
+          maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet && testSet.questions?.length > 0 ? testSet.questions.length : 50),
+          internals: r.internals || {},
+          internalsMax: r.internalsMax || {},
           studentName: r.name,
           answers: r.answers,
+          correctAnswers: r.correctAnswers,
+          answerStatuses: r.answerStatuses,
           testSetId: r.testSetId
         });
       });
@@ -205,25 +207,53 @@ const loadHistory = async (regNum: string) => {
     if (!selectedQuiz || !student) return;
     
     let header = 'No.,Your Answer,Key,Status,Question\n';
-    
-    const lines = selectedQuiz.questions.map((q: any, idx: number) => {
+    const answersObj = student.answers || student.offlineAnswers || {};
+    const correctObj = student.correctAnswers || {};
+    const statusObj = student.answerStatuses || {};
+
+    let questionItems: any[] = [];
+    if (selectedQuiz.questions && selectedQuiz.questions.length > 0) {
+      questionItems = selectedQuiz.questions;
+    } else {
+      const qNums = new Set<number>();
+      Object.keys({ ...answersObj, ...correctObj, ...statusObj }).forEach(k => {
+        const m = k.match(/^Q?(\d+)$/i);
+        if (m) qNums.add(parseInt(m[1], 10));
+      });
+      const sorted = Array.from(qNums).sort((a, b) => a - b);
+      questionItems = sorted.map(num => ({
+        qNum: num,
+        text: `Question ${num}`,
+        correctAnswer: correctObj[`Q${num}`] || ''
+      }));
+    }
+
+    const lines = questionItems.map((q: any, idx: number) => {
       const qNum = q.qNum || (idx + 1);
-      let marked = '—';
-      if (student.answers) {
-         marked = student.answers[`Q${qNum}`] || student.answers[`${qNum}`] || '—';
-      } else if (student.offlineAnswers) {
-         marked = student.offlineAnswers[`Q${qNum}`] || student.offlineAnswers[`${qNum}`] || '—';
-      }
+      let marked = answersObj[`Q${qNum}`] || answersObj[`${qNum}`] || '—';
       if (marked.toUpperCase() === 'N' || marked.toUpperCase() === 'BLANK') marked = '— (Unattended)';
       
-      const isUnattended = marked.startsWith('—');
       const isWritten = selectedQuiz.testType === 'written';
-      const ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
-      const status = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
+      const isPreGraded = selectedQuiz.testType === 'pregraded_written' || (statusObj && Object.keys(statusObj).length > 0);
+      const isUnattended = marked.startsWith('—') || (isPreGraded && statusObj[`Q${qNum}`]?.toLowerCase() === 'blank');
       
-      const questionText = (q.question || q.text || '').replace(/\"/g, '""');
+      let ok = false;
+      let status = '';
+      let displayCorrectAnswer = '';
+
+      if (isPreGraded) {
+        status = statusObj[`Q${qNum}`] || (isUnattended ? 'Blank' : 'Incorrect');
+        ok = status.toLowerCase() === 'correct';
+        displayCorrectAnswer = correctObj[`Q${qNum}`] || '';
+      } else {
+        ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
+        status = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
+        displayCorrectAnswer = isWritten ? (q.correctAnswer || '').split('|').join(' / ') : (q.correctAnswer || '');
+      }
       
-      return `"${qNum}","${marked}","${q.correctAnswer}","${status}","${questionText}"`;
+      const questionText = (q.question || q.text || '').replace(/"/g, '""');
+      
+      return `"${qNum}","${marked.replace(/"/g, '""')}","${displayCorrectAnswer.replace(/"/g, '""')}","${status}","${questionText}"`;
     });
     
     const csvContent = header + lines.join('\n');
@@ -328,6 +358,8 @@ const loadHistory = async (regNum: string) => {
            internalsMax: latestRecord.internalsMax,
            latestTitle: latestRecord.title,
            answers: latestRecord.answers,
+           correctAnswers: latestRecord.correctAnswers,
+           answerStatuses: latestRecord.answerStatuses,
            testSetId: latestRecord.testSetId
        };
     }
@@ -517,74 +549,99 @@ const loadHistory = async (regNum: string) => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#1a1a1a]/5">
-                        {selectedQuiz.questions.map((q, idx) => {
-                          const qNum = q.qNum || (idx + 1);
-                          let marked = '—';
-                          if (student.answers) {
-                             marked = student.answers[`Q${qNum}`] || student.answers[`${qNum}`] || '—';
-                          } else if (student.offlineAnswers) {
-                             marked = student.offlineAnswers[`Q${qNum}`] || student.offlineAnswers[`${qNum}`] || '—';
+                        {(() => {
+                          const answersObj = student.answers || student.offlineAnswers || {};
+                          const correctObj = student.correctAnswers || {};
+                          const statusObj = student.answerStatuses || {};
+                          let questionList = (selectedQuiz.questions && selectedQuiz.questions.length > 0) ? selectedQuiz.questions : [];
+                          
+                          if (questionList.length === 0) {
+                            const qNums = new Set<number>();
+                            Object.keys({ ...answersObj, ...correctObj, ...statusObj }).forEach(k => {
+                              const m = k.match(/^Q?(\d+)$/i);
+                              if (m) qNums.add(parseInt(m[1], 10));
+                            });
+                            const sorted = Array.from(qNums).sort((a, b) => a - b);
+                            questionList = sorted.map(num => ({
+                              qNum: num,
+                              text: `Question ${num}`,
+                              correctAnswer: correctObj[`Q${num}`] || ''
+                            }));
                           }
-                          
-                          if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
-                          const isWritten = selectedQuiz.testType === 'written';
-                          const isPreGraded = selectedQuiz.testType === 'pregraded_written';
-                          const isUnattended = marked.startsWith('—') || (isPreGraded && student.answerStatuses?.[`Q${qNum}`]?.toLowerCase() === 'blank');
-                          
-                          let ok = false;
-                          let statusStr = '';
-                          let displayCorrectAnswer = '';
 
-                          if (isPreGraded) {
-                              statusStr = student.answerStatuses?.[`Q${qNum}`] || (isUnattended ? 'Unattended' : 'Incorrect');
+                          return questionList.map((q, idx) => {
+                            const qNum = q.qNum || (idx + 1);
+                            let marked = answersObj[`Q${qNum}`] || answersObj[`${qNum}`] || '—';
+                            if (marked.toUpperCase() === 'N') marked = '— (Unattended)';
+                            const isWritten = selectedQuiz.testType === 'written';
+                            const isPreGraded = selectedQuiz.testType === 'pregraded_written' || (statusObj && Object.keys(statusObj).length > 0);
+                            
+                            let ok = false;
+                            let statusStr = '';
+                            let displayCorrectAnswer = '';
+
+                            if (isPreGraded) {
+                              statusStr = statusObj[`Q${qNum}`] || (marked === 'BLANK' || marked.startsWith('—') ? 'Blank' : 'Incorrect');
                               ok = statusStr.toLowerCase() === 'correct';
-                              displayCorrectAnswer = student.correctAnswers?.[`Q${qNum}`] || '';
-                          } else {
+                              displayCorrectAnswer = correctObj[`Q${qNum}`] || '';
+                            } else {
+                              const isUnattended = marked.startsWith('—');
                               ok = !isUnattended && (isWritten ? isCorrectWrittenAnswer(marked, q.correctAnswer) : isCorrectAnswer(marked, q.correctAnswer));
-                              displayCorrectAnswer = isWritten ? q.correctAnswer.split('|').join(' / ') : q.correctAnswer;
+                              displayCorrectAnswer = isWritten ? (q.correctAnswer || '').split('|').join(' / ') : (q.correctAnswer || '');
                               statusStr = ok ? 'Correct' : (isUnattended ? 'Unattended' : 'Incorrect');
-                          }
-                          
-                          const correctAnswers = q.correctAnswer ? q.correctAnswer.split(/[\s,;/|]+|or/gi).map((s: string) => s.trim().toUpperCase()).filter(Boolean) : [];
-                          
-                          return (
-                            <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok ? 'bg-[#fbf0f0]/30' : ''}`}>
-                              <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
-                              <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isUnattended ? 'text-[#5a5a40]' : 'text-[#8a2020]')}`}>
-                                <span className="font-bold">{marked}</span>
-                                {!(isWritten || isPreGraded) && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
-                              </td>
-                              <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
-                                <span className="font-bold">{displayCorrectAnswer}</span>
-                                {!(isWritten || isPreGraded) && q.options && correctAnswers.length > 0 ? (
-                                  <div className="text-[10px] mt-0.5 font-sans opacity-80">
-                                    {correctAnswers.map((ca: string) => q.options && q.options[ca as 'A'|'B'|'C'|'D']).filter(Boolean).join(' / ')}
-                                  </div>
-                                ) : null}
-                              </td>
-                              <td className="py-3 px-4 text-center align-top">
-                                {ok ? <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" /> : ((isUnattended || statusStr.toLowerCase() === 'blank') ? <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span> : <X className="h-4 w-4 text-[#8a2020] mx-auto" />)}
-                              </td>
-                              <td className="py-3 px-4 align-top">
-                                <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
-                                {!(isWritten || isPreGraded) && q.options && (
-                                  <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
-                                    <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
-                                    <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
-                                    <div className={isCorrectAnswer('C', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
-                                    <div className={isCorrectAnswer('D', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
-                                  </div>
-                                )}
-                                {q.explanation && (
-                                  <div className="mt-2 p-2 bg-[#fdfaf2] border border-[#b87333]/15 rounded-xs text-[#b87333] text-[11px] italic font-serif leading-relaxed">
-                                    <span className="font-bold font-sans text-[9px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Why this is the answer:</span>
-                                    {q.explanation}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          )
-                        })}
+                            }
+
+                            const isBlank = statusStr.toLowerCase() === 'blank' || marked.startsWith('—');
+                            const isUnclear = statusStr.toLowerCase() === 'unclear';
+                            const correctAnswers = q.correctAnswer ? q.correctAnswer.split(/[\s,;/|]+|or/gi).map((s: string) => s.trim().toUpperCase()).filter(Boolean) : [];
+                            
+                            return (
+                              <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok && !isBlank ? 'bg-[#fbf0f0]/30' : ''}`}>
+                                <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
+                                <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isBlank ? 'text-[#5a5a40]' : (isUnclear ? 'text-amber-800' : 'text-[#8a2020]'))}`}>
+                                  <span className="font-bold">{marked}</span>
+                                  {!(isWritten || isPreGraded) && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
+                                </td>
+                                <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
+                                  <span className="font-bold">{displayCorrectAnswer}</span>
+                                  {!(isWritten || isPreGraded) && q.options && correctAnswers.length > 0 ? (
+                                    <div className="text-[10px] mt-0.5 font-sans opacity-80">
+                                      {correctAnswers.map((ca: string) => q.options && q.options[ca as 'A'|'B'|'C'|'D']).filter(Boolean).join(' / ')}
+                                    </div>
+                                  ) : null}
+                                </td>
+                                <td className="py-3 px-4 text-center align-top">
+                                  {ok ? (
+                                    <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" />
+                                  ) : isBlank ? (
+                                    <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span>
+                                  ) : isUnclear ? (
+                                    <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 text-[9px] font-bold rounded">Unclear</span>
+                                  ) : (
+                                    <X className="h-4 w-4 text-[#8a2020] mx-auto" />
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 align-top">
+                                  <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
+                                  {!(isWritten || isPreGraded) && q.options && (
+                                    <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
+                                      <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
+                                      <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
+                                      <div className={isCorrectAnswer('C', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
+                                      <div className={isCorrectAnswer('D', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>D) {q.options.D}</div>
+                                    </div>
+                                  )}
+                                  {q.explanation && (
+                                    <div className="mt-2 p-2 bg-[#fdfaf2] border border-[#b87333]/15 rounded-xs text-[#b87333] text-[11px] italic font-serif leading-relaxed">
+                                      <span className="font-bold font-sans text-[9px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Why this is the answer:</span>
+                                      {q.explanation}
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          });
+                        })()}
                       </tbody>
                     </table>
                   </div>

@@ -197,18 +197,30 @@ export default function OfflineTestManager() {
     for (let i = 1; i <= 150; i++) {
        const qObj = parsedQuestions[i];
        const aObj = parsedAnswers[i];
-       if (qObj && aObj) {
-         questions.push({ 
-           qNum: i,
-           text: qObj.text, 
-           options: qObj.options,
-           correctAnswer: newTestType === 'written' ? aObj.correctAnswer : aObj.correctAnswer.toUpperCase(),
-           explanation: aObj.explanation || ''
-         });
+       if (newTestType === 'pregraded_written') {
+         if (qObj) {
+           questions.push({ 
+             qNum: i,
+             text: qObj.text, 
+             options: qObj.options || {},
+             correctAnswer: '',
+             explanation: ''
+           });
+         }
+       } else {
+         if (qObj && aObj) {
+           questions.push({ 
+             qNum: i,
+             text: qObj.text, 
+             options: qObj.options,
+             correctAnswer: newTestType === 'written' ? aObj.correctAnswer : aObj.correctAnswer.toUpperCase(),
+             explanation: aObj.explanation || ''
+           });
+         }
        }
     }
 
-    if (questions.length === 0 && (newTestQuestions.trim() !== '' || newTestAnswerKey.trim() !== '')) {
+    if (newTestType !== 'pregraded_written' && questions.length === 0 && (newTestQuestions.trim() !== '' || newTestAnswerKey.trim() !== '')) {
       return alert("Could not parse any questions/answers. Please ensure format is like '1. text' or '1-A'.");
     }
 
@@ -216,6 +228,7 @@ export default function OfflineTestManager() {
     const newTestSet: OfflineTestSet = {
       id: editingTestSetId || Date.now().toString(),
       title: newTestTitle.trim(),
+      testType: newTestType,
       maxScoreOverride: newTestMaxScoreOverride ? Number(newTestMaxScoreOverride) : undefined,
       questions,
       createdAt: editingTestSetId ? (testSets.find(t => t.id === editingTestSetId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
@@ -223,7 +236,7 @@ export default function OfflineTestManager() {
 
     await saveOfflineTestSet(newTestSet);
     
-    if (editingTestSetId) {
+    if (editingTestSetId && newTestSet.testType !== 'pregraded_written') {
       const existingResults = await getOfflineStudentResults(newTestSet.id);
       for (const r of existingResults) {
         const { offlineScore, totalScore } = calculateScore(r.answers || (r as any).offlineAnswers || {}, r.internals || {}, newTestSet);
@@ -238,7 +251,7 @@ export default function OfflineTestManager() {
     setIsCreatingTestSet(false);
     setEditingTestSetId(null);
     setNewTestTitle('');
-                setNewTestMaxScoreOverride('');
+    setNewTestMaxScoreOverride('');
     setNewTestQuestions('');
     setNewTestAnswerKey('');
     setSelectedTestSetId(newTestSet.id);
@@ -267,26 +280,24 @@ export default function OfflineTestManager() {
     setNewTestMaxScoreOverride(testSet.maxScoreOverride || '');
     
     const qText = testSet.questions.map((q: any) => {
-      let str = `### ${q.qNum || ''}. ${q.text}
-
-`;
+      let str = `### ${q.qNum || ''}. ${q.text}\n\n`;
       if (q.options && (q.options.A || q.options.B || q.options.C || q.options.D)) {
-         if (q.options.A) str += `A) ${q.options.A}
-`;
-         if (q.options.B) str += `B) ${q.options.B}
-`;
-         if (q.options.C) str += `C) ${q.options.C}
-`;
-         if (q.options.D) str += `D) ${q.options.D}
-`;
+         if (q.options.A) str += `A) ${q.options.A}\n`;
+         if (q.options.B) str += `B) ${q.options.B}\n`;
+         if (q.options.C) str += `C) ${q.options.C}\n`;
+         if (q.options.D) str += `D) ${q.options.D}\n`;
       }
       return str.trim();
     }).join('\n');
     
     setNewTestQuestions(qText);
     
-    const aText = testSet.questions.map((q: any) => `${q.qNum || ''}-${q.correctAnswer}${q.explanation ? `: ${q.explanation}` : ''}`).join('\n');
-    setNewTestAnswerKey(aText);
+    if (testSet.testType === 'pregraded_written') {
+      setNewTestAnswerKey('');
+    } else {
+      const aText = testSet.questions.map((q: any) => `${q.qNum || ''}-${q.correctAnswer}${q.explanation ? `: ${q.explanation}` : ''}`).join('\n');
+      setNewTestAnswerKey(aText);
+    }
     
     setEditingTestSetId(id);
     setIsCreatingTestSet(true);
@@ -294,6 +305,38 @@ export default function OfflineTestManager() {
 
   const processCSVData = async (parsedData: any[], testSet: OfflineTestSet) => {
     let count = 0;
+    if (!parsedData || parsedData.length === 0) return 0;
+
+    // Detect if CSV is pre-graded written
+    let isPregraded = testSet.testType === 'pregraded_written';
+    if (!isPregraded) {
+      for (const row of parsedData.slice(0, 10)) {
+        if (!row) continue;
+        const keys = Object.keys(row).map(k => k.trim().toLowerCase());
+        const hasQStatus = keys.some(k => /^q\d+_status$/i.test(k));
+        const hasQKey = keys.some(k => /^q\d+_key$/i.test(k));
+        const hasScore = keys.some(k => k === 'score' || k === 'mark' || k === 'marks');
+        const hasMax = keys.some(k => k === 'max score' || k === 'maxscore' || k === 'maximum score' || k === 'out of');
+        if (hasQStatus || hasQKey || (hasScore && hasMax)) {
+          isPregraded = true;
+          break;
+        }
+      }
+    }
+
+    // Standard columns that must never be treated as custom internal scores
+    const standardIgnoreKeys = new Set([
+      'index', 's.no', 'sno', 'sl no', 'sl.no', 'serial no', 'serial number', 'row',
+      'reg. no.', 'registrationnumber', 'reg no', 'reg.no', 'regno', 'id', 'registration no', 'reg_no',
+      'name', 'student name', 'studentname',
+      'timestamp', 'date',
+      'score', 'mark', 'marks',
+      'max score', 'maxscore', 'maximum score', 'max_score', 'out of',
+      'total score', 'totalscore', 'total'
+    ]);
+
+    let detectedMaxScore: number | undefined = testSet.maxScoreOverride;
+
     for (const row of parsedData) {
       if (!row) continue;
       
@@ -311,6 +354,8 @@ export default function OfflineTestManager() {
                     normalizedRow['reg no'] || 
                     normalizedRow['reg.no'] ||
                     normalizedRow['regno'] || 
+                    normalizedRow['registration no'] ||
+                    normalizedRow['reg_no'] ||
                     normalizedRow['id'];
                     
       // Attempt to find student name
@@ -326,48 +371,129 @@ export default function OfflineTestManager() {
       let internals: Record<string, number> = {};
       let internalsMax: Record<string, number> = {};
       let answers: Record<string, string> = {};
-      
-      Object.keys(row).forEach(key => {
-        if (!key) return;
-        const val = (row[key] || '').toString().trim();
-        const lowerKey = key.trim().toLowerCase();
-        
-        // Skip standard identifiers
-        if (['reg. no.', 'registrationnumber', 'reg no', 'reg.no', 'regno', 'id', 'name', 'student name', 'studentname', 'timestamp'].includes(lowerKey)) {
-          return;
+      let correctAnswers: Record<string, string> = {};
+      let answerStatuses: Record<string, string> = {};
+      let offlineScore = 0;
+      let totalScore = 0;
+      let rowMaxScore: number | undefined = undefined;
+
+      if (isPregraded) {
+        // Direct score from CSV
+        const rawScore = normalizedRow['score'] || normalizedRow['marks'] || normalizedRow['mark'] || '';
+        if (rawScore.includes('/')) {
+          const parts = rawScore.split('/');
+          offlineScore = parseFloat(parts[0]) || 0;
+          if (parts.length > 1) rowMaxScore = parseFloat(parts[1]) || undefined;
+        } else if (rawScore) {
+          offlineScore = parseFloat(rawScore) || 0;
         }
 
-        if (lowerKey.match(/^q\d+$/i)) {
-          answers[lowerKey.toUpperCase()] = testSet.testType === 'written' ? val : val.toUpperCase();
-        } else {
-          // Treat any other non-empty column as a custom internal score if it parses to a number
-          if (!val) return;
-          const parts = val.split('/');
-          const numVal = parseFloat(parts[0]);
-          if (!isNaN(numVal)) {
-             internals[key.trim()] = numVal;
-             if (parts.length > 1) {
+        // Direct max score from CSV
+        const rawMax = normalizedRow['max score'] || normalizedRow['maxscore'] || normalizedRow['maximum score'] || normalizedRow['out of'] || normalizedRow['max_score'] || '';
+        if (rawMax) {
+          rowMaxScore = parseFloat(rawMax.split('/')[0]) || undefined;
+        }
+        if (!rowMaxScore) {
+          rowMaxScore = testSet.maxScoreOverride || (testSet.questions && testSet.questions.length > 0 ? testSet.questions.length : 50);
+        }
+        if (rowMaxScore && !detectedMaxScore) {
+          detectedMaxScore = rowMaxScore;
+        }
+
+        Object.keys(row).forEach(key => {
+          if (!key) return;
+          const val = (row[key] || '').toString().trim();
+          const lowerKey = key.trim().toLowerCase();
+
+          if (lowerKey.match(/^q\d+$/i)) {
+            // Keep student's exact unedited answer
+            answers[lowerKey.toUpperCase()] = val;
+          } else if (lowerKey.match(/^q\d+_key$/i)) {
+            const baseQ = lowerKey.replace(/_key$/i, '').toUpperCase();
+            correctAnswers[baseQ] = val;
+          } else if (lowerKey.match(/^q\d+_status$/i)) {
+            const baseQ = lowerKey.replace(/_status$/i, '').toUpperCase();
+            let norm = val;
+            const l = val.toLowerCase();
+            if (l === 'correct') norm = 'Correct';
+            else if (l === 'incorrect') norm = 'Incorrect';
+            else if (l === 'blank') norm = 'Blank';
+            else if (l === 'unclear') norm = 'Unclear';
+            else if (norm.length > 0) norm = norm.charAt(0).toUpperCase() + norm.slice(1);
+            answerStatuses[baseQ] = norm;
+          } else if (standardIgnoreKeys.has(lowerKey) || lowerKey.startsWith('q')) {
+            // Never put standard identifiers or Q-related columns into internals
+            return;
+          } else {
+            // Genuine extra internal column if any exists
+            if (!val) return;
+            const parts = val.split('/');
+            const numVal = parseFloat(parts[0]);
+            if (!isNaN(numVal)) {
+              internals[key.trim()] = numVal;
+              if (parts.length > 1) {
                 const maxVal = parseFloat(parts[1]);
                 if (!isNaN(maxVal)) internalsMax[key.trim()] = maxVal;
-             } else {
-                internalsMax[key.trim()] = 50; // Fallback to 50 if they didn't provide /
-             }
+              } else {
+                internalsMax[key.trim()] = 50;
+              }
+            }
           }
-        }
-      });
-
-      let offlineScore = 0;
-      if (testSet.questions && testSet.questions.length > 0) {
-        testSet.questions.forEach((q: any, idx) => {
-           const qKey = `Q${q.qNum || (idx + 1)}`;
-           const ans = answers[qKey]?.toUpperCase();
-           if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
-             offlineScore++;
-           }
         });
+
+        const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+        totalScore = offlineScore + internalsTotal;
+      } else {
+        // Standard MCQ or Written Exam
+        Object.keys(row).forEach(key => {
+          if (!key) return;
+          const val = (row[key] || '').toString().trim();
+          const lowerKey = key.trim().toLowerCase();
+          
+          if (standardIgnoreKeys.has(lowerKey)) {
+            return;
+          }
+
+          if (lowerKey.match(/^q\d+$/i)) {
+            answers[lowerKey.toUpperCase()] = testSet.testType === 'written' ? val : val.toUpperCase();
+          } else if (lowerKey.startsWith('q')) {
+            return;
+          } else {
+            if (!val) return;
+            const parts = val.split('/');
+            const numVal = parseFloat(parts[0]);
+            if (!isNaN(numVal)) {
+              internals[key.trim()] = numVal;
+              if (parts.length > 1) {
+                const maxVal = parseFloat(parts[1]);
+                if (!isNaN(maxVal)) internalsMax[key.trim()] = maxVal;
+              } else {
+                internalsMax[key.trim()] = 50;
+              }
+            }
+          }
+        });
+
+        if (testSet.questions && testSet.questions.length > 0) {
+          testSet.questions.forEach((q: any, idx) => {
+            const qKey = `Q${q.qNum || (idx + 1)}`;
+            const rawAns = answers[qKey];
+            if (testSet.testType === 'written') {
+              if (rawAns && isCorrectWrittenAnswer(rawAns, q.correctAnswer)) {
+                offlineScore++;
+              }
+            } else {
+              const ans = rawAns?.toUpperCase();
+              if (ans && isCorrectAnswer(ans, q.correctAnswer)) {
+                offlineScore++;
+              }
+            }
+          });
+        }
+        
+        const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
+        totalScore = offlineScore + internalsTotal;
       }
-      
-      const internalsTotal = Object.values(internals).reduce((sum, val) => sum + (val || 0), 0);
 
       const result: OfflineStudentResult = {
         id: `${testSet.id}_${regNo}`,
@@ -377,13 +503,29 @@ export default function OfflineTestManager() {
         internals,
         internalsMax,
         answers,
+        correctAnswers: isPregraded ? correctAnswers : undefined,
+        answerStatuses: isPregraded ? answerStatuses : undefined,
         offlineScore,
-        totalScore: offlineScore + internalsTotal,
+        totalScore,
+        maxScoreOverride: isPregraded ? rowMaxScore : undefined,
+        createdAt: new Date().toISOString()
       };
 
       await saveOfflineStudentResult(result);
       count++;
     }
+
+    // Persist testSet updates if it was detected as pregraded or had maxScoreOverride updated
+    if (isPregraded && (testSet.testType !== 'pregraded_written' || testSet.maxScoreOverride !== detectedMaxScore)) {
+      const updatedTestSet = {
+        ...testSet,
+        testType: 'pregraded_written' as const,
+        maxScoreOverride: detectedMaxScore || testSet.maxScoreOverride || 50
+      };
+      await saveOfflineTestSet(updatedTestSet);
+      await fetchTestSets();
+    }
+
     await fetchResults(testSet.id);
     return count;
   };
