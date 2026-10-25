@@ -427,16 +427,26 @@ export default function OfflineTestManager() {
           } else {
             // Genuine extra internal column if any exists
             if (!val) return;
+            
+            let colName = key.trim();
+            let colMax: number | undefined = undefined;
+            const headerMatch = colName.match(/^(.*?)\s*[\(\/\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]?$/);
+            if (headerMatch) {
+              colName = headerMatch[1].trim();
+              colMax = parseFloat(headerMatch[2]);
+            }
+
             const parts = val.split('/');
             const numVal = parseFloat(parts[0]);
             if (!isNaN(numVal)) {
-              internals[key.trim()] = numVal;
+              let cellMax: number | undefined = undefined;
               if (parts.length > 1) {
-                const maxVal = parseFloat(parts[1]);
-                if (!isNaN(maxVal)) internalsMax[key.trim()] = maxVal;
-              } else {
-                internalsMax[key.trim()] = 50;
+                const parsed = parseFloat(parts[1]);
+                if (!isNaN(parsed)) cellMax = parsed;
               }
+              const finalMax = cellMax !== undefined ? cellMax : (colMax !== undefined ? colMax : 50);
+              internals[colName] = numVal;
+              internalsMax[colName] = finalMax;
             }
           }
         });
@@ -460,16 +470,26 @@ export default function OfflineTestManager() {
             return;
           } else {
             if (!val) return;
+            
+            let colName = key.trim();
+            let colMax: number | undefined = undefined;
+            const headerMatch = colName.match(/^(.*?)\s*[\(\/\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]?$/);
+            if (headerMatch) {
+              colName = headerMatch[1].trim();
+              colMax = parseFloat(headerMatch[2]);
+            }
+
             const parts = val.split('/');
             const numVal = parseFloat(parts[0]);
             if (!isNaN(numVal)) {
-              internals[key.trim()] = numVal;
+              let cellMax: number | undefined = undefined;
               if (parts.length > 1) {
-                const maxVal = parseFloat(parts[1]);
-                if (!isNaN(maxVal)) internalsMax[key.trim()] = maxVal;
-              } else {
-                internalsMax[key.trim()] = 50;
+                const parsed = parseFloat(parts[1]);
+                if (!isNaN(parsed)) cellMax = parsed;
               }
+              const finalMax = cellMax !== undefined ? cellMax : (colMax !== undefined ? colMax : 50);
+              internals[colName] = numVal;
+              internalsMax[colName] = finalMax;
             }
           }
         });
@@ -667,7 +687,7 @@ export default function OfflineTestManager() {
     let header = 'Reg No.,Name,Internals,Main Test Score,Total Score\n';
     
     const lines = sortedResults.map(res => {
-      const internalsStr = Object.entries(res.internals || {}).map(([k, v]) => `${k}:${v}`).join('; ');
+      const internalsStr = Object.entries(res.internals || {}).map(([k, v]) => `${k}:${v}${res.internalsMax?.[k] ? `/${res.internalsMax[k]}` : '/50'}`).join('; ');
       
       const mainTestScore = testSet?.questions?.length ? (res.offlineScore || 0) + '/' + testSet.questions.length : 'N/A';
       
@@ -933,7 +953,7 @@ D) Option 4`}
                               </div>
                            ) : (
                               Object.entries(res.internals || {}).map(([k, v]) => (
-                                <div key={k}>{k}: {v as number}</div>
+                                <div key={k}>{k}: <span className="font-bold">{v as number}</span> <span className="text-[10px] text-stone-400">/ {res.internalsMax?.[k] || 50}</span></div>
                               ))
                            )}
                          </td>
@@ -944,7 +964,7 @@ D) Option 4`}
                                  <div className="mt-2 mb-2 flex items-center space-x-2 text-xs">
                                      <input type="number" value={editForm.offlineScore} onChange={e => {
                                         const newScore = parseFloat(e.target.value)||0;
-                                        setEditForm({...editForm, offlineScore: newScore, totalScore: newScore + Object.values(editForm.internals || {}).reduce((s,v)=>s+(v||0),0)});
+                                        setEditForm({...editForm, offlineScore: newScore, totalScore: newScore + Number(Object.values(editForm.internals || {}).reduce((s: number, v: any) => s + (Number(v) || 0), 0))});
                                      }} className="w-16 border px-1" />
                                      <span>/</span>
                                      <input type="number" value={editForm.maxScoreOverride || ''} onChange={e => setEditForm({...editForm, maxScoreOverride: parseFloat(e.target.value)||undefined})} className="w-16 border px-1" />

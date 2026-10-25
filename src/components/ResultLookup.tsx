@@ -46,19 +46,73 @@ const loadHistory = async (regNum: string) => {
       
       
       
+      const testSetsList = quizzes.length > 0 ? quizzes : await getOfflineTestSets();
+      if (quizzes.length === 0 && testSetsList.length > 0) {
+        setQuizzes(testSetsList);
+      }
+      
       offlineResults.forEach(r => {
-        const testSet = quizzes.find(q => q.id === r.testSetId);
+        const testSet = testSetsList.find(q => q.id === r.testSetId);
         let title = r.titleOverride || (testSet ? testSet.title : 'Offline Test');
+        
+        const internalsObj = r.internals || {};
+        const internalsMaxObj = r.internalsMax || {};
+        
+        let internalsSum = 0;
+        let internalsMaxSum = 0;
+        
+        Object.entries(internalsObj).forEach(([k, v]) => {
+          internalsSum += Number(v) || 0;
+          let m = internalsMaxObj[k];
+          if (m === undefined) {
+            const match = k.match(/[\(\/\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]?$/);
+            m = match ? parseFloat(match[1]) : 50;
+          }
+          internalsMaxSum += Number(m) || 50;
+        });
+        
+        const hasAnswers = !!(r.answers && Object.keys(r.answers).length > 0);
+        const hasQuestionsInTestSet = !!(testSet?.questions && testSet.questions.length > 0);
+        const hasExplicitOfflineScore = r.offlineScore !== undefined && r.offlineScore > 0;
+        const hasNoInternals = Object.keys(internalsObj).length === 0;
+        
+        const hasMainExam = hasAnswers || hasQuestionsInTestSet || (hasExplicitOfflineScore && hasNoInternals) || (r.maxScoreOverride !== undefined && hasNoInternals);
+        
+        let mainScore = 0;
+        if (hasMainExam) {
+          if (r.offlineScore !== undefined) mainScore = r.offlineScore;
+          else if (hasNoInternals) mainScore = r.totalScore || 0;
+        }
+        
+        let mainMaxScore = 0;
+        if (hasMainExam) {
+          if (r.maxScoreOverride !== undefined && r.maxScoreOverride > 0) {
+            mainMaxScore = r.maxScoreOverride;
+          } else if (testSet?.maxScoreOverride !== undefined && testSet.maxScoreOverride > 0) {
+            mainMaxScore = testSet.maxScoreOverride;
+          } else if (testSet?.questions && testSet.questions.length > 0) {
+            mainMaxScore = testSet.questions.length;
+          } else if (hasNoInternals) {
+            mainMaxScore = 50;
+          }
+        }
+        
+        const calculatedTotalScore = r.totalScore !== undefined ? r.totalScore : (mainScore + internalsSum);
+        const calculatedMaxScore = mainMaxScore + internalsMaxSum;
         
         combined.push({
           type: 'offline',
           id: r.id,
           title: title,
           date: r.createdAt,
-          score: r.offlineScore !== undefined ? r.offlineScore : (r.totalScore || 0),
-          maxScore: r.maxScoreOverride || testSet?.maxScoreOverride || (testSet && testSet.questions?.length > 0 ? testSet.questions.length : 50),
-          internals: r.internals || {},
-          internalsMax: r.internalsMax || {},
+          score: calculatedTotalScore,
+          maxScore: calculatedMaxScore,
+          totalScore: calculatedTotalScore,
+          offlineScore: mainScore,
+          offlineMaxScore: mainMaxScore,
+          hasMainExam,
+          internals: internalsObj,
+          internalsMax: internalsMaxObj,
           studentName: r.name,
           answers: r.answers,
           correctAnswers: r.correctAnswers,
@@ -276,11 +330,10 @@ const loadHistory = async (regNum: string) => {
     const lines = historyRecords.map(rec => {
       const dateStr = rec.date ? new Date(rec.date).toLocaleDateString('en-GB') : 'N/A';
       
-      const internalsStr = rec.internals ? Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}`).join('; ') : '';
+      const internalsStr = rec.internals ? Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}/${rec.internalsMax?.[k] || 50}`).join('; ') : '';
       
-      const scoreNum = rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0);
-      
-      const maxScoreNum = rec.maxScore + (rec.internalsMax ? Object.values(rec.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (rec.internals ? Object.keys(rec.internals).length * 50 : 0));
+      const scoreNum = rec.score;
+      const maxScoreNum = rec.maxScore;
       
       return `"${dateStr}","${rec.title}","${internalsStr}","${scoreNum}","${maxScoreNum}"`;
     });
@@ -342,18 +395,16 @@ const loadHistory = async (regNum: string) => {
        const recordWithName = historyRecords.find(r => r.studentName);
        const name = recordWithName ? recordWithName.studentName : (staticStudent ? staticStudent.name : 'Student ' + val);
        
-       const internalsSum = latestRecord.internals ? Object.values(latestRecord.internals).reduce((acc: any, v: any) => acc + (Number(v) || 0), 0) : 0;
-       const totalScore = (latestRecord.score || 0) + (internalsSum as number);
-       const maxScore = (latestRecord.maxScore || 100) + (latestRecord.internalsMax ? Object.values(latestRecord.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (latestRecord.internals ? Object.keys(latestRecord.internals).length * 50 : 0));
-       
        return { 
            ...staticStudent, 
            name, 
            registrationNumber: val, 
            group: staticStudent?.group || 'Unknown', 
-           offlineScore: latestRecord.score || 0, 
-           totalScore, 
-           maxScore,
+           offlineScore: latestRecord.offlineScore !== undefined ? latestRecord.offlineScore : (latestRecord.score || 0), 
+           offlineMaxScore: latestRecord.offlineMaxScore || 0,
+           hasMainExam: latestRecord.hasMainExam,
+           totalScore: latestRecord.totalScore !== undefined ? latestRecord.totalScore : latestRecord.score, 
+           maxScore: latestRecord.maxScore,
            internals: latestRecord.internals,
            internalsMax: latestRecord.internalsMax,
            latestTitle: latestRecord.title,
@@ -478,54 +529,75 @@ const loadHistory = async (regNum: string) => {
                     transition={{ duration: 0.5, delay: 0.4 }}
                     className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
                   >
-                    <span className="text-5xl sm:text-6xl">{student.totalScore || ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
-                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.maxScoreOverride || (selectedQuiz ? selectedQuiz.questions.length : 100))}</span>
+                    <span className="text-5xl sm:text-6xl">{student.totalScore !== undefined ? student.totalScore : ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
+                    <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.maxScoreOverride || (selectedQuiz?.questions?.length ? selectedQuiz.questions.length : 50))}</span>
                   </motion.div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="bg-white border border-[#1a1a1a]/10 p-5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-4 border-b border-[#1a1a1a]/10 pb-2">Internals Breakdown</h4>
-                    <div className="space-y-2 font-mono text-sm">
+                    <div className="flex justify-between items-center mb-4 border-b border-[#1a1a1a]/10 pb-2">
+                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40]">Internals Breakdown</h4>
+                      {student.internals && Object.keys(student.internals).length > 1 && (
+                        <span className="text-[10px] font-mono font-bold text-[#b87333]">
+                          {Object.keys(student.internals).length} Assessments
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2.5 font-mono text-sm">
                       {student.quiz1Mark !== undefined && (
-                        <div className="flex justify-between border-b border-dashed border-[#1a1a1a]/5 pb-1">
+                        <div className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
                           <span className="text-[#5a5a40]">Quiz 1</span>
-                          <span className="font-bold">{student.quiz1Mark}</span>
+                          <span className="font-bold text-[#1a1a1a]">{student.quiz1Mark} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ 50</span></span>
                         </div>
                       )}
                       {student.quiz2Mark !== undefined && (
-                        <div className="flex justify-between border-b border-dashed border-[#1a1a1a]/5 pb-1">
+                        <div className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
                           <span className="text-[#5a5a40]">Quiz 2</span>
-                          <span className="font-bold">{student.quiz2Mark}</span>
+                          <span className="font-bold text-[#1a1a1a]">{student.quiz2Mark} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ 50</span></span>
                         </div>
                       )}
-                      {student.internals && Object.entries(student.internals).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => (
-                        <div key={k} className="flex justify-between border-b border-dashed border-[#1a1a1a]/5 pb-1">
-                          <span className="text-[#5a5a40]">{k}</span>
-                          <span className="font-bold">{v as number}</span>
-                        </div>
-                      ))}
+                      {student.internals && Object.entries(student.internals).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => {
+                        const maxVal = student.internalsMax?.[k] || 50;
+                        return (
+                          <div key={k} className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
+                            <span className="text-[#5a5a40]">{k}</span>
+                            <span className="font-bold text-[#1a1a1a]">
+                              {v as number} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ {maxVal}</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {(!student.internals || Object.keys(student.internals).length === 0) && student.quiz1Mark === undefined && student.quiz2Mark === undefined && (
+                        <div className="text-xs text-[#5a5a40] italic py-2">No internal assessment marks recorded</div>
+                      )}
                     </div>
                  </div>
 
                  <div className="bg-white border border-[#1a1a1a]/10 p-5">
                     <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-4 border-b border-[#1a1a1a]/10 pb-2">Offline Exam Tally</h4>
                     <div className="flex items-baseline justify-center mt-6">
-                      <span className="text-4xl font-serif font-bold text-[#1a1a1a]">{student.offlineScore || student.offlineExamMark || 0}</span>
+                      <span className="text-4xl font-serif font-bold text-[#1a1a1a]">{student.offlineScore || 0}</span>
+                      {student.hasMainExam && student.offlineMaxScore > 0 && (
+                        <span className="text-lg text-[#5a5a40] ml-1.5 opacity-70 font-normal">/ {student.offlineMaxScore}</span>
+                      )}
                     </div>
-                    <div className="text-center text-xs font-mono text-[#5a5a40] mt-2 italic">Calculated from final answers</div>
+                    <div className="text-center text-xs font-mono text-[#5a5a40] mt-2 italic">
+                      {student.hasMainExam ? 'Calculated from final answers' : 'Not applicable for this test (internals only)'}
+                    </div>
                  </div>
               </div>
 
-              <div className="w-full text-left bg-white border border-[#1a1a1a]/10 mt-6">
-                <button
-                  onClick={() => setExpandedSection(!expandedSection)}
-                  className="w-full py-4 px-6 bg-[#f5f5f0] hover:bg-[#fbf5ee] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors"
-                >
-                  <span>View Offline Exam Questionnaire ({student.answers ? Object.keys(student.answers).length : (student.offlineAnswers ? Object.keys(student.offlineAnswers).length : 0)} Questions Evaluated)</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
-                </button>
+              {student.hasMainExam && selectedQuiz && (
+                <div className="w-full text-left bg-white border border-[#1a1a1a]/10 mt-6">
+                  <button
+                    onClick={() => setExpandedSection(!expandedSection)}
+                    className="w-full py-4 px-6 bg-[#f5f5f0] hover:bg-[#fbf5ee] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors"
+                  >
+                    <span>View Offline Exam Questionnaire ({student.answers ? Object.keys(student.answers).length : (student.offlineAnswers ? Object.keys(student.offlineAnswers).length : 0)} Questions Evaluated)</span>
+                    <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
+                  </button>
 
                 {expandedSection && selectedQuiz && (
                   <div className="overflow-x-auto p-0">
@@ -650,6 +722,8 @@ const loadHistory = async (regNum: string) => {
                    <div className="p-4 text-center text-xs text-stone-500 italic">No Answer Key Definitions Found in Database.</div>
                 )}
               </div>
+              )}
+
               <div className="w-full text-left bg-white border border-[#1a1a1a]/10 mt-6">
                 <button
                   onClick={() => {
@@ -704,13 +778,13 @@ const loadHistory = async (regNum: string) => {
       <div className="text-[10px] text-[#b87333] mt-0.5 flex flex-col">
         <span>+ {Object.keys(rec.internals).length} internal(s)</span>
         <span className="text-[#5a5a40] opacity-80 text-[9px] mt-0.5">
-          (Main Mark: {rec.score}, {Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}`).join(', ')})
+          ({rec.hasMainExam ? `Main: ${rec.offlineScore || 0}/${rec.offlineMaxScore || 0}, ` : ''}{Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}/${rec.internalsMax?.[k] || 50}`).join(', ')})
         </span>
       </div>
     )}
   </td>
   <td className="py-3 px-3 font-mono font-bold">
-    {rec.score + (rec.internals ? Object.values(rec.internals).reduce((s: any, v: any) => s + Number(v), 0) : 0)} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore + (rec.internalsMax ? Object.values(rec.internalsMax).reduce((s: any, v: any) => s + Number(v), 0) : (rec.internals ? Object.keys(rec.internals).length * 50 : 0))}</span>
+    {rec.score} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore}</span>
   </td>
   {currentUser?.role === 'admin' && (
     <td className="py-3 px-3 text-right whitespace-nowrap">
