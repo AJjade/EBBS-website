@@ -124,6 +124,26 @@ export function getActivePocketBaseUrl(): string {
   return activePocketBaseUrl;
 }
 
+type PocketBaseAdminAuthListener = (authenticated: boolean, email: string | null) => void;
+const adminAuthListeners = new Set<PocketBaseAdminAuthListener>();
+
+function notifyPocketBaseAdminAuthChange(): void {
+  const authed = isPocketBaseAdminAuthenticated();
+  const email = getPocketBaseAdminEmail();
+  adminAuthListeners.forEach((listener) => {
+    try {
+      listener(authed, email);
+    } catch {}
+  });
+}
+
+export function subscribePocketBaseAdminAuth(listener: PocketBaseAdminAuthListener): () => void {
+  adminAuthListeners.add(listener);
+  return () => {
+    adminAuthListeners.delete(listener);
+  };
+}
+
 export function setActivePocketBaseUrl(nextUrl: string): string {
   const parsed = parseValidHttpUrl(nextUrl);
   if (!parsed) {
@@ -135,6 +155,7 @@ export function setActivePocketBaseUrl(nextUrl: string): string {
     useDevProxyFallback = false;
     clearPocketBaseStudentLookupCache();
     clearQuizBannerCache();
+    notifyPocketBaseAdminAuthChange();
   }
   return activePocketBaseUrl;
 }
@@ -223,6 +244,7 @@ export async function loginPocketBaseAdmin(
   }
   try {
     const authData = await client.collection('_superusers').authWithPassword(cleanEmail, password);
+    notifyPocketBaseAdminAuthChange();
     return {
       email: String(authData?.record?.email || cleanEmail),
       serverUrl: activePocketBaseUrl,
@@ -237,6 +259,7 @@ export function logoutPocketBaseAdmin(): void {
   if (client) {
     client.authStore.clear();
   }
+  notifyPocketBaseAdminAuthChange();
 }
 
 export function isPocketBaseAdminAuthenticated(): boolean {

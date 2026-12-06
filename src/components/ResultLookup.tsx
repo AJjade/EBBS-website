@@ -3,6 +3,7 @@ import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download } from 'lucide-react';
 import { getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult, updateOfflineStudentResult, updateQuizAttemptRecord, saveOfflineStudentResult } from '../firebase';
+import { subscribePocketBaseAdminAuth } from '../pocketbase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
 import OfflineTestManager from './OfflineTestManager';
@@ -34,6 +35,11 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 
   useEffect(() => {
     getOfflineTestSets().then(setQuizzes).catch(console.error);
+    return subscribePocketBaseAdminAuth((authed) => {
+      if (authed) {
+        getOfflineTestSets().then(setQuizzes).catch(console.error);
+      }
+    });
   }, []);
 
   

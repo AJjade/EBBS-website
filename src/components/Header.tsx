@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle } from 'lucide-react';
 import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData } from '../firebase';
 import {
@@ -14,6 +14,7 @@ import {
   logoutPocketBaseAdmin,
   isPocketBaseAdminAuthenticated,
   getPocketBaseAdminEmail,
+  subscribePocketBaseAdminAuth,
   syncExamsAndGradesToPocketBase,
   formatPocketBaseError,
   CollectionSyncCount,
@@ -42,6 +43,13 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   const [pbConnectedEmail, setPbConnectedEmail] = useState<string | null>(() => getPocketBaseAdminEmail());
   const [syncReport, setSyncReport] = useState<ExamGradeSyncReport | null>(null);
   const [exportErrors, setExportErrors] = useState<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    return subscribePocketBaseAdminAuth((authed, email) => {
+      setPbConnectedEmail(authed ? email : null);
+      setPbConnectedUrl(getActivePocketBaseUrl() || DEFAULT_POCKETBASE_URL);
+    });
+  }, []);
 
   const handleExportBackup = async () => {
     if (currentUser?.role !== 'admin') {

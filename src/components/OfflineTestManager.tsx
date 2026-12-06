@@ -2,7 +2,14 @@ import React, { useState, useEffect } from 'react';
 import Papa from 'papaparse';
 import { OfflineTestSet, OfflineStudentResult, isCorrectAnswer, isCorrectWrittenAnswer } from '../types';
 import { getOfflineTestSets, saveOfflineTestSet, removeOfflineTestSet, getOfflineStudentResults, saveOfflineStudentResult, removeOfflineStudentResult } from '../firebase';
-import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings, Download } from 'lucide-react';
+import {
+  isPocketBaseEnabled,
+  isPocketBaseAdminAuthenticated,
+  loginPocketBaseAdmin,
+  subscribePocketBaseAdminAuth,
+  formatPocketBaseError,
+} from '../pocketbase';
+import { Trash2, Edit2, Save, X, Plus, Upload, CheckCircle2, Settings, Download, Lock } from 'lucide-react';
 
 const convertGoogleSheetUrl = (url: string): string => {
   let cleanUrl = url.trim();
@@ -60,10 +67,42 @@ export default function OfflineTestManager() {
 
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | 'none'>('desc');
   const [sheetUrl, setSheetUrl] = useState('');
+  const [pbAdminConnected, setPbAdminConnected] = useState<boolean>(() => isPocketBaseAdminAuthenticated());
+  const [pbEmail, setPbEmail] = useState('');
+  const [pbPassword, setPbPassword] = useState('');
+  const [pbAuthLoading, setPbAuthLoading] = useState(false);
+  const [pbAuthError, setPbAuthError] = useState('');
 
   useEffect(() => {
     fetchTestSets();
+    const unsubscribe = subscribePocketBaseAdminAuth((authed) => {
+      setPbAdminConnected(authed);
+      if (authed) {
+        fetchTestSets();
+      } else {
+        setTestSets([]);
+        setSelectedTestSetId('');
+        setResults([]);
+      }
+    });
+    return unsubscribe;
   }, []);
+
+  const handlePocketBaseUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPbAuthLoading(true);
+    setPbAuthError('');
+    try {
+      await loginPocketBaseAdmin(pbEmail, pbPassword);
+      setPbPassword('');
+      setPbAdminConnected(true);
+      await fetchTestSets();
+    } catch (err: any) {
+      setPbAuthError(formatPocketBaseError(err));
+    } finally {
+      setPbAuthLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (selectedTestSetId) {
@@ -734,27 +773,73 @@ export default function OfflineTestManager() {
 
   return (
     <div className="w-full space-y-6">
-       <div className="flex justify-between items-center mb-6">
-         <h2 className="text-xl font-serif font-bold text-[#1a1a1a]">Offline Test Manager</h2>
-         <button
-           onClick={() => {
-             if (isCreatingTestSet) {
-                setIsCreatingTestSet(false);
-                setEditingTestSetId(null);
-                setNewTestTitle('');
-                setNewTestMaxScoreOverride('');
-                setNewTestQuestions('');
-                setNewTestAnswerKey('');
-             } else {
-                setIsCreatingTestSet(true);
-             }
-           }}
-           className="px-4 py-2 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center space-x-2"
-         >
-           {isCreatingTestSet ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-           <span>{isCreatingTestSet ? 'Cancel' : 'Create New Test Set'}</span>
-         </button>
-       </div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-serif font-bold text-[#1a1a1a]">Offline Test Manager</h2>
+          <button
+            onClick={() => {
+              if (isCreatingTestSet) {
+                 setIsCreatingTestSet(false);
+                 setEditingTestSetId(null);
+                 setNewTestTitle('');
+                 setNewTestMaxScoreOverride('');
+                 setNewTestQuestions('');
+                 setNewTestAnswerKey('');
+              } else {
+                 setIsCreatingTestSet(true);
+              }
+            }}
+            className="px-4 py-2 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center space-x-2"
+          >
+            {isCreatingTestSet ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            <span>{isCreatingTestSet ? 'Cancel' : 'Create New Test Set'}</span>
+          </button>
+        </div>
+
+        {isPocketBaseEnabled() && !pbAdminConnected && (
+          <div className="bg-[#fcfaf7] border border-[#b87333]/40 p-5 space-y-3">
+            <div className="flex items-start space-x-2.5">
+              <Lock className="h-4 w-4 text-[#b87333] shrink-0 mt-0.5" />
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1a1a1a]">
+                  Unlock PocketBase Admin Session to Load Tests
+                </h3>
+                <p className="text-xs text-[#5a5a40] mt-1 leading-relaxed">
+                  All offline test sets and student grades are locked to PocketBase superusers for privacy. Sign in below (kept in memory for this tab only) to load and manage your tests.
+                </p>
+              </div>
+            </div>
+            {pbAuthError && (
+              <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 font-mono">
+                {pbAuthError}
+              </div>
+            )}
+            <form onSubmit={handlePocketBaseUnlock} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="email"
+                required
+                value={pbEmail}
+                onChange={(e) => setPbEmail(e.target.value)}
+                placeholder="PocketBase superuser email"
+                className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+              />
+              <input
+                type="password"
+                required
+                value={pbPassword}
+                onChange={(e) => setPbPassword(e.target.value)}
+                placeholder="Superuser password"
+                className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+              />
+              <button
+                type="submit"
+                disabled={pbAuthLoading}
+                className="px-4 py-2 bg-[#b87333] hover:bg-[#9c612a] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {pbAuthLoading ? 'Unlocking...' : 'Unlock Tests'}
+              </button>
+            </form>
+          </div>
+        )}
 
        {isCreatingTestSet && (
          <div className="bg-white border border-[#1a1a1a]/10 p-6">
