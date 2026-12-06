@@ -289,9 +289,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   const loadQuizzes = async () => {
     setLoading(true);
-    const qs = await getQuizDefinitions();
-    setQuizzes(qs);
-    setLoading(false);
+    try {
+      const qs = await getQuizDefinitions();
+      setQuizzes(qs);
+    } catch (e) {
+      console.warn("Failed loading quiz definitions:", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const parseQuizAdmin = async () => {
@@ -969,7 +974,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     };
 
     setAttempt(finalAttempt);
-    await saveQuizAttempt(finalAttempt);
+    const savedAttempt = await saveQuizAttempt(finalAttempt);
+    if (savedAttempt) {
+      setAttempt(savedAttempt);
+    }
   };
 
   const formatTime = (secs: number) => {

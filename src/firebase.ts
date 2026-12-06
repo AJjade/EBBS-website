@@ -28,6 +28,62 @@ import { Post, Resource, QuizResult, Announcement, UserProfile, TomorrowExamResu
 import { TORAH_SEED_POSTS } from './data/torahNotes';
 import { STUDENTS_A, STUDENTS_B, AK_A, AK_B } from './data/quizData';
 import { REVELATION_QUIZ } from './data/revelationQuiz';
+import {
+  isPocketBaseEnabled,
+  isPocketBaseAdminAuthenticated,
+  getPocketBaseAnnouncements,
+  getPocketBasePosts,
+  getPocketBaseResources,
+  getPocketBaseQuizBannerSettings,
+  savePocketBasePost,
+  deletePocketBasePost,
+  savePocketBaseResource,
+  deletePocketBaseResource,
+  savePocketBaseAnnouncement,
+  deletePocketBaseAnnouncement,
+  savePocketBaseQuizBannerSettings,
+  fetchPocketBasePublicQuizzes,
+  fetchPocketBasePublicQuiz,
+  fetchPocketBaseStudentResults,
+  getCachedPocketBaseStudentOfflineTestSets,
+  fetchPocketBaseQuizAttemptViaHook,
+  savePocketBaseQuizAttemptViaHook,
+  submitPocketBaseHelplineViaHook,
+  getPocketBaseTomorrowAnswerKey,
+  savePocketBaseTomorrowAnswerKey,
+  getPocketBaseAdminQuizDefinitions,
+  getPocketBaseAdminQuizDefinition,
+  savePocketBaseQuizDefinition,
+  deletePocketBaseQuizDefinition,
+  getPocketBaseAdminOfflineTestSets,
+  savePocketBaseOfflineTestSet,
+  deletePocketBaseOfflineTestSet,
+  getPocketBaseAdminOfflineStudentResults,
+  getPocketBaseAdminOfflineStudentResultsByStudent,
+  savePocketBaseOfflineStudentResult,
+  updatePocketBaseOfflineStudentResult,
+  deletePocketBaseOfflineStudentResult,
+  getPocketBaseAdminQuizAttempts,
+  getPocketBaseAdminQuizAttempt,
+  getPocketBaseAdminQuizAttemptsByStudent,
+  savePocketBaseAdminQuizAttempt,
+  updatePocketBaseAdminQuizAttempt,
+  deletePocketBaseAdminQuizAttempt,
+  getPocketBaseAdminQuizResults,
+  getPocketBaseAdminQuizResultByReg,
+  savePocketBaseQuizResult,
+  deletePocketBaseQuizResult,
+  getPocketBaseAdminTomorrowExamResults,
+  getPocketBaseAdminTomorrowExamResultByReg,
+  savePocketBaseTomorrowExamResult,
+  deletePocketBaseTomorrowExamResult,
+  getPocketBaseAdminConsolidatedGrades,
+  getPocketBaseAdminConsolidatedGradesByStudent,
+  savePocketBaseConsolidatedGrade,
+  deletePocketBaseConsolidatedGrade,
+  getPocketBaseAdminHelplineRequests,
+  savePocketBaseAdminHelplineRequest,
+} from './pocketbase';
 
 // Operation Types defined by specs
 export enum OperationType {
@@ -65,9 +121,16 @@ let connectionPromise: Promise<boolean> | null = null;
 
 function isConnectionError(error: any): boolean {
   if (!error) return false;
+  const code = typeof error.code === 'string' ? error.code.toLowerCase() : '';
   const msg = error.message ? String(error.message) : String(error);
   const lowerMsg = msg.toLowerCase();
   return (
+    code.includes('resource-exhausted') ||
+    code.includes('unavailable') ||
+    lowerMsg.includes('quota') ||
+    lowerMsg.includes('resource_exhausted') ||
+    lowerMsg.includes('resource-exhausted') ||
+    lowerMsg.includes('429') ||
     lowerMsg.includes('offline') ||
     lowerMsg.includes('unavailable') ||
     lowerMsg.includes('could not reach') ||
@@ -77,6 +140,25 @@ function isConnectionError(error: any): boolean {
     lowerMsg.includes('fail times') ||
     lowerMsg.includes('connection-failed')
   );
+}
+
+const READ_CACHE_TTL_MS = 5 * 60 * 1000;
+const firestoreReadCache = new Map<string, { data: any; expiresAt: number }>();
+
+function getCachedRead<T>(key: string): T | null {
+  const entry = firestoreReadCache.get(key);
+  if (entry && entry.expiresAt > Date.now()) {
+    return entry.data as T;
+  }
+  return null;
+}
+
+function setCachedRead<T>(key: string, data: T): void {
+  firestoreReadCache.set(key, { data, expiresAt: Date.now() + READ_CACHE_TTL_MS });
+}
+
+function invalidateReadCache(key: string): void {
+  firestoreReadCache.delete(key);
 }
 
 export async function ensureConnection(): Promise<boolean> {
@@ -90,7 +172,7 @@ export async function ensureConnection(): Promise<boolean> {
         console.log("Firestore connection validated successfully.");
         return true;
       } catch (err) {
-        console.warn("Firestore connection check not answered or is currently offline. Operating dynamically in fully-featured local simulator.");
+        console.warn("Firestore connection check failed or quota exceeded. Falling back to local simulator.");
         useSimulation = true;
         return false;
       }
@@ -443,11 +525,24 @@ export function setSimulatedUser(user: SimulatedUserState | null) {
 
 // 1. POSTS (Commentary notes)
 export async function getPosts(): Promise<Post[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      const pbPosts = await getPocketBasePosts();
+      if (pbPosts.length > 0) {
+        return pbPosts;
+      }
+    } catch (pbError) {
+      console.warn('PocketBase posts fetch failed, falling back to existing backend:', pbError);
+    }
+  }
+
   await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<Post[]>('posts');
+    if (cached) return cached;
     const path = 'posts';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
       const snapshot = await getDocs(q);
       const list: Post[] = [];
       snapshot.forEach(doc => {
@@ -472,6 +567,7 @@ export async function getPosts(): Promise<Post[]> {
         }
         return SEED_POSTS;
       }
+      setCachedRead('posts', list);
       return list;
     } catch (e) {
       if (isConnectionError(e)) {
@@ -499,6 +595,15 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export async function savePost(post: Post): Promise<void> {
+  invalidateReadCache('posts');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await savePocketBasePost(post);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase savePost failed, falling back to existing backend:', pbError);
+    }
+  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = `posts/${post.id}`;
@@ -539,6 +644,15 @@ export async function savePost(post: Post): Promise<void> {
 }
 
 export async function removePost(id: string): Promise<void> {
+  invalidateReadCache('posts');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await deletePocketBasePost(id);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase removePost failed, falling back to existing backend:', pbError);
+    }
+  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = `posts/${id}`;
@@ -560,10 +674,24 @@ export async function removePost(id: string): Promise<void> {
 
 // 2. RESOURCES (Media library lessons)
 export async function getResources(): Promise<Resource[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      const pbResources = await getPocketBaseResources();
+      if (pbResources.length > 0) {
+        return pbResources;
+      }
+    } catch (pbError) {
+      console.warn('PocketBase resources fetch failed, falling back to existing backend:', pbError);
+    }
+  }
+
+  await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<Resource[]>('resources');
+    if (cached) return cached;
     const path = 'resources';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
       const snapshot = await getDocs(q);
       const list: Resource[] = [];
       snapshot.forEach(doc => {
@@ -587,8 +715,13 @@ export async function getResources(): Promise<Resource[]> {
         }
         return SEED_RESOURCES;
       }
+      setCachedRead('resources', list);
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<Resource>('resources', SEED_RESOURCES);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -598,6 +731,15 @@ export async function getResources(): Promise<Resource[]> {
 }
 
 export async function saveResource(resource: Resource): Promise<void> {
+  invalidateReadCache('resources');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await savePocketBaseResource(resource);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase saveResource failed, falling back to existing backend:', pbError);
+    }
+  }
   if (!useSimulation && db) {
     const path = `resources/${resource.id}`;
     try {
@@ -629,6 +771,15 @@ export async function saveResource(resource: Resource): Promise<void> {
 }
 
 export async function removeResource(id: string): Promise<void> {
+  invalidateReadCache('resources');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await deletePocketBaseResource(id);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase removeResource failed, falling back to existing backend:', pbError);
+    }
+  }
   if (!useSimulation && db) {
     const path = `resources/${id}`;
     try {
@@ -645,10 +796,24 @@ export async function removeResource(id: string): Promise<void> {
 
 // 3. ANNOUNCEMENTS (Bulletin updates)
 export async function getAnnouncements(): Promise<Announcement[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      const pbAnnouncements = await getPocketBaseAnnouncements();
+      if (pbAnnouncements.length > 0) {
+        return pbAnnouncements;
+      }
+    } catch (pbError) {
+      console.warn('PocketBase announcements fetch failed, falling back to existing backend:', pbError);
+    }
+  }
+
+  await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<Announcement[]>('announcements');
+    if (cached) return cached;
     const path = 'announcements';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
       const snapshot = await getDocs(q);
       const list: Announcement[] = [];
       snapshot.forEach(doc => {
@@ -673,8 +838,13 @@ export async function getAnnouncements(): Promise<Announcement[]> {
         }
         return SEED_ANNOUNCEMENTS;
       }
+      setCachedRead('announcements', list);
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<Announcement>('announcements', SEED_ANNOUNCEMENTS);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -684,6 +854,15 @@ export async function getAnnouncements(): Promise<Announcement[]> {
 }
 
 export async function saveAnnouncement(announcement: Announcement): Promise<void> {
+  invalidateReadCache('announcements');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await savePocketBaseAnnouncement(announcement);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase saveAnnouncement failed, falling back to existing backend:', pbError);
+    }
+  }
   if (!useSimulation && db) {
     const path = `announcements/${announcement.id}`;
     try {
@@ -719,6 +898,15 @@ export async function saveAnnouncement(announcement: Announcement): Promise<void
 }
 
 export async function removeAnnouncement(id: string): Promise<void> {
+  invalidateReadCache('announcements');
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    try {
+      await deletePocketBaseAnnouncement(id);
+      return;
+    } catch (pbError) {
+      console.warn('PocketBase removeAnnouncement failed, falling back to existing backend:', pbError);
+    }
+  }
   if (!useSimulation && db) {
     const path = `announcements/${id}`;
     try {
@@ -737,6 +925,19 @@ export async function removeAnnouncement(id: string): Promise<void> {
 // This is securely single-lookup ONLY (`get`) based on registration serial
 export async function getQuizResultByReg(regNum: string): Promise<QuizResult | null> {
   const sanitized = regNum.trim();
+  if (isPocketBaseEnabled()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        return await getPocketBaseAdminQuizResultByReg(sanitized);
+      }
+      const portal = await fetchPocketBaseStudentResults(sanitized);
+      return portal.quizResult || null;
+    } catch (pbError) {
+      console.error('PocketBase getQuizResultByReg failed:', pbError);
+      return null;
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_results/${sanitized}`;
     try {
@@ -751,6 +952,11 @@ export async function getQuizResultByReg(regNum: string): Promise<QuizResult | n
       }
       return null;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        const list = getSimData<QuizResult>('quiz_results', SEED_RESULTS);
+        return list.find(r => r.registrationNumber.toUpperCase() === sanitized.toUpperCase()) || null;
+      }
       handleFirestoreError(e, OperationType.GET, path);
       return null;
     }
@@ -763,6 +969,14 @@ export async function getQuizResultByReg(regNum: string): Promise<QuizResult | n
 
 // Admins listing all quiz scores (Pillar 8 restricts this to admins)
 export async function getAllQuizResults(): Promise<QuizResult[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list all quiz_results.');
+      return [];
+    }
+    return await getPocketBaseAdminQuizResults();
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'quiz_results';
     try {
@@ -827,6 +1041,10 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
       }
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<QuizResult>('quiz_results', SEED_RESULTS);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -837,6 +1055,10 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
 
 export async function saveQuizResult(result: QuizResult): Promise<void> {
   const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseQuizResult({ ...result, id: sanitizedId });
+    return;
+  }
   if (!useSimulation && db) {
     const path = `quiz_results/${sanitizedId}`;
     try {
@@ -869,6 +1091,10 @@ export async function saveQuizResult(result: QuizResult): Promise<void> {
 
 export async function removeQuizResult(regNum: string): Promise<void> {
   const sanitized = regNum.trim();
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseQuizResult(sanitized);
+    return;
+  }
   if (!useSimulation && db) {
     const path = `quiz_results/${sanitized}`;
     try {
@@ -1562,6 +1788,14 @@ const SEED_TOMORROW_EXAM_RESULTS: TomorrowExamResult[] = [
 // --- TOMORROW'S EXAM SERVICES (+5/-2 marking) ---
 
 export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      return {};
+    }
+    const pbKey = await getPocketBaseTomorrowAnswerKey();
+    return pbKey || {};
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'exam_settings/tomorrow_answer_key';
     try {
@@ -1573,6 +1807,10 @@ export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
       await setDoc(docRef, { keyMap: SEED_TOMORROW_ANSWER_KEY });
       return SEED_TOMORROW_ANSWER_KEY;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return SEED_TOMORROW_ANSWER_KEY;
+      }
       handleFirestoreError(e, OperationType.GET, path);
       return SEED_TOMORROW_ANSWER_KEY;
     }
@@ -1587,6 +1825,10 @@ export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
 }
 
 export async function saveTomorrowAnswerKey(keyMap: Record<string, string>): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseTomorrowAnswerKey(keyMap);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'exam_settings/tomorrow_answer_key';
     try {
@@ -1600,6 +1842,14 @@ export async function saveTomorrowAnswerKey(keyMap: Record<string, string>): Pro
 }
 
 export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list tomorrow_exam_results.');
+      return [];
+    }
+    return await getPocketBaseAdminTomorrowExamResults();
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'tomorrow_exam_results';
     try {
@@ -1627,6 +1877,10 @@ export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
       }
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -1637,6 +1891,19 @@ export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
 
 export async function getTomorrowExamResultByReg(regNum: string): Promise<TomorrowExamResult | null> {
   const sanitized = regNum.trim();
+  if (isPocketBaseEnabled()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        return await getPocketBaseAdminTomorrowExamResultByReg(sanitized);
+      }
+      const portal = await fetchPocketBaseStudentResults(sanitized);
+      return portal.tomorrowExamResult || null;
+    } catch (pbError) {
+      console.error('PocketBase getTomorrowExamResultByReg failed:', pbError);
+      return null;
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `tomorrow_exam_results/${sanitized}`;
     try {
@@ -1651,6 +1918,11 @@ export async function getTomorrowExamResultByReg(regNum: string): Promise<Tomorr
       }
       return null;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        const list = getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS);
+        return list.find(r => r.registrationNumber.toUpperCase() === sanitized.toUpperCase()) || null;
+      }
       handleFirestoreError(e, OperationType.GET, path);
       return null;
     }
@@ -1663,6 +1935,10 @@ export async function getTomorrowExamResultByReg(regNum: string): Promise<Tomorr
 
 export async function saveTomorrowExamResult(result: TomorrowExamResult): Promise<void> {
   const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseTomorrowExamResult({ ...result, id: sanitizedId });
+    return;
+  }
   if (!useSimulation && db) {
     const path = `tomorrow_exam_results/${sanitizedId}`;
     try {
@@ -1695,6 +1971,10 @@ export async function saveTomorrowExamResult(result: TomorrowExamResult): Promis
 
 export async function removeTomorrowExamResult(regNum: string): Promise<void> {
   const sanitized = regNum.trim();
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseTomorrowExamResult(sanitized);
+    return;
+  }
   if (!useSimulation && db) {
     const path = `tomorrow_exam_results/${sanitized}`;
     try {
@@ -1710,22 +1990,152 @@ export async function removeTomorrowExamResult(regNum: string): Promise<void> {
 }
 
 export interface BackupData {
+  exportedAt?: string;
+  source?: 'firestore' | 'local_simulator';
   posts: Post[];
   resources: Resource[];
   announcements: Announcement[];
+  exam_settings?: Record<string, any>[];
+  quiz_definitions?: QuizDefinition[];
+  quiz_attempts?: QuizAttempt[];
+  quiz_results?: QuizResult[];
+  tomorrow_exam_results?: TomorrowExamResult[];
+  offline_test_sets?: OfflineTestSet[];
+  offline_student_results?: OfflineStudentResult[];
+  consolidated_grades?: ConsolidatedGrade[];
+  helpline_requests?: HelplineRequest[];
+  // Backward-compatible aliases for existing restore/import UI
   quizResults: QuizResult[];
   tomorrowExamResults?: TomorrowExamResult[];
   tomorrowAnswerKey?: Record<string, string>;
+  _errors?: Record<string, string>;
 }
 
+function normalizeFirestoreValue(value: any): any {
+  if (value === null || value === undefined) return value;
+  if (typeof value?.toDate === 'function') {
+    try {
+      return value.toDate().toISOString();
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map(normalizeFirestoreValue);
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = normalizeFirestoreValue(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Exports all 12 application collections directly from Firestore (or local simulator
+ * if Firestore is disconnected), bypassing PocketBase so the JSON file is always a
+ * complete migration snapshot of existing Firebase data.
+ */
 export async function exportAllData(): Promise<BackupData> {
-  const posts = await getPosts();
-  const resources = await getResources();
-  const announcements = await getAnnouncements();
-  const quizResults = await getAllQuizResults();
-  const tomorrowExamResults = await getTomorrowExamResults();
-  const tomorrowAnswerKey = await getTomorrowAnswerKey();
-  return { posts, resources, announcements, quizResults, tomorrowExamResults, tomorrowAnswerKey };
+  const errors: Record<string, string> = {};
+  const forceSim =
+    typeof localStorage !== 'undefined' &&
+    localStorage.getItem('bible_study_force_simulation') === 'true';
+  const useLiveFirestore = Boolean(db) && !forceSim;
+
+  const readFirestoreCollection = async <T = any>(colName: string, simFallback: () => T[]): Promise<T[]> => {
+    if (useLiveFirestore) {
+      try {
+        const snapshot = await getDocs(collection(db, colName));
+        const items: T[] = [];
+        snapshot.forEach((docSnap) => {
+          const normalized = normalizeFirestoreValue(docSnap.data());
+          items.push({ id: docSnap.id, ...normalized } as T);
+        });
+        return items;
+      } catch (e: any) {
+        errors[colName] = e?.message || String(e);
+        return [];
+      }
+    }
+    return simFallback();
+  };
+
+  const posts = await readFirestoreCollection<Post>('posts', () => getSimData<Post>('posts', SEED_POSTS));
+  const announcements = await readFirestoreCollection<Announcement>('announcements', () =>
+    getSimData<Announcement>('announcements', SEED_ANNOUNCEMENTS)
+  );
+  const resources = await readFirestoreCollection<Resource>('resources', () =>
+    getSimData<Resource>('resources', SEED_RESOURCES)
+  );
+  const exam_settings = await readFirestoreCollection<Record<string, any>>('exam_settings', () => {
+    const list: Record<string, any>[] = [];
+    const localBanner = localStorage.getItem(STORAGE_PREFIX + 'quiz_banner');
+    if (localBanner) {
+      try {
+        list.push({ id: 'quiz_banner', ...JSON.parse(localBanner) });
+      } catch {}
+    }
+    const localKey = localStorage.getItem(STORAGE_PREFIX + 'tomorrow_answer_key');
+    if (localKey) {
+      try {
+        list.push({ id: 'tomorrow_answer_key', keyMap: JSON.parse(localKey) });
+      } catch {}
+    }
+    return list;
+  });
+  const quiz_definitions = await readFirestoreCollection<QuizDefinition>('quiz_definitions', () =>
+    getSimData<QuizDefinition>('quiz_definitions', REVELATION_QUIZ)
+  );
+  const quiz_attempts = await readFirestoreCollection<QuizAttempt>('quiz_attempts', () =>
+    getSimData<QuizAttempt>('quiz_attempts', [])
+  );
+  const quiz_results = await readFirestoreCollection<QuizResult>('quiz_results', () =>
+    getSimData<QuizResult>('quiz_results', SEED_RESULTS)
+  );
+  const tomorrow_exam_results = await readFirestoreCollection<TomorrowExamResult>('tomorrow_exam_results', () =>
+    getSimData<TomorrowExamResult>('tomorrow_exam_results', SEED_TOMORROW_EXAM_RESULTS)
+  );
+  const offline_test_sets = await readFirestoreCollection<OfflineTestSet>('offline_test_sets', () =>
+    getSimData<OfflineTestSet>('offline_test_sets', [])
+  );
+  const offline_student_results = await readFirestoreCollection<OfflineStudentResult>('offline_student_results', () =>
+    getSimData<OfflineStudentResult>('offline_student_results', [])
+  );
+  const consolidated_grades = await readFirestoreCollection<ConsolidatedGrade>('consolidated_grades', () =>
+    getSimData<ConsolidatedGrade>('consolidated_grades', [])
+  );
+  const helpline_requests = await readFirestoreCollection<HelplineRequest>('helpline_requests', () =>
+    getSimData<HelplineRequest>('helpline_requests', [])
+  );
+
+  const tomorrowKeyDoc = exam_settings.find((d) => d.id === 'tomorrow_answer_key');
+  const tomorrowAnswerKey: Record<string, string> =
+    tomorrowKeyDoc && typeof tomorrowKeyDoc.keyMap === 'object' ? tomorrowKeyDoc.keyMap : {};
+
+  return {
+    exportedAt: new Date().toISOString(),
+    source: useLiveFirestore ? 'firestore' : 'local_simulator',
+    posts,
+    announcements,
+    resources,
+    exam_settings,
+    quiz_definitions,
+    quiz_attempts,
+    quiz_results,
+    tomorrow_exam_results,
+    offline_test_sets,
+    offline_student_results,
+    consolidated_grades,
+    helpline_requests,
+    // Backward-compatible aliases
+    quizResults: quiz_results,
+    tomorrowExamResults: tomorrow_exam_results,
+    tomorrowAnswerKey,
+    ...(Object.keys(errors).length > 0 ? { _errors: errors } : {}),
+  };
 }
 
 export async function importAllData(data: BackupData): Promise<{ successCovers: string[] }> {
@@ -1777,6 +2187,17 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
     whatsappNumber: "", // Empty by default, allows admin to insert theirs
     whatsappMessage: "Hello! I forgot my registration number. Please help me retrieve it.\nMy Name is: \nMy Email is: "
   };
+
+  if (isPocketBaseEnabled()) {
+    try {
+      const pbBanner = await getPocketBaseQuizBannerSettings();
+      return pbBanner ? { ...defaultSettings, ...pbBanner } : defaultSettings;
+    } catch (pbError) {
+      console.warn('PocketBase exam_settings (quiz_banner) unavailable, using default banner settings:', pbError);
+      return defaultSettings;
+    }
+  }
+
   if (!useSimulation && db) {
     const docRef = doc(db, 'exam_settings', 'quiz_banner');
     try {
@@ -1807,6 +2228,10 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
 }
 
 export async function saveQuizBannerSettings(settings: QuizBannerSettings): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseQuizBannerSettings(settings);
+    return;
+  }
   if (!useSimulation && db) {
     await setDoc(doc(db, 'exam_settings', 'quiz_banner'), settings);
   } else {
@@ -1816,10 +2241,24 @@ export async function saveQuizBannerSettings(settings: QuizBannerSettings): Prom
 
 // --- QUIZ ENGINE SERVICES ---
 export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      return isPocketBaseAdminAuthenticated()
+        ? await getPocketBaseAdminQuizDefinitions()
+        : await fetchPocketBasePublicQuizzes();
+    } catch (pbError) {
+      console.error('PocketBase getQuizDefinitions failed:', pbError);
+      return [];
+    }
+  }
+
+  await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<QuizDefinition[]>('quiz_definitions');
+    if (cached) return cached;
     const path = 'quiz_definitions';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(50));
       const snapshot = await getDocs(q);
       const list: QuizDefinition[] = [];
       snapshot.forEach(doc => {
@@ -1836,8 +2275,13 @@ export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
         }
         return REVELATION_QUIZ;
       }
+      setCachedRead('quiz_definitions', list);
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<QuizDefinition>('quiz_definitions', REVELATION_QUIZ);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -1847,6 +2291,18 @@ export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
 }
 
 export async function getQuizDefinition(id: string): Promise<QuizDefinition | null> {
+  if (isPocketBaseEnabled()) {
+    try {
+      return isPocketBaseAdminAuthenticated()
+        ? await getPocketBaseAdminQuizDefinition(id)
+        : await fetchPocketBasePublicQuiz(id);
+    } catch (pbError) {
+      console.error('PocketBase getQuizDefinition failed:', pbError);
+      return null;
+    }
+  }
+
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_definitions/${id}`;
     try {
@@ -1858,6 +2314,11 @@ export async function getQuizDefinition(id: string): Promise<QuizDefinition | nu
       }
       return null;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        const list = getSimData<QuizDefinition>('quiz_definitions', REVELATION_QUIZ);
+        return list.find(q => q.id === id) || null;
+      }
       handleFirestoreError(e, OperationType.GET, path);
       return null;
     }
@@ -1868,6 +2329,11 @@ export async function getQuizDefinition(id: string): Promise<QuizDefinition | nu
 }
 
 export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
+  invalidateReadCache('quiz_definitions');
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseQuizDefinition(quiz);
+    return;
+  }
   if (!useSimulation && db) {
     const path = `quiz_definitions/${quiz.id}`;
     try {
@@ -1889,6 +2355,11 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
 }
 
 export async function deleteQuizDefinition(id: string): Promise<void> {
+  invalidateReadCache('quiz_definitions');
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseQuizDefinition(id);
+    return;
+  }
   if (!useSimulation && db) {
     const path = `quiz_definitions/${id}`;
     try {
@@ -1904,6 +2375,17 @@ export async function deleteQuizDefinition(id: string): Promise<void> {
 }
 
 export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
+  if (isPocketBaseEnabled()) {
+    try {
+      return isPocketBaseAdminAuthenticated()
+        ? await getPocketBaseAdminQuizAttempt(id)
+        : await fetchPocketBaseQuizAttemptViaHook(id);
+    } catch (pbError) {
+      console.error('PocketBase getQuizAttempt failed:', pbError);
+      return null;
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_attempts/${id}`;
     try {
@@ -1915,6 +2397,11 @@ export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
       }
       return null;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        const list = getSimData<QuizAttempt>('quiz_attempts', []);
+        return list.find(a => a.id === id) || null;
+      }
       handleFirestoreError(e, OperationType.GET, path);
       return null;
     }
@@ -1924,7 +2411,14 @@ export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
   }
 }
 
-export async function saveQuizAttempt(attempt: QuizAttempt): Promise<void> {
+export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt | void> {
+  if (isPocketBaseEnabled()) {
+    if (isPocketBaseAdminAuthenticated()) {
+      await savePocketBaseAdminQuizAttempt(attempt);
+      return attempt;
+    }
+    return await savePocketBaseQuizAttemptViaHook(attempt);
+  }
   if (!useSimulation && db) {
     const path = `quiz_attempts/${attempt.id}`;
     try {
@@ -1946,6 +2440,10 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<void> {
 }
 
 export async function deleteQuizAttempt(id: string): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseAdminQuizAttempt(id);
+    return;
+  }
   if (!useSimulation && db) {
     const path = `quiz_attempts/${id}`;
     try {
@@ -1961,6 +2459,14 @@ export async function deleteQuizAttempt(id: string): Promise<void> {
 }
 
 export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list quiz_attempts.');
+      return [];
+    }
+    return await getPocketBaseAdminQuizAttempts(quizId);
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'quiz_attempts';
     try {
@@ -1975,6 +2481,10 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
       });
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<QuizAttempt>('quiz_attempts', []).filter(a => a.quizId === quizId);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -1985,6 +2495,14 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
 }
 
 export async function saveHelplineRequest(requestData: HelplineRequest): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    if (isPocketBaseAdminAuthenticated()) {
+      await savePocketBaseAdminHelplineRequest(requestData);
+    } else {
+      await submitPocketBaseHelplineViaHook(requestData);
+    }
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'helpline_requests';
     try {
@@ -2007,6 +2525,14 @@ export async function saveHelplineRequest(requestData: HelplineRequest): Promise
 }
 
 export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list helpline_requests.');
+      return [];
+    }
+    return await getPocketBaseAdminHelplineRequests();
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'helpline_requests';
     try {
@@ -2022,6 +2548,10 @@ export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
       });
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<HelplineRequest>('helpline_requests', []);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -2031,6 +2561,14 @@ export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
 }
 
 export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list consolidated_grades.');
+      return [];
+    }
+    return await getPocketBaseAdminConsolidatedGrades();
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
     try {
@@ -2046,6 +2584,10 @@ export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
       });
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<ConsolidatedGrade>('consolidated_grades', []);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -2062,6 +2604,10 @@ export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
 }
 
 export async function saveConsolidatedGrade(grade: ConsolidatedGrade): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseConsolidatedGrade(grade);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
     try {
@@ -2084,6 +2630,10 @@ export async function saveConsolidatedGrade(grade: ConsolidatedGrade): Promise<v
 }
 
 export async function removeConsolidatedGrade(id: string): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseConsolidatedGrade(id);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
     try {
@@ -2099,10 +2649,20 @@ export async function removeConsolidatedGrade(id: string): Promise<void> {
 }
 
 export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
+  if (isPocketBaseEnabled()) {
+    if (isPocketBaseAdminAuthenticated()) {
+      return await getPocketBaseAdminOfflineTestSets();
+    }
+    return getCachedPocketBaseStudentOfflineTestSets();
+  }
+
+  await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<OfflineTestSet[]>('offline_test_sets');
+    if (cached) return cached;
     const path = 'offline_test_sets';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
       const snapshot = await getDocs(q);
       const list: OfflineTestSet[] = [];
       snapshot.forEach(doc => {
@@ -2112,8 +2672,13 @@ export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
           createdAt: d.createdAt?.toDate?.() ? d.createdAt.toDate().toISOString() : d.createdAt
         } as OfflineTestSet);
       });
+      setCachedRead('offline_test_sets', list);
       return list;
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<OfflineTestSet>('offline_test_sets', []);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -2123,6 +2688,11 @@ export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
 }
 
 export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void> {
+  invalidateReadCache('offline_test_sets');
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseOfflineTestSet(testSet);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'offline_test_sets';
     try {
@@ -2146,6 +2716,11 @@ export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void>
 }
 
 export async function removeOfflineTestSet(id: string): Promise<void> {
+  invalidateReadCache('offline_test_sets');
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseOfflineTestSet(id);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'offline_test_sets';
     try {
@@ -2161,12 +2736,20 @@ export async function removeOfflineTestSet(id: string): Promise<void> {
 }
 
 export async function getOfflineStudentResults(testSetId?: string): Promise<OfflineStudentResult[]> {
+  if (isPocketBaseEnabled()) {
+    if (!isPocketBaseAdminAuthenticated()) {
+      console.warn('PocketBase Superuser session is required to list offline_student_results.');
+      return [];
+    }
+    return await getPocketBaseAdminOfflineStudentResults(testSetId);
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'offline_student_results';
     try {
-      let q = query(collection(db, path));
+      let q = query(collection(db, path), limit(500));
       if (testSetId) {
-        q = query(collection(db, path), where('testSetId', '==', testSetId));
+        q = query(collection(db, path), where('testSetId', '==', testSetId), limit(500));
       }
       const snapshot = await getDocs(q);
       const list: OfflineStudentResult[] = [];
@@ -2184,6 +2767,12 @@ export async function getOfflineStudentResults(testSetId?: string): Promise<Offl
          return cb - ca;
       });
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        let results = getSimData<OfflineStudentResult>('offline_student_results', []);
+        if (testSetId) results = results.filter(r => r.testSetId === testSetId);
+        return results;
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
@@ -2197,6 +2786,10 @@ export async function getOfflineStudentResults(testSetId?: string): Promise<Offl
 }
 
 export async function saveOfflineStudentResult(result: OfflineStudentResult): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await savePocketBaseOfflineStudentResult(result);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'offline_student_results';
     try {
@@ -2220,6 +2813,10 @@ export async function saveOfflineStudentResult(result: OfflineStudentResult): Pr
 }
 
 export async function removeOfflineStudentResult(id: string): Promise<void> {
+  if (isPocketBaseEnabled()) {
+    await deletePocketBaseOfflineStudentResult(id);
+    return;
+  }
   if (!useSimulation && db) {
     const path = 'offline_student_results';
     try {
@@ -2234,14 +2831,24 @@ export async function removeOfflineStudentResult(id: string): Promise<void> {
   }
 }
 
-
-
-
 export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAttempt[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        return await getPocketBaseAdminQuizAttemptsByStudent(regNum);
+      }
+      const portal = await fetchPocketBaseStudentResults(regNum);
+      return portal.quizAttempts;
+    } catch (pbError) {
+      console.error('PocketBase getQuizAttemptsByStudent failed:', pbError);
+      return [];
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'quiz_attempts';
     try {
-      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum), limit(100));
       const snapshot = await getDocs(q);
       const list: QuizAttempt[] = [];
       snapshot.forEach(doc => {
@@ -2250,19 +2857,36 @@ export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAtte
       });
       return list.sort((a, b) => new Date(b.lastUpdatedAt || 0).getTime() - new Date(a.lastUpdatedAt || 0).getTime());
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<QuizAttempt>('quiz_attempts', []).filter(a => a.registrationNumber === regNum);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
   } else {
-    return [];
+    return getSimData<QuizAttempt>('quiz_attempts', []).filter(a => a.registrationNumber === regNum);
   }
 }
 
 export async function getOfflineStudentResultsByStudent(regNum: string): Promise<OfflineStudentResult[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        return await getPocketBaseAdminOfflineStudentResultsByStudent(regNum);
+      }
+      const portal = await fetchPocketBaseStudentResults(regNum);
+      return portal.offlineStudentResults;
+    } catch (pbError) {
+      console.error('PocketBase getOfflineStudentResultsByStudent failed:', pbError);
+      return [];
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'offline_student_results';
     try {
-      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum), limit(100));
       const snapshot = await getDocs(q);
       const list: OfflineStudentResult[] = [];
       snapshot.forEach(doc => {
@@ -2271,19 +2895,36 @@ export async function getOfflineStudentResultsByStudent(regNum: string): Promise
       });
       return list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<OfflineStudentResult>('offline_student_results', []).filter(r => r.registrationNumber === regNum);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
   } else {
-    return [];
+    return getSimData<OfflineStudentResult>('offline_student_results', []).filter(r => r.registrationNumber === regNum);
   }
 }
 
 export async function getConsolidatedGradesByStudent(regNum: string): Promise<ConsolidatedGrade[]> {
+  if (isPocketBaseEnabled()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        return await getPocketBaseAdminConsolidatedGradesByStudent(regNum);
+      }
+      const portal = await fetchPocketBaseStudentResults(regNum);
+      return portal.consolidatedGrades;
+    } catch (pbError) {
+      console.error('PocketBase getConsolidatedGradesByStudent failed:', pbError);
+      return [];
+    }
+  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
     try {
-      const q = query(collection(db, path), where('registrationNumber', '==', regNum));
+      const q = query(collection(db, path), where('registrationNumber', '==', regNum), limit(100));
       const snapshot = await getDocs(q);
       const list: ConsolidatedGrade[] = [];
       snapshot.forEach(doc => {
@@ -2292,23 +2933,34 @@ export async function getConsolidatedGradesByStudent(regNum: string): Promise<Co
       });
       return list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
     } catch (e) {
+      if (isConnectionError(e)) {
+        useSimulation = true;
+        return getSimData<ConsolidatedGrade>('consolidated_grades', []).filter(g => g.registrationNumber === regNum);
+      }
       handleFirestoreError(e, OperationType.LIST, path);
       return [];
     }
   } else {
-    return [];
+    return getSimData<ConsolidatedGrade>('consolidated_grades', []).filter(g => g.registrationNumber === regNum);
   }
 }
 
-
 export async function updateOfflineStudentResult(id: string, data: any): Promise<void> {
-  if (useSimulation) return;
+  if (isPocketBaseEnabled()) {
+    await updatePocketBaseOfflineStudentResult(id, data);
+    return;
+  }
+  if (useSimulation || !db) return;
   const docRef = doc(db, 'offline_student_results', id);
   await updateDoc(docRef, data);
 }
 
 export async function updateQuizAttemptRecord(id: string, data: any): Promise<void> {
-  if (useSimulation) return;
+  if (isPocketBaseEnabled()) {
+    await updatePocketBaseAdminQuizAttempt(id, data);
+    return;
+  }
+  if (useSimulation || !db) return;
   const docRef = doc(db, 'quiz_attempts', id);
   await updateDoc(docRef, data);
 }

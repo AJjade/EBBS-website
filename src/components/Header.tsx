@@ -6,6 +6,19 @@
 import React, { useState } from 'react';
 import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle } from 'lucide-react';
 import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData } from '../firebase';
+import {
+  isPocketBaseEnabled,
+  DEFAULT_POCKETBASE_URL,
+  getActivePocketBaseUrl,
+  loginPocketBaseAdmin,
+  logoutPocketBaseAdmin,
+  isPocketBaseAdminAuthenticated,
+  getPocketBaseAdminEmail,
+  syncExamsAndGradesToPocketBase,
+  formatPocketBaseError,
+  CollectionSyncCount,
+  ExamGradeSyncReport,
+} from '../pocketbase';
 // @ts-ignore
 import ebbcHero2 from '../ebbc-hero2.png';
 
@@ -22,8 +35,19 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   const [showMigrateModal, setShowMigrateModal] = useState(false);
   const [migrateStatus, setMigrateStatus] = useState<{ type: 'idle' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [pbServerUrl, setPbServerUrl] = useState<string>(() => getActivePocketBaseUrl() || DEFAULT_POCKETBASE_URL);
+  const [pbConnectedUrl, setPbConnectedUrl] = useState<string>(() => getActivePocketBaseUrl() || DEFAULT_POCKETBASE_URL);
+  const [pbEmail, setPbEmail] = useState('');
+  const [pbPassword, setPbPassword] = useState('');
+  const [pbConnectedEmail, setPbConnectedEmail] = useState<string | null>(() => getPocketBaseAdminEmail());
+  const [syncReport, setSyncReport] = useState<ExamGradeSyncReport | null>(null);
+  const [exportErrors, setExportErrors] = useState<Record<string, string> | null>(null);
 
   const handleExportBackup = async () => {
+    if (currentUser?.role !== 'admin') {
+      setMigrateStatus({ type: 'error', message: 'Administrator access is required to export database backups.' });
+      return;
+    }
     setIsProcessing(true);
     setMigrateStatus({ type: 'idle', message: '' });
     try {
@@ -33,12 +57,39 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `el_bethel_database_backup_${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `el_bethel_full_backup_${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      setMigrateStatus({ type: 'success', message: 'Backup file generated and downloaded successfully! This file contains all your commentaries, videos, bulletin boards, and quiz metrics.' });
+
+      const summaryParts = [
+        `${data.posts?.length ?? 0} posts`,
+        `${data.announcements?.length ?? 0} announcements`,
+        `${data.resources?.length ?? 0} resources`,
+        `${data.exam_settings?.length ?? 0} exam_settings`,
+        `${data.quiz_definitions?.length ?? 0} quiz_definitions`,
+        `${data.quiz_attempts?.length ?? 0} quiz_attempts`,
+        `${data.quiz_results?.length ?? 0} quiz_results`,
+        `${data.tomorrow_exam_results?.length ?? 0} tomorrow_exam_results`,
+        `${data.offline_test_sets?.length ?? 0} offline_test_sets`,
+        `${data.offline_student_results?.length ?? 0} offline_student_results`,
+        `${data.consolidated_grades?.length ?? 0} consolidated_grades`,
+        `${data.helpline_requests?.length ?? 0} helpline_requests`,
+      ];
+
+      const errKeys = data._errors ? Object.keys(data._errors) : [];
+      if (errKeys.length > 0) {
+        setMigrateStatus({
+          type: 'error',
+          message: `Partial backup downloaded (${data.source}). Some collections could not be read (${errKeys.join(', ')}) — likely due to Firestore daily quota. Counts: ${summaryParts.join(', ')}.`,
+        });
+      } else {
+        setMigrateStatus({
+          type: 'success',
+          message: `Full 12-collection backup downloaded from ${data.source === 'firestore' ? 'Live Cloud Firestore' : 'Local Simulator'}: ${summaryParts.join(', ')}.`,
+        });
+      }
     } catch (err: any) {
       setMigrateStatus({ type: 'error', message: 'Export failed: ' + err.message });
     } finally {
@@ -87,8 +138,127 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   };
 
   const handleLogout = async () => {
+    logoutPocketBaseAdmin();
+    setPbConnectedEmail(null);
     await logoutUser();
     setCurrentUser(null);
+  };
+
+  const handlePocketBaseAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (currentUser?.role !== 'admin') return;
+    setIsProcessing(true);
+    setMigrateStatus({ type: 'idle', message: '' });
+    try {
+      const targetUrl = (pbServerUrl || DEFAULT_POCKETBASE_URL).trim();
+      const { email, serverUrl } = await loginPocketBaseAdmin(pbEmail, pbPassword, targetUrl);
+      setPbConnectedEmail(email);
+      setPbConnectedUrl(serverUrl);
+      setPbServerUrl(serverUrl);
+      setPbPassword('');
+      setMigrateStatus({
+        type: 'success',
+        message: `Connected to PocketBase admin at ${serverUrl} as ${email} (in-memory session only). Exam & student grade edits will now save directly to PocketBase.`,
+      });
+    } catch (err: any) {
+      setMigrateStatus({
+        type: 'error',
+        message: 'PocketBase sign-in failed: ' + formatPocketBaseError(err),
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const formatSyncReport = (report: ExamGradeSyncReport, sourceLabel: string) => {
+    if (report.totalRecords === 0) {
+      return {
+        type: 'error' as const,
+        message: `No exam or student grade records were found in ${sourceLabel} to push. If Firestore daily quota is exhausted, upload a saved JSON backup file instead.`,
+      };
+    }
+    const nonEmptyEntries = Object.entries(report.perCollection).filter(([, c]) => c.total > 0);
+    const summary = nonEmptyEntries
+      .map(([col, c]) => `${col}: ${c.synced}/${c.total} synced${c.failed > 0 ? ` (${c.failed} failed)` : ''}`)
+      .join(', ');
+    if (report.totalFailed > 0 && report.totalSynced === 0) {
+      const firstErr =
+        nonEmptyEntries.find(([, c]) => c.lastError)?.[1]?.lastError ||
+        'Check that all required collections exist in PocketBase.';
+      return {
+        type: 'error' as const,
+        message: `Push failed (${report.totalFailed} errors). ${firstErr}`,
+      };
+    }
+    return {
+      type: (report.totalFailed > 0 ? 'error' : 'success') as 'success' | 'error',
+      message: `Pushed ${report.totalSynced} of ${report.totalRecords} exam & grade records to PocketBase from ${sourceLabel}${report.totalFailed > 0 ? ` (${report.totalFailed} failed — inspect details below)` : ''}. Breakdown: ${summary}.`,
+    };
+  };
+
+  const handlePushExamsAndGradesToPocketBase = async () => {
+    if (currentUser?.role !== 'admin' || !isPocketBaseAdminAuthenticated()) return;
+    setIsProcessing(true);
+    setMigrateStatus({ type: 'idle', message: '' });
+    setSyncReport(null);
+    setExportErrors(null);
+    try {
+      const backup = await exportAllData();
+      if (backup._errors && Object.keys(backup._errors).length > 0) {
+        setExportErrors(backup._errors);
+      }
+      const report = await syncExamsAndGradesToPocketBase(backup, (progress) => {
+        setSyncReport(progress);
+      });
+      setSyncReport(report);
+      const sourceLabel = backup.source === 'firestore' ? 'Live Cloud Firestore' : 'Local Simulator';
+      setMigrateStatus(formatSyncReport(report, sourceLabel));
+    } catch (err: any) {
+      setMigrateStatus({
+        type: 'error',
+        message: 'Exams & grades sync failed: ' + formatPocketBaseError(err),
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handlePushJsonBackupToPocketBase = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (currentUser?.role !== 'admin' || !isPocketBaseAdminAuthenticated()) {
+      setMigrateStatus({ type: 'error', message: 'Connect as PocketBase superuser first.' });
+      e.target.value = '';
+      return;
+    }
+    setIsProcessing(true);
+    setMigrateStatus({ type: 'idle', message: '' });
+    setSyncReport(null);
+    setExportErrors(null);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const text = String(event.target?.result || '');
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object') {
+          throw new Error('Backup file is not a valid JSON object.');
+        }
+        const report = await syncExamsAndGradesToPocketBase(parsed, (progress) => {
+          setSyncReport(progress);
+        });
+        setSyncReport(report);
+        setMigrateStatus(formatSyncReport(report, file.name));
+      } catch (err: any) {
+        setMigrateStatus({
+          type: 'error',
+          message: 'JSON push to PocketBase failed: ' + formatPocketBaseError(err),
+        });
+      } finally {
+        setIsProcessing(false);
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
   };
 
   const toggleSimulatedRole = () => {
@@ -265,6 +435,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   onClick={() => {
                     setShowMigrateModal(true);
                     setMigrateStatus({ type: 'idle', message: '' });
+                    setSyncReport(null);
+                    setExportErrors(null);
+                    setPbServerUrl(getActivePocketBaseUrl() || DEFAULT_POCKETBASE_URL);
                   }}
                   id="btn-migrate-data"
                   className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#b87333]/15 border border-[#b87333]/30 text-[#b87333] hover:bg-[#b87333] hover:text-white hover:border-[#b87333]/40 text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer rounded-sm"
@@ -361,6 +534,197 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
               <div className="space-y-6">
                 
+                {/* Section 0: PocketBase Admin Connect & Exams / Student Grades Migration */}
+                {isPocketBaseEnabled() && (
+                  <div className="border border-[#b87333]/40 bg-white p-4">
+                    <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
+                      <Cloud className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                      PocketBase Admin Session (Exams &amp; Student Grades)
+                    </h4>
+                    <p className="text-[11px] text-[#5a5a40] mb-3 leading-relaxed">
+                      Endpoint: <code className="font-mono text-[10px] text-[#b87333] break-all">{pbConnectedUrl}</code>
+                    </p>
+                    {pbConnectedEmail ? (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200/70 px-3 py-2 text-[11px] text-emerald-800">
+                          <span>Connected as <strong>{pbConnectedEmail}</strong> (in-memory session)</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              logoutPocketBaseAdmin();
+                              setPbConnectedEmail(null);
+                              setSyncReport(null);
+                              setExportErrors(null);
+                              setMigrateStatus({ type: 'idle', message: '' });
+                            }}
+                            className="text-[10px] font-bold uppercase tracking-wider text-rose-700 hover:underline cursor-pointer ml-2"
+                          >
+                            Disconnect
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handlePushExamsAndGradesToPocketBase}
+                          disabled={isProcessing}
+                          className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#b87333] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
+                        >
+                          <Upload className="h-4 w-4" />
+                          <span>{isProcessing ? 'Pushing Exams & Grades...' : 'Push Exams & Student Grades to PocketBase'}</span>
+                        </button>
+                        <label className="block w-full">
+                          <span className="sr-only">Push Exams and Student Grades from JSON Backup File</span>
+                          <div className="w-full flex items-center justify-center space-x-2 py-2 border border-[#b87333]/50 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#1a1a1a] text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer">
+                            <Upload className="h-3.5 w-3.5 text-[#b87333]" />
+                            <span>Push Exams &amp; Grades from Saved JSON File</span>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".json"
+                            onChange={handlePushJsonBackupToPocketBase}
+                            disabled={isProcessing}
+                            className="hidden"
+                          />
+                        </label>
+
+                        {/* Firestore Export Warnings (if any collection failed to read before pushing) */}
+                        {exportErrors && Object.keys(exportErrors).length > 0 && (
+                          <div className="border border-amber-300 bg-amber-50 p-2.5 text-[10px] text-amber-900 space-y-1">
+                            <div className="font-bold uppercase tracking-wider">Firestore Read Warnings:</div>
+                            {Object.entries(exportErrors).map(([col, errMsg]) => (
+                              <div key={col} className="font-mono break-words">
+                                <span className="font-bold">{col}:</span> {errMsg}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Live Per-Collection Progress & Exact HTTP/Validation Error Visibility */}
+                        {syncReport && (
+                          <div className="border border-stone-200 bg-[#fcfaf7] p-3 space-y-2">
+                            <div className="flex items-center justify-between text-[10px] font-mono">
+                              <span className="font-bold uppercase tracking-wider text-[#1a1a1a]">
+                                Migration Progress
+                                {syncReport.activeCollection ? ` · ${syncReport.activeCollection}` : ''}
+                              </span>
+                              <span className="font-bold">
+                                <span className="text-emerald-700">{syncReport.totalSynced}</span>
+                                <span className="text-stone-500">/{syncReport.totalRecords}</span>
+                                {syncReport.totalFailed > 0 && (
+                                  <span className="text-rose-700 ml-1.5">({syncReport.totalFailed} failed)</span>
+                                )}
+                              </span>
+                            </div>
+
+                            {syncReport.totalRecords > 0 && (
+                              <div className="w-full h-1.5 bg-stone-200 overflow-hidden">
+                                <div
+                                  className={`h-full transition-all duration-200 ${
+                                    syncReport.totalFailed > 0 ? 'bg-amber-600' : 'bg-emerald-600'
+                                  }`}
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      Math.round(((syncReport.totalSynced + syncReport.totalFailed) / syncReport.totalRecords) * 100)
+                                    )}%`,
+                                  }}
+                                />
+                              </div>
+                            )}
+
+                            <div className="divide-y divide-stone-200/70 max-h-56 overflow-y-auto pr-1">
+                              {(Object.entries(syncReport.perCollection) as Array<[string, CollectionSyncCount]>).map(([colName, stats]) => (
+                                <div key={colName} className="py-1.5 text-[10px]">
+                                  <div className="flex items-center justify-between gap-2 font-mono">
+                                    <span className="text-[#1a1a1a] font-semibold truncate">{colName}</span>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <span className="text-stone-600">
+                                        {stats.synced}/{stats.total}
+                                      </span>
+                                      {stats.failed > 0 && (
+                                        <span className="text-rose-700 font-bold">{stats.failed} err</span>
+                                      )}
+                                      <span
+                                        className={`uppercase text-[9px] font-bold px-1.5 py-0.5 ${
+                                          stats.status === 'done'
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : stats.status === 'syncing'
+                                              ? 'bg-[#b87333]/20 text-[#b87333]'
+                                              : stats.status === 'error'
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : 'bg-stone-100 text-stone-500'
+                                        }`}
+                                      >
+                                        {stats.status === 'skipped' ? 'empty' : stats.status}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  {stats.errors.length > 0 && (
+                                    <div className="mt-1 pl-2 border-l-2 border-rose-400 space-y-0.5 text-[9.5px] font-mono text-rose-800 break-words">
+                                      {stats.errors.map((recErr, idx) => (
+                                        <div key={`${colName}-${recErr.recordId}-${idx}`}>
+                                          <span className="font-bold">[{recErr.recordId}]</span> {recErr.message}
+                                        </div>
+                                      ))}
+                                      {stats.failed > stats.errors.length && (
+                                        <div className="text-rose-600 italic">
+                                          +{stats.failed - stats.errors.length} more failed record(s) in {colName}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <p className="text-[10px] text-[#5a5a40] leading-relaxed">
+                          Migrates <code className="font-mono">exam_settings</code>, <code className="font-mono">exam_secrets</code>, <code className="font-mono">quiz_definitions</code>, <code className="font-mono">offline_test_sets</code>, <code className="font-mono">offline_student_results</code>, <code className="font-mono">quiz_attempts</code>, <code className="font-mono">quiz_results</code>, <code className="font-mono">tomorrow_exam_results</code>, <code className="font-mono">consolidated_grades</code>, and <code className="font-mono">helpline_requests</code> (skips posts &amp; resources).
+                        </p>
+                      </div>
+                    ) : (
+                      <form onSubmit={handlePocketBaseAdminLogin} className="space-y-2.5">
+                        <div>
+                          <label className="block text-[9.5px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">
+                            PocketBase Server URL
+                          </label>
+                          <input
+                            type="url"
+                            required
+                            value={pbServerUrl}
+                            onChange={(e) => setPbServerUrl(e.target.value)}
+                            placeholder={DEFAULT_POCKETBASE_URL}
+                            className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                          />
+                        </div>
+                        <input
+                          type="email"
+                          required
+                          value={pbEmail}
+                          onChange={(e) => setPbEmail(e.target.value)}
+                          placeholder="PocketBase superuser email"
+                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                        />
+                        <input
+                          type="password"
+                          required
+                          value={pbPassword}
+                          onChange={(e) => setPbPassword(e.target.value)}
+                          placeholder="PocketBase superuser password"
+                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isProcessing}
+                          className="w-full py-2 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-45 cursor-pointer"
+                        >
+                          {isProcessing ? 'Authenticating...' : 'Connect PocketBase Superuser'}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+
                 {/* Section 1: Export Data */}
                 <div className="border border-stone-200/65 bg-white p-4">
                   <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">

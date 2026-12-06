@@ -46,9 +46,10 @@ const loadHistory = async (regNum: string) => {
       
       
       
-      const testSetsList = quizzes.length > 0 ? quizzes : await getOfflineTestSets();
-      if (quizzes.length === 0 && testSetsList.length > 0) {
-        setQuizzes(testSetsList);
+      const fetchedTestSets = await getOfflineTestSets();
+      const testSetsList = fetchedTestSets.length > 0 ? fetchedTestSets : quizzes;
+      if (fetchedTestSets.length > 0) {
+        setQuizzes(fetchedTestSets);
       }
       
       offlineResults.forEach(r => {
