@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import PocketBase, { BaseAuthStore, RecordModel } from 'pocketbase';
+import PocketBase, { LocalAuthStore, RecordModel } from 'pocketbase';
 import {
   Announcement,
   ConsolidatedGrade,
@@ -54,11 +54,7 @@ export function isPocketBaseEnabled(): boolean {
   return BACKEND_MODE === 'pocketbase' && Boolean(activePocketBaseUrl);
 }
 
-/**
- * In-memory-only AuthStore so PocketBase superuser tokens are never written
- * to localStorage or sessionStorage.
- */
-class MemoryAuthStore extends BaseAuthStore {}
+const PB_ADMIN_STORAGE_KEY = 'ebbs_pb_admin_auth';
 
 let activePocketBaseUrl: string = POCKETBASE_URL;
 let pbInstance: PocketBase | null = null;
@@ -170,8 +166,11 @@ export function getPocketBaseClient(): PocketBase | null {
     return null;
   }
   if (!pbInstance) {
-    pbInstance = new PocketBase(activePocketBaseUrl, new MemoryAuthStore());
+    pbInstance = new PocketBase(activePocketBaseUrl, new LocalAuthStore(PB_ADMIN_STORAGE_KEY));
     pbInstance.autoCancellation(false);
+    pbInstance.authStore.onChange(() => {
+      notifyPocketBaseAdminAuthChange();
+    });
     pbInstance.beforeSend = (url, options) => {
       const method = String(options.method || 'GET').toUpperCase();
       if ((method === 'GET' || method === 'HEAD') && !options.body && options.headers) {

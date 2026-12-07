@@ -801,10 +801,10 @@ export default function OfflineTestManager() {
               <Lock className="h-4 w-4 text-[#b87333] shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#1a1a1a]">
-                  Unlock PocketBase Admin Session to Load Tests
+                  Admin PocketBase Sign-In (One-Time Per Device)
                 </h3>
                 <p className="text-xs text-[#5a5a40] mt-1 leading-relaxed">
-                  All offline test sets and student grades are locked to PocketBase superusers for privacy. Sign in below (kept in memory for this tab only) to load and manage your tests.
+                  Students can already view their own marks above with just their Registration Number—no login needed. Sign in once with your PocketBase admin account below to edit and manage test sets on this device (stays signed in until you click Sign Out).
                 </p>
               </div>
             </div>
@@ -819,7 +819,7 @@ export default function OfflineTestManager() {
                 required
                 value={pbEmail}
                 onChange={(e) => setPbEmail(e.target.value)}
-                placeholder="PocketBase superuser email"
+                placeholder="PocketBase admin email"
                 className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
               />
               <input
@@ -827,7 +827,7 @@ export default function OfflineTestManager() {
                 required
                 value={pbPassword}
                 onChange={(e) => setPbPassword(e.target.value)}
-                placeholder="Superuser password"
+                placeholder="PocketBase admin password"
                 className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
               />
               <button
@@ -835,7 +835,7 @@ export default function OfflineTestManager() {
                 disabled={pbAuthLoading}
                 className="px-4 py-2 bg-[#b87333] hover:bg-[#9c612a] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {pbAuthLoading ? 'Unlocking...' : 'Unlock Tests'}
+                {pbAuthLoading ? 'Signing In...' : 'Sign In & Remember'}
               </button>
             </form>
           </div>

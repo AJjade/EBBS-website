@@ -166,7 +166,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
       setPbPassword('');
       setMigrateStatus({
         type: 'success',
-        message: `Connected to PocketBase admin at ${serverUrl} as ${email} (in-memory session only). Exam & student grade edits will now save directly to PocketBase.`,
+        message: `Connected to PocketBase admin at ${serverUrl} as ${email}. Your session stays active on this device until you sign out.`,
       });
     } catch (err: any) {
       setMigrateStatus({
@@ -555,7 +555,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                     {pbConnectedEmail ? (
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200/70 px-3 py-2 text-[11px] text-emerald-800">
-                          <span>Connected as <strong>{pbConnectedEmail}</strong> (in-memory session)</span>
+                          <span>Connected as <strong>{pbConnectedEmail}</strong></span>
                           <button
                             type="button"
                             onClick={() => {

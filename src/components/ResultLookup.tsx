@@ -476,7 +476,10 @@ const loadHistory = async (regNum: string) => {
         
         {currentUser?.role === 'admin' && !viewingTeacherDashboard && (
           <button 
-            onClick={() => setViewingTeacherDashboard(true)}
+            onClick={() => {
+              setViewingTeacherDashboard(true);
+              setSearchTriggered(true);
+            }}
             className="mt-4 text-xs font-bold text-[#b87333] hover:text-[#1a1a1a] underline decoration-[#b87333]/30 underline-offset-4 uppercase tracking-widest transition-colors"
           >
             Open Offline Tests Manager
@@ -494,7 +497,7 @@ const loadHistory = async (regNum: string) => {
 
       <ForgotRegistration />
 
-      {searchTriggered && (
+      {(searchTriggered || viewingTeacherDashboard) && (
         <div id="results-area" className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
           {viewingTeacherDashboard ? (
              <OfflineTestManager />
