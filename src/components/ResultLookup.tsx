@@ -265,7 +265,7 @@ const loadHistory = async (regNum: string) => {
 
     
   const handleDownloadStudentTestCSV = () => {
-    if (!selectedQuiz || !student) return;
+    if (currentUser?.role !== 'admin' || !selectedQuiz || !student) return;
     
     let header = 'No.,Your Answer,Key,Status,Question\n';
     const answersObj = student.answers || student.offlineAnswers || {};
@@ -615,15 +615,17 @@ const loadHistory = async (regNum: string) => {
 
                 {expandedSection && selectedQuiz && (
                   <div className="overflow-x-auto p-0">
-                    <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-white">
-                      <button 
-                        onClick={handleDownloadStudentTestCSV}
-                        className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Download Answers CSV</span>
-                      </button>
-                    </div>
+                    {currentUser?.role === 'admin' && (
+                      <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-white">
+                        <button 
+                          onClick={handleDownloadStudentTestCSV}
+                          className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download Answers CSV</span>
+                        </button>
+                      </div>
+                    )}
                     <table className="w-full border-collapse text-xs text-left">
                       <thead>
                         <tr className="bg-white border-b-2 border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
