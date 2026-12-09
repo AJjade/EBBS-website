@@ -161,6 +161,46 @@ export function setActivePocketBaseUrl(nextUrl: string): string {
  * or defaulting to DEFAULT_POCKETBASE_URL).
  * Never stores or hardcodes superuser credentials in client code.
  */
+const ADMIN_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+let lastAdminRefreshAt = 0;
+let adminRefreshInFlight: Promise<boolean> | null = null;
+let focusRefreshAttached = false;
+
+/**
+ * Silently refreshes an active PocketBase superuser token so the admin session
+ * slides forward on every visit instead of expiring after 24 hours.
+ */
+export async function refreshPocketBaseAdminSession(force = false): Promise<boolean> {
+  const client = pbInstance;
+  if (!client || !client.authStore.isValid) return false;
+  const now = Date.now();
+  if (!force && now - lastAdminRefreshAt < ADMIN_REFRESH_INTERVAL_MS) {
+    return true;
+  }
+  if (adminRefreshInFlight) {
+    return adminRefreshInFlight;
+  }
+  adminRefreshInFlight = client
+    .collection('_superusers')
+    .authRefresh()
+    .then(() => {
+      lastAdminRefreshAt = Date.now();
+      notifyPocketBaseAdminAuthChange();
+      return true;
+    })
+    .catch((err: any) => {
+      if (err?.status === 401 || err?.status === 403) {
+        client.authStore.clear();
+        notifyPocketBaseAdminAuthChange();
+      }
+      return false;
+    })
+    .finally(() => {
+      adminRefreshInFlight = null;
+    });
+  return adminRefreshInFlight;
+}
+
 export function getPocketBaseClient(): PocketBase | null {
   if (!activePocketBaseUrl) {
     return null;
@@ -182,6 +222,17 @@ export function getPocketBaseClient(): PocketBase | null {
       options.fetch = pocketBaseFetch as typeof fetch;
       return { url, options };
     };
+    if (pbInstance.authStore.isValid) {
+      void refreshPocketBaseAdminSession();
+    }
+    if (typeof window !== 'undefined' && !focusRefreshAttached) {
+      focusRefreshAttached = true;
+      window.addEventListener('focus', () => {
+        if (pbInstance?.authStore.isValid) {
+          void refreshPocketBaseAdminSession();
+        }
+      });
+    }
   }
   return pbInstance;
 }
@@ -243,6 +294,7 @@ export async function loginPocketBaseAdmin(
   }
   try {
     const authData = await client.collection('_superusers').authWithPassword(cleanEmail, password);
+    lastAdminRefreshAt = Date.now();
     notifyPocketBaseAdminAuthChange();
     return {
       email: String(authData?.record?.email || cleanEmail),

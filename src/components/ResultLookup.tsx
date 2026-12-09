@@ -460,7 +460,7 @@ const loadHistory = async (regNum: string) => {
               required
               placeholder="Registration No (e.g. 691755)"
               value={lookupValue}
-              onChange={(e) => { setLookupValue(e.target.value); setSearchTriggered(false); }}
+              onChange={(e) => { setLookupValue(e.target.value); setSearchTriggered(false); setHistoryRecords([]); }}
               className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#b87333] font-mono font-bold text-center tracking-widest"
             />
           </div>
@@ -501,7 +501,11 @@ const loadHistory = async (regNum: string) => {
         <div id="results-area" className="w-full max-w-4xl mx-auto animate-[fadeIn_0.3s_ease_forwards]">
           {viewingTeacherDashboard ? (
              <OfflineTestManager />
-) : (!student && historyRecords.length === 0 && !loadingHistory) ? (
+          ) : loadingHistory ? (
+            <div className="bg-white border border-[#1a1a1a]/10 p-8 text-center text-[#5a5a40]">
+              <p className="text-xs font-mono uppercase tracking-widest font-bold">Loading student marks from registry...</p>
+            </div>
+          ) : (!student && historyRecords.length === 0) ? (
             <div className="bg-[#fbf0f0] border border-[#e8baba] p-6 text-center text-[#8a1f1f]">
               <AlertCircle className="h-8 w-8 mx-auto mb-2 opacity-80" />
               <h3 className="font-bold text-lg mb-1">Record Not Found</h3>
