@@ -4,8 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle } from 'lucide-react';
-import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData } from '../firebase';
+import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle, RefreshCw } from 'lucide-react';
+import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData, syncPocketBaseToFirestoreBackup } from '../firebase';
 import {
   isPocketBaseEnabled,
   DEFAULT_POCKETBASE_URL,
@@ -43,6 +43,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   const [pbConnectedEmail, setPbConnectedEmail] = useState<string | null>(() => getPocketBaseAdminEmail());
   const [syncReport, setSyncReport] = useState<ExamGradeSyncReport | null>(null);
   const [exportErrors, setExportErrors] = useState<Record<string, string> | null>(null);
+  const [syncAction, setSyncAction] = useState<'idle' | 'to_pb' | 'to_fb'>('idle');
 
   useEffect(() => {
     return subscribePocketBaseAdminAuth((authed, email) => {
@@ -178,11 +179,18 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
     }
   };
 
-  const formatSyncReport = (report: ExamGradeSyncReport, sourceLabel: string) => {
+  const formatSyncReport = (
+    report: ExamGradeSyncReport,
+    sourceLabel: string,
+    destinationLabel = 'PocketBase',
+  ) => {
+    const isFirebaseDest = destinationLabel !== 'PocketBase';
     if (report.totalRecords === 0) {
       return {
         type: 'error' as const,
-        message: `No exam or student grade records were found in ${sourceLabel} to push. If Firestore daily quota is exhausted, upload a saved JSON backup file instead.`,
+        message: isFirebaseDest
+          ? `No exam or student grade records were found in ${sourceLabel} to back up.`
+          : `No exam or student grade records were found in ${sourceLabel} to push. If Firestore daily quota is exhausted, upload a saved JSON backup file instead.`,
       };
     }
     const nonEmptyEntries = Object.entries(report.perCollection).filter(([, c]) => c.total > 0);
@@ -192,21 +200,27 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
     if (report.totalFailed > 0 && report.totalSynced === 0) {
       const firstErr =
         nonEmptyEntries.find(([, c]) => c.lastError)?.[1]?.lastError ||
-        'Check that all required collections exist in PocketBase.';
+        `Check that ${destinationLabel} is reachable and you have admin write access.`;
+      const permissionHint =
+        isFirebaseDest && (firstErr.includes('permission-denied') || firstErr.includes('Missing or insufficient permissions'))
+          ? ' Sign in with Google as admin and switch to Live Cloud Firestore first.'
+          : '';
       return {
         type: 'error' as const,
-        message: `Push failed (${report.totalFailed} errors). ${firstErr}`,
+        message: `Sync to ${destinationLabel} failed (${report.totalFailed} errors). ${firstErr}${permissionHint}`,
       };
     }
+    const verb = isFirebaseDest ? 'Backed up' : 'Pushed';
     return {
       type: (report.totalFailed > 0 ? 'error' : 'success') as 'success' | 'error',
-      message: `Pushed ${report.totalSynced} of ${report.totalRecords} exam & grade records to PocketBase from ${sourceLabel}${report.totalFailed > 0 ? ` (${report.totalFailed} failed — inspect details below)` : ''}. Breakdown: ${summary}.`,
+      message: `${verb} ${report.totalSynced} of ${report.totalRecords} exam & grade records to ${destinationLabel} from ${sourceLabel}${report.totalFailed > 0 ? ` (${report.totalFailed} failed — inspect details below)` : ''}. Breakdown: ${summary}.`,
     };
   };
 
   const handlePushExamsAndGradesToPocketBase = async () => {
     if (currentUser?.role !== 'admin' || !isPocketBaseAdminAuthenticated()) return;
     setIsProcessing(true);
+    setSyncAction('to_pb');
     setMigrateStatus({ type: 'idle', message: '' });
     setSyncReport(null);
     setExportErrors(null);
@@ -220,7 +234,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
       });
       setSyncReport(report);
       const sourceLabel = backup.source === 'firestore' ? 'Live Cloud Firestore' : 'Local Simulator';
-      setMigrateStatus(formatSyncReport(report, sourceLabel));
+      setMigrateStatus(formatSyncReport(report, sourceLabel, 'PocketBase'));
     } catch (err: any) {
       setMigrateStatus({
         type: 'error',
@@ -228,6 +242,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
       });
     } finally {
       setIsProcessing(false);
+      setSyncAction('idle');
     }
   };
 
@@ -240,6 +255,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
       return;
     }
     setIsProcessing(true);
+    setSyncAction('to_pb');
     setMigrateStatus({ type: 'idle', message: '' });
     setSyncReport(null);
     setExportErrors(null);
@@ -255,7 +271,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           setSyncReport(progress);
         });
         setSyncReport(report);
-        setMigrateStatus(formatSyncReport(report, file.name));
+        setMigrateStatus(formatSyncReport(report, file.name, 'PocketBase'));
       } catch (err: any) {
         setMigrateStatus({
           type: 'error',
@@ -263,10 +279,42 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
         });
       } finally {
         setIsProcessing(false);
+        setSyncAction('idle');
         e.target.value = '';
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleSyncPocketBaseToFirebaseBackup = async () => {
+    if (currentUser?.role !== 'admin' || !isPocketBaseAdminAuthenticated()) return;
+    setIsProcessing(true);
+    setSyncAction('to_fb');
+    setMigrateStatus({ type: 'idle', message: '' });
+    setSyncReport(null);
+    setExportErrors(null);
+    try {
+      const { report, readErrors } = await syncPocketBaseToFirestoreBackup((progress) => {
+        setSyncReport(progress);
+      });
+      if (readErrors && Object.keys(readErrors).length > 0) {
+        setExportErrors(readErrors);
+      }
+      setSyncReport(report);
+      setMigrateStatus(formatSyncReport(report, 'PocketBase', 'Firebase Firestore backup'));
+    } catch (err: any) {
+      let msg = err?.message || formatPocketBaseError(err);
+      if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        msg = 'Firebase write permission denied. Sign in with Google as admin and make sure Live Cloud Firestore is active.';
+      }
+      setMigrateStatus({
+        type: 'error',
+        message: 'Firebase backup sync failed: ' + msg,
+      });
+    } finally {
+      setIsProcessing(false);
+      setSyncAction('idle');
+    }
   };
 
   const toggleSimulatedRole = () => {
@@ -577,7 +625,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#b87333] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
                         >
                           <Upload className="h-4 w-4" />
-                          <span>{isProcessing ? 'Pushing Exams & Grades...' : 'Push Exams & Student Grades to PocketBase'}</span>
+                          <span>{syncAction === 'to_pb' ? 'Pushing Exams & Grades...' : 'Push Exams & Student Grades to PocketBase'}</span>
                         </button>
                         <label className="block w-full">
                           <span className="sr-only">Push Exams and Student Grades from JSON Backup File</span>
@@ -594,10 +642,26 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           />
                         </label>
 
-                        {/* Firestore Export Warnings (if any collection failed to read before pushing) */}
+                        {/* Automatic Firebase Failover & One-Click Backup Sync */}
+                        <div className="pt-2 mt-1 border-t border-stone-200/80 space-y-2">
+                          <button
+                            type="button"
+                            onClick={handleSyncPocketBaseToFirebaseBackup}
+                            disabled={isProcessing}
+                            className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
+                          >
+                            <RefreshCw className={`h-3.5 w-3.5 ${syncAction === 'to_fb' ? 'animate-spin' : ''}`} />
+                            <span>{syncAction === 'to_fb' ? 'Syncing to Firebase Backup...' : 'Sync PocketBase → Firebase Backup'}</span>
+                          </button>
+                          <p className="text-[10px] text-[#5a5a40] leading-relaxed">
+                            Automatic Firebase failover is active: zero Firebase reads occur while PocketBase is online, new admin edits mirror automatically to Firebase in the background, and student lookups fall back to Firebase if PocketBase is unreachable.
+                          </p>
+                        </div>
+
+                        {/* Collection Read Warnings (if any collection failed to read before syncing) */}
                         {exportErrors && Object.keys(exportErrors).length > 0 && (
                           <div className="border border-amber-300 bg-amber-50 p-2.5 text-[10px] text-amber-900 space-y-1">
-                            <div className="font-bold uppercase tracking-wider">Firestore Read Warnings:</div>
+                            <div className="font-bold uppercase tracking-wider">Collection Read Warnings:</div>
                             {Object.entries(exportErrors).map(([col, errMsg]) => (
                               <div key={col} className="font-mono break-words">
                                 <span className="font-bold">{col}:</span> {errMsg}
@@ -611,7 +675,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           <div className="border border-stone-200 bg-[#fcfaf7] p-3 space-y-2">
                             <div className="flex items-center justify-between text-[10px] font-mono">
                               <span className="font-bold uppercase tracking-wider text-[#1a1a1a]">
-                                Migration Progress
+                                Sync Progress
                                 {syncReport.activeCollection ? ` · ${syncReport.activeCollection}` : ''}
                               </span>
                               <span className="font-bold">

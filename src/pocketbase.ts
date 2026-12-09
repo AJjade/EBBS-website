@@ -89,9 +89,71 @@ function toDevProxyUrl(url: string): string | null {
   return null;
 }
 
+const POCKETBASE_REQUEST_TIMEOUT_MS = 8_000;
+const POCKETBASE_OUTAGE_COOLDOWN_MS = 30_000;
+let pocketBaseOutageUntil = 0;
+
+export function isPocketBaseInOutageCooldown(): boolean {
+  return Date.now() < pocketBaseOutageUntil;
+}
+
+export function markPocketBaseOutage(): void {
+  pocketBaseOutageUntil = Date.now() + POCKETBASE_OUTAGE_COOLDOWN_MS;
+}
+
+export function clearPocketBaseOutage(): void {
+  pocketBaseOutageUntil = 0;
+}
+
+/**
+ * Returns true when an error indicates the PocketBase server is unreachable,
+ * timed out, or returning a 5xx gateway/server error (safe to fail over to Firebase).
+ * Returns false for 4xx client/auth/validation errors.
+ */
+export function isPocketBaseOutageError(err: any): boolean {
+  if (!err) return false;
+  const status = typeof err.status === 'number' ? err.status : null;
+  if (status !== null) {
+    if (status >= 500) return true;
+    if (status >= 400 && status < 500) return false;
+    if (status === 0) return true;
+  }
+  const name = String(err.name || '');
+  if (name === 'TimeoutError' || name === 'TypeError') return true;
+  if (err.isAbort) return true;
+  const msg = String(err.message || err || '').toLowerCase();
+  return (
+    msg.includes('failed to fetch') ||
+    msg.includes('networkerror') ||
+    msg.includes('load failed') ||
+    msg.includes('network request failed') ||
+    msg.includes('timed out') ||
+    msg.includes('timeout') ||
+    msg.includes('econnrefused') ||
+    msg.includes('bad gateway') ||
+    msg.includes('service unavailable') ||
+    msg.includes('gateway timeout') ||
+    msg.includes('(502)') ||
+    msg.includes('(503)') ||
+    msg.includes('(504)')
+  );
+}
+
+function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (init?.signal) {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), POCKETBASE_REQUEST_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+  });
+}
+
 /**
  * Fetch wrapper for PocketBase requests:
  * - Strips Content-Type from bodyless GET/HEAD requests to avoid unnecessary CORS preflights.
+ * - Enforces an 8s timeout so a downed TrueNAS server fails over quickly instead of hanging.
  * - In local/AI Studio dev mode, falls back to the same-origin `/pb-api` Vite proxy if
  *   direct browser access to `:8443` fails at the network layer (e.g., Tailscale MagicDNS
  *   triggering Chrome Private Network Access or office firewall blocking port 8443).
@@ -102,15 +164,25 @@ async function pocketBaseFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   const proxyUrl = toDevProxyUrl(url);
 
   if (useDevProxyFallback && proxyUrl) {
-    return fetch(proxyUrl, cleanInit);
+    const res = await fetchWithTimeout(proxyUrl, cleanInit);
+    if (res.status < 500) clearPocketBaseOutage();
+    return res;
   }
 
   try {
-    return await fetch(input, cleanInit);
+    const res = await fetchWithTimeout(input, cleanInit);
+    if (res.status < 500) clearPocketBaseOutage();
+    return res;
   } catch (err: any) {
-    if (proxyUrl && err?.name !== 'AbortError') {
-      useDevProxyFallback = true;
-      return fetch(proxyUrl, cleanInit);
+    if (proxyUrl) {
+      try {
+        const res = await fetchWithTimeout(proxyUrl, cleanInit);
+        useDevProxyFallback = true;
+        if (res.status < 500) clearPocketBaseOutage();
+        return res;
+      } catch (proxyErr) {
+        throw proxyErr;
+      }
     }
     throw err;
   }
@@ -1636,3 +1708,74 @@ export async function syncExamsAndGradesToPocketBase(
   onProgress?.(finalReport);
   return finalReport;
 }
+
+export interface PocketBaseExamGradeSnapshot {
+  quizBanner: Partial<QuizBannerSettings> | null;
+  tomorrowAnswerKey: Record<string, string> | null;
+  quiz_definitions: QuizDefinition[];
+  offline_test_sets: OfflineTestSet[];
+  offline_student_results: OfflineStudentResult[];
+  quiz_attempts: QuizAttempt[];
+  quiz_results: QuizResult[];
+  tomorrow_exam_results: TomorrowExamResult[];
+  consolidated_grades: ConsolidatedGrade[];
+  helpline_requests: HelplineRequest[];
+  readErrors: Record<string, string>;
+}
+
+/**
+ * Exports all 10 exam & student grade collections from PocketBase (Admin session required)
+ * so they can be mirrored into Firebase Firestore as an up-to-date failover backup.
+ */
+export async function exportExamsAndGradesFromPocketBase(): Promise<PocketBaseExamGradeSnapshot> {
+  requireAdminClient('export exams and student grades from PocketBase');
+  const readErrors: Record<string, string> = {};
+
+  const safeRead = async <T>(name: string, reader: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await reader();
+    } catch (err: any) {
+      readErrors[name] = formatPocketBaseError(err);
+      return fallback;
+    }
+  };
+
+  const [
+    quizBanner,
+    tomorrowAnswerKey,
+    quiz_definitions,
+    offline_test_sets,
+    offline_student_results,
+    quiz_attempts,
+    quiz_results,
+    tomorrow_exam_results,
+    consolidated_grades,
+    helpline_requests,
+  ] = await Promise.all([
+    safeRead('exam_settings', getPocketBaseQuizBannerSettings, null),
+    safeRead('exam_secrets', getPocketBaseTomorrowAnswerKey, null),
+    safeRead('quiz_definitions', getPocketBaseAdminQuizDefinitions, []),
+    safeRead('offline_test_sets', getPocketBaseAdminOfflineTestSets, []),
+    safeRead('offline_student_results', () => getPocketBaseAdminOfflineStudentResults(), []),
+    safeRead('quiz_attempts', () => getPocketBaseAdminQuizAttempts(), []),
+    safeRead('quiz_results', getPocketBaseAdminQuizResults, []),
+    safeRead('tomorrow_exam_results', getPocketBaseAdminTomorrowExamResults, []),
+    safeRead('consolidated_grades', getPocketBaseAdminConsolidatedGrades, []),
+    safeRead('helpline_requests', getPocketBaseAdminHelplineRequests, []),
+  ]);
+
+  return {
+    quizBanner,
+    tomorrowAnswerKey,
+    quiz_definitions,
+    offline_test_sets,
+    offline_student_results,
+    quiz_attempts,
+    quiz_results,
+    tomorrow_exam_results,
+    consolidated_grades,
+    helpline_requests,
+    readErrors,
+  };
+}
+

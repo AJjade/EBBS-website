@@ -31,6 +31,12 @@ import { REVELATION_QUIZ } from './data/revelationQuiz';
 import {
   isPocketBaseEnabled,
   isPocketBaseAdminAuthenticated,
+  isPocketBaseOutageError,
+  isPocketBaseInOutageCooldown,
+  markPocketBaseOutage,
+  exportExamsAndGradesFromPocketBase,
+  ExamGradeSyncReport,
+  CollectionSyncCount,
   getPocketBaseAnnouncements,
   getPocketBasePosts,
   getPocketBaseResources,
@@ -84,6 +90,34 @@ import {
   getPocketBaseAdminHelplineRequests,
   savePocketBaseAdminHelplineRequest,
 } from './pocketbase';
+
+function shouldTryPocketBase(): boolean {
+  return isPocketBaseEnabled() && !isPocketBaseInOutageCooldown();
+}
+
+function shouldFailoverToFirebase(actionLabel: string, err: any): boolean {
+  if (isPocketBaseOutageError(err)) {
+    markPocketBaseOutage();
+    console.warn(`PocketBase unreachable during ${actionLabel}; failing over to Firebase backup.`, err);
+    return true;
+  }
+  return false;
+}
+
+function canMirrorToFirestore(): boolean {
+  if (!db) return false;
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('bible_study_force_simulation') === 'true') {
+    return false;
+  }
+  return true;
+}
+
+function mirrorToFirestoreBestEffort(label: string, writer: () => Promise<void>): void {
+  if (!canMirrorToFirestore()) return;
+  void writer().catch((err) => {
+    console.warn(`Background Firebase backup mirror skipped (${label}):`, err?.message || err);
+  });
+}
 
 // Operation Types defined by specs
 export enum OperationType {
@@ -925,7 +959,7 @@ export async function removeAnnouncement(id: string): Promise<void> {
 // This is securely single-lookup ONLY (`get`) based on registration serial
 export async function getQuizResultByReg(regNum: string): Promise<QuizResult | null> {
   const sanitized = regNum.trim();
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
         return await getPocketBaseAdminQuizResultByReg(sanitized);
@@ -933,8 +967,10 @@ export async function getQuizResultByReg(regNum: string): Promise<QuizResult | n
       const portal = await fetchPocketBaseStudentResults(sanitized);
       return portal.quizResult || null;
     } catch (pbError) {
-      console.error('PocketBase getQuizResultByReg failed:', pbError);
-      return null;
+      if (!shouldFailoverToFirebase('getQuizResultByReg', pbError)) {
+        console.error('PocketBase getQuizResultByReg failed:', pbError);
+        return null;
+      }
     }
   }
   await ensureConnection();
@@ -969,12 +1005,18 @@ export async function getQuizResultByReg(regNum: string): Promise<QuizResult | n
 
 // Admins listing all quiz scores (Pillar 8 restricts this to admins)
 export async function getAllQuizResults(): Promise<QuizResult[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list all quiz_results.');
       return [];
     }
-    return await getPocketBaseAdminQuizResults();
+    try {
+      return await getPocketBaseAdminQuizResults();
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getAllQuizResults', pbError)) {
+        throw pbError;
+      }
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -1055,9 +1097,21 @@ export async function getAllQuizResults(): Promise<QuizResult[]> {
 
 export async function saveQuizResult(result: QuizResult): Promise<void> {
   const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseQuizResult({ ...result, id: sanitizedId });
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseQuizResult({ ...result, id: sanitizedId });
+      mirrorToFirestoreBestEffort(`quiz_results/${sanitizedId}`, async () => {
+        const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
+        await setDoc(doc(db!, 'quiz_results', sanitizedId), {
+          ...result,
+          id: sanitizedId,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveQuizResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `quiz_results/${sanitizedId}`;
@@ -1091,9 +1145,16 @@ export async function saveQuizResult(result: QuizResult): Promise<void> {
 
 export async function removeQuizResult(regNum: string): Promise<void> {
   const sanitized = regNum.trim();
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseQuizResult(sanitized);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseQuizResult(sanitized);
+      mirrorToFirestoreBestEffort(`delete quiz_results/${sanitized}`, async () => {
+        await deleteDoc(doc(db!, 'quiz_results', sanitized));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('removeQuizResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `quiz_results/${sanitized}`;
@@ -1788,12 +1849,16 @@ const SEED_TOMORROW_EXAM_RESULTS: TomorrowExamResult[] = [
 // --- TOMORROW'S EXAM SERVICES (+5/-2 marking) ---
 
 export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       return {};
     }
-    const pbKey = await getPocketBaseTomorrowAnswerKey();
-    return pbKey || {};
+    try {
+      const pbKey = await getPocketBaseTomorrowAnswerKey();
+      return pbKey || {};
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getTomorrowAnswerKey', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -1825,9 +1890,16 @@ export async function getTomorrowAnswerKey(): Promise<Record<string, string>> {
 }
 
 export async function saveTomorrowAnswerKey(keyMap: Record<string, string>): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseTomorrowAnswerKey(keyMap);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseTomorrowAnswerKey(keyMap);
+      mirrorToFirestoreBestEffort('exam_settings/tomorrow_answer_key', async () => {
+        await setDoc(doc(db!, 'exam_settings', 'tomorrow_answer_key'), { keyMap });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveTomorrowAnswerKey', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'exam_settings/tomorrow_answer_key';
@@ -1842,12 +1914,16 @@ export async function saveTomorrowAnswerKey(keyMap: Record<string, string>): Pro
 }
 
 export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list tomorrow_exam_results.');
       return [];
     }
-    return await getPocketBaseAdminTomorrowExamResults();
+    try {
+      return await getPocketBaseAdminTomorrowExamResults();
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getTomorrowExamResults', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -1891,7 +1967,7 @@ export async function getTomorrowExamResults(): Promise<TomorrowExamResult[]> {
 
 export async function getTomorrowExamResultByReg(regNum: string): Promise<TomorrowExamResult | null> {
   const sanitized = regNum.trim();
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
         return await getPocketBaseAdminTomorrowExamResultByReg(sanitized);
@@ -1899,8 +1975,10 @@ export async function getTomorrowExamResultByReg(regNum: string): Promise<Tomorr
       const portal = await fetchPocketBaseStudentResults(sanitized);
       return portal.tomorrowExamResult || null;
     } catch (pbError) {
-      console.error('PocketBase getTomorrowExamResultByReg failed:', pbError);
-      return null;
+      if (!shouldFailoverToFirebase('getTomorrowExamResultByReg', pbError)) {
+        console.error('PocketBase getTomorrowExamResultByReg failed:', pbError);
+        return null;
+      }
     }
   }
   await ensureConnection();
@@ -1935,9 +2013,21 @@ export async function getTomorrowExamResultByReg(regNum: string): Promise<Tomorr
 
 export async function saveTomorrowExamResult(result: TomorrowExamResult): Promise<void> {
   const sanitizedId = result.id ? result.id.trim() : result.registrationNumber.trim();
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseTomorrowExamResult({ ...result, id: sanitizedId });
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseTomorrowExamResult({ ...result, id: sanitizedId });
+      mirrorToFirestoreBestEffort(`tomorrow_exam_results/${sanitizedId}`, async () => {
+        const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
+        await setDoc(doc(db!, 'tomorrow_exam_results', sanitizedId), {
+          ...result,
+          id: sanitizedId,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveTomorrowExamResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `tomorrow_exam_results/${sanitizedId}`;
@@ -1971,9 +2061,16 @@ export async function saveTomorrowExamResult(result: TomorrowExamResult): Promis
 
 export async function removeTomorrowExamResult(regNum: string): Promise<void> {
   const sanitized = regNum.trim();
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseTomorrowExamResult(sanitized);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseTomorrowExamResult(sanitized);
+      mirrorToFirestoreBestEffort(`delete tomorrow_exam_results/${sanitized}`, async () => {
+        await deleteDoc(doc(db!, 'tomorrow_exam_results', sanitized));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('removeTomorrowExamResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `tomorrow_exam_results/${sanitized}`;
@@ -2188,13 +2285,15 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
     whatsappMessage: "Hello! I forgot my registration number. Please help me retrieve it.\nMy Name is: \nMy Email is: "
   };
 
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       const pbBanner = await getPocketBaseQuizBannerSettings();
       return pbBanner ? { ...defaultSettings, ...pbBanner } : defaultSettings;
     } catch (pbError) {
-      console.warn('PocketBase exam_settings (quiz_banner) unavailable, using default banner settings:', pbError);
-      return defaultSettings;
+      if (!shouldFailoverToFirebase('getQuizBannerSettings', pbError)) {
+        console.warn('PocketBase exam_settings (quiz_banner) unavailable, using default banner settings:', pbError);
+        return defaultSettings;
+      }
     }
   }
 
@@ -2228,9 +2327,16 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
 }
 
 export async function saveQuizBannerSettings(settings: QuizBannerSettings): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseQuizBannerSettings(settings);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseQuizBannerSettings(settings);
+      mirrorToFirestoreBestEffort('exam_settings/quiz_banner', async () => {
+        await setDoc(doc(db!, 'exam_settings', 'quiz_banner'), settings);
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveQuizBannerSettings', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     await setDoc(doc(db, 'exam_settings', 'quiz_banner'), settings);
@@ -2241,14 +2347,16 @@ export async function saveQuizBannerSettings(settings: QuizBannerSettings): Prom
 
 // --- QUIZ ENGINE SERVICES ---
 export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       return isPocketBaseAdminAuthenticated()
         ? await getPocketBaseAdminQuizDefinitions()
         : await fetchPocketBasePublicQuizzes();
     } catch (pbError) {
-      console.error('PocketBase getQuizDefinitions failed:', pbError);
-      return [];
+      if (!shouldFailoverToFirebase('getQuizDefinitions', pbError)) {
+        console.error('PocketBase getQuizDefinitions failed:', pbError);
+        return [];
+      }
     }
   }
 
@@ -2291,14 +2399,16 @@ export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
 }
 
 export async function getQuizDefinition(id: string): Promise<QuizDefinition | null> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       return isPocketBaseAdminAuthenticated()
         ? await getPocketBaseAdminQuizDefinition(id)
         : await fetchPocketBasePublicQuiz(id);
     } catch (pbError) {
-      console.error('PocketBase getQuizDefinition failed:', pbError);
-      return null;
+      if (!shouldFailoverToFirebase('getQuizDefinition', pbError)) {
+        console.error('PocketBase getQuizDefinition failed:', pbError);
+        return null;
+      }
     }
   }
 
@@ -2330,9 +2440,21 @@ export async function getQuizDefinition(id: string): Promise<QuizDefinition | nu
 
 export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
   invalidateReadCache('quiz_definitions');
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseQuizDefinition(quiz);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseQuizDefinition(quiz);
+      mirrorToFirestoreBestEffort(`quiz_definitions/${quiz.id}`, async () => {
+        const createdAtDate = quiz.createdAt ? new Date(quiz.createdAt) : new Date();
+        const cleanQuiz = JSON.parse(JSON.stringify(quiz));
+        await setDoc(doc(db!, 'quiz_definitions', quiz.id), {
+          ...cleanQuiz,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveQuizDefinition', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `quiz_definitions/${quiz.id}`;
@@ -2356,9 +2478,16 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
 
 export async function deleteQuizDefinition(id: string): Promise<void> {
   invalidateReadCache('quiz_definitions');
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseQuizDefinition(id);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseQuizDefinition(id);
+      mirrorToFirestoreBestEffort(`delete quiz_definitions/${id}`, async () => {
+        await deleteDoc(doc(db!, 'quiz_definitions', id));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('deleteQuizDefinition', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `quiz_definitions/${id}`;
@@ -2375,14 +2504,16 @@ export async function deleteQuizDefinition(id: string): Promise<void> {
 }
 
 export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       return isPocketBaseAdminAuthenticated()
         ? await getPocketBaseAdminQuizAttempt(id)
         : await fetchPocketBaseQuizAttemptViaHook(id);
     } catch (pbError) {
-      console.error('PocketBase getQuizAttempt failed:', pbError);
-      return null;
+      if (!shouldFailoverToFirebase('getQuizAttempt', pbError)) {
+        console.error('PocketBase getQuizAttempt failed:', pbError);
+        return null;
+      }
     }
   }
   await ensureConnection();
@@ -2412,12 +2543,24 @@ export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
 }
 
 export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt | void> {
-  if (isPocketBaseEnabled()) {
-    if (isPocketBaseAdminAuthenticated()) {
-      await savePocketBaseAdminQuizAttempt(attempt);
-      return attempt;
+  if (shouldTryPocketBase()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        await savePocketBaseAdminQuizAttempt(attempt);
+        mirrorToFirestoreBestEffort(`quiz_attempts/${attempt.id}`, async () => {
+          const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
+          const cleanAttempt = JSON.parse(JSON.stringify(attempt));
+          await setDoc(doc(db!, 'quiz_attempts', attempt.id), {
+            ...cleanAttempt,
+            lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate),
+          });
+        });
+        return attempt;
+      }
+      return await savePocketBaseQuizAttemptViaHook(attempt);
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveQuizAttempt', pbError)) throw pbError;
     }
-    return await savePocketBaseQuizAttemptViaHook(attempt);
   }
   if (!useSimulation && db) {
     const path = `quiz_attempts/${attempt.id}`;
@@ -2440,9 +2583,16 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt
 }
 
 export async function deleteQuizAttempt(id: string): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseAdminQuizAttempt(id);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseAdminQuizAttempt(id);
+      mirrorToFirestoreBestEffort(`delete quiz_attempts/${id}`, async () => {
+        await deleteDoc(doc(db!, 'quiz_attempts', id));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('deleteQuizAttempt', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = `quiz_attempts/${id}`;
@@ -2459,12 +2609,16 @@ export async function deleteQuizAttempt(id: string): Promise<void> {
 }
 
 export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list quiz_attempts.');
       return [];
     }
-    return await getPocketBaseAdminQuizAttempts(quizId);
+    try {
+      return await getPocketBaseAdminQuizAttempts(quizId);
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getAllQuizAttempts', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -2495,13 +2649,17 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
 }
 
 export async function saveHelplineRequest(requestData: HelplineRequest): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    if (isPocketBaseAdminAuthenticated()) {
-      await savePocketBaseAdminHelplineRequest(requestData);
-    } else {
-      await submitPocketBaseHelplineViaHook(requestData);
+  if (shouldTryPocketBase()) {
+    try {
+      if (isPocketBaseAdminAuthenticated()) {
+        await savePocketBaseAdminHelplineRequest(requestData);
+      } else {
+        await submitPocketBaseHelplineViaHook(requestData);
+      }
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveHelplineRequest', pbError)) throw pbError;
     }
-    return;
   }
   if (!useSimulation && db) {
     const path = 'helpline_requests';
@@ -2525,12 +2683,16 @@ export async function saveHelplineRequest(requestData: HelplineRequest): Promise
 }
 
 export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list helpline_requests.');
       return [];
     }
-    return await getPocketBaseAdminHelplineRequests();
+    try {
+      return await getPocketBaseAdminHelplineRequests();
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getAllHelplineRequests', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -2561,12 +2723,16 @@ export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
 }
 
 export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list consolidated_grades.');
       return [];
     }
-    return await getPocketBaseAdminConsolidatedGrades();
+    try {
+      return await getPocketBaseAdminConsolidatedGrades();
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getConsolidatedGrades', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -2604,9 +2770,19 @@ export async function getConsolidatedGrades(): Promise<ConsolidatedGrade[]> {
 }
 
 export async function saveConsolidatedGrade(grade: ConsolidatedGrade): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseConsolidatedGrade(grade);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseConsolidatedGrade(grade);
+      mirrorToFirestoreBestEffort(`consolidated_grades/${grade.id}`, async () => {
+        await setDoc(doc(db!, 'consolidated_grades', grade.id), {
+          ...grade,
+          createdAt: grade.createdAt ? Timestamp.fromDate(new Date(grade.createdAt)) : Timestamp.now(),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveConsolidatedGrade', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
@@ -2630,9 +2806,16 @@ export async function saveConsolidatedGrade(grade: ConsolidatedGrade): Promise<v
 }
 
 export async function removeConsolidatedGrade(id: string): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseConsolidatedGrade(id);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseConsolidatedGrade(id);
+      mirrorToFirestoreBestEffort(`delete consolidated_grades/${id}`, async () => {
+        await deleteDoc(doc(db!, 'consolidated_grades', id));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('removeConsolidatedGrade', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'consolidated_grades';
@@ -2649,11 +2832,16 @@ export async function removeConsolidatedGrade(id: string): Promise<void> {
 }
 
 export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (isPocketBaseAdminAuthenticated()) {
-      return await getPocketBaseAdminOfflineTestSets();
+      try {
+        return await getPocketBaseAdminOfflineTestSets();
+      } catch (pbError) {
+        if (!shouldFailoverToFirebase('getOfflineTestSets', pbError)) throw pbError;
+      }
+    } else {
+      return getCachedPocketBaseStudentOfflineTestSets();
     }
-    return getCachedPocketBaseStudentOfflineTestSets();
   }
 
   await ensureConnection();
@@ -2689,9 +2877,20 @@ export async function getOfflineTestSets(): Promise<OfflineTestSet[]> {
 
 export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void> {
   invalidateReadCache('offline_test_sets');
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseOfflineTestSet(testSet);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseOfflineTestSet(testSet);
+      mirrorToFirestoreBestEffort(`offline_test_sets/${testSet.id}`, async () => {
+        const cleanTestSet = JSON.parse(JSON.stringify(testSet));
+        await setDoc(doc(db!, 'offline_test_sets', testSet.id), {
+          ...cleanTestSet,
+          createdAt: testSet.createdAt || serverTimestamp(),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveOfflineTestSet', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'offline_test_sets';
@@ -2717,9 +2916,16 @@ export async function saveOfflineTestSet(testSet: OfflineTestSet): Promise<void>
 
 export async function removeOfflineTestSet(id: string): Promise<void> {
   invalidateReadCache('offline_test_sets');
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseOfflineTestSet(id);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseOfflineTestSet(id);
+      mirrorToFirestoreBestEffort(`delete offline_test_sets/${id}`, async () => {
+        await deleteDoc(doc(db!, 'offline_test_sets', id));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('removeOfflineTestSet', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'offline_test_sets';
@@ -2736,12 +2942,16 @@ export async function removeOfflineTestSet(id: string): Promise<void> {
 }
 
 export async function getOfflineStudentResults(testSetId?: string): Promise<OfflineStudentResult[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     if (!isPocketBaseAdminAuthenticated()) {
       console.warn('PocketBase Superuser session is required to list offline_student_results.');
       return [];
     }
-    return await getPocketBaseAdminOfflineStudentResults(testSetId);
+    try {
+      return await getPocketBaseAdminOfflineStudentResults(testSetId);
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('getOfflineStudentResults', pbError)) throw pbError;
+    }
   }
   await ensureConnection();
   if (!useSimulation && db) {
@@ -2786,9 +2996,20 @@ export async function getOfflineStudentResults(testSetId?: string): Promise<Offl
 }
 
 export async function saveOfflineStudentResult(result: OfflineStudentResult): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await savePocketBaseOfflineStudentResult(result);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await savePocketBaseOfflineStudentResult(result);
+      mirrorToFirestoreBestEffort(`offline_student_results/${result.id}`, async () => {
+        const cleanResult = JSON.parse(JSON.stringify(result));
+        await setDoc(doc(db!, 'offline_student_results', result.id), {
+          ...cleanResult,
+          createdAt: result.createdAt || serverTimestamp(),
+        });
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('saveOfflineStudentResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'offline_student_results';
@@ -2813,9 +3034,16 @@ export async function saveOfflineStudentResult(result: OfflineStudentResult): Pr
 }
 
 export async function removeOfflineStudentResult(id: string): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await deletePocketBaseOfflineStudentResult(id);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await deletePocketBaseOfflineStudentResult(id);
+      mirrorToFirestoreBestEffort(`delete offline_student_results/${id}`, async () => {
+        await deleteDoc(doc(db!, 'offline_student_results', id));
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('removeOfflineStudentResult', pbError)) throw pbError;
+    }
   }
   if (!useSimulation && db) {
     const path = 'offline_student_results';
@@ -2832,7 +3060,7 @@ export async function removeOfflineStudentResult(id: string): Promise<void> {
 }
 
 export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAttempt[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
         return await getPocketBaseAdminQuizAttemptsByStudent(regNum);
@@ -2840,8 +3068,10 @@ export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAtte
       const portal = await fetchPocketBaseStudentResults(regNum);
       return portal.quizAttempts;
     } catch (pbError) {
-      console.error('PocketBase getQuizAttemptsByStudent failed:', pbError);
-      return [];
+      if (!shouldFailoverToFirebase('getQuizAttemptsByStudent', pbError)) {
+        console.error('PocketBase getQuizAttemptsByStudent failed:', pbError);
+        return [];
+      }
     }
   }
   await ensureConnection();
@@ -2870,7 +3100,7 @@ export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAtte
 }
 
 export async function getOfflineStudentResultsByStudent(regNum: string): Promise<OfflineStudentResult[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
         return await getPocketBaseAdminOfflineStudentResultsByStudent(regNum);
@@ -2878,8 +3108,10 @@ export async function getOfflineStudentResultsByStudent(regNum: string): Promise
       const portal = await fetchPocketBaseStudentResults(regNum);
       return portal.offlineStudentResults;
     } catch (pbError) {
-      console.error('PocketBase getOfflineStudentResultsByStudent failed:', pbError);
-      return [];
+      if (!shouldFailoverToFirebase('getOfflineStudentResultsByStudent', pbError)) {
+        console.error('PocketBase getOfflineStudentResultsByStudent failed:', pbError);
+        return [];
+      }
     }
   }
   await ensureConnection();
@@ -2908,7 +3140,7 @@ export async function getOfflineStudentResultsByStudent(regNum: string): Promise
 }
 
 export async function getConsolidatedGradesByStudent(regNum: string): Promise<ConsolidatedGrade[]> {
-  if (isPocketBaseEnabled()) {
+  if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
         return await getPocketBaseAdminConsolidatedGradesByStudent(regNum);
@@ -2916,8 +3148,10 @@ export async function getConsolidatedGradesByStudent(regNum: string): Promise<Co
       const portal = await fetchPocketBaseStudentResults(regNum);
       return portal.consolidatedGrades;
     } catch (pbError) {
-      console.error('PocketBase getConsolidatedGradesByStudent failed:', pbError);
-      return [];
+      if (!shouldFailoverToFirebase('getConsolidatedGradesByStudent', pbError)) {
+        console.error('PocketBase getConsolidatedGradesByStudent failed:', pbError);
+        return [];
+      }
     }
   }
   await ensureConnection();
@@ -2946,9 +3180,16 @@ export async function getConsolidatedGradesByStudent(regNum: string): Promise<Co
 }
 
 export async function updateOfflineStudentResult(id: string, data: any): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await updatePocketBaseOfflineStudentResult(id, data);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await updatePocketBaseOfflineStudentResult(id, data);
+      mirrorToFirestoreBestEffort(`update offline_student_results/${id}`, async () => {
+        await updateDoc(doc(db!, 'offline_student_results', id), data);
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('updateOfflineStudentResult', pbError)) throw pbError;
+    }
   }
   if (useSimulation || !db) return;
   const docRef = doc(db, 'offline_student_results', id);
@@ -2956,11 +3197,229 @@ export async function updateOfflineStudentResult(id: string, data: any): Promise
 }
 
 export async function updateQuizAttemptRecord(id: string, data: any): Promise<void> {
-  if (isPocketBaseEnabled()) {
-    await updatePocketBaseAdminQuizAttempt(id, data);
-    return;
+  if (shouldTryPocketBase()) {
+    try {
+      await updatePocketBaseAdminQuizAttempt(id, data);
+      mirrorToFirestoreBestEffort(`update quiz_attempts/${id}`, async () => {
+        await updateDoc(doc(db!, 'quiz_attempts', id), data);
+      });
+      return;
+    } catch (pbError) {
+      if (!shouldFailoverToFirebase('updateQuizAttemptRecord', pbError)) throw pbError;
+    }
   }
   if (useSimulation || !db) return;
   const docRef = doc(db, 'quiz_attempts', id);
   await updateDoc(docRef, data);
+}
+
+/**
+ * One-click backup sync: reads all 10 exam & student grade collections from
+ * PocketBase and writes them to Cloud Firestore so Firebase stays up to date
+ * as an automatic failover backup if TrueNAS ever goes offline.
+ */
+export async function syncPocketBaseToFirestoreBackup(
+  onProgress?: (report: ExamGradeSyncReport) => void
+): Promise<{ report: ExamGradeSyncReport; readErrors: Record<string, string> }> {
+  if (!db) {
+    throw new Error('Firebase Firestore is not configured.');
+  }
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('bible_study_force_simulation') === 'true') {
+    throw new Error('Switch out of Local Sandbox Simulator to Live Cloud Firestore before syncing backup to Firebase.');
+  }
+
+  const snapshot = await exportExamsAndGradesFromPocketBase();
+
+  const plan: Array<{
+    name: string;
+    items: any[];
+    getId: (item: any, idx: number) => string;
+    writer: (item: any) => Promise<void>;
+  }> = [
+    {
+      name: 'exam_settings',
+      items: snapshot.quizBanner ? [snapshot.quizBanner] : [],
+      getId: () => 'quiz_banner',
+      writer: async (banner) => {
+        await setDoc(doc(db!, 'exam_settings', 'quiz_banner'), JSON.parse(JSON.stringify(banner)));
+      },
+    },
+    {
+      name: 'exam_secrets',
+      items: snapshot.tomorrowAnswerKey && Object.keys(snapshot.tomorrowAnswerKey).length > 0 ? [snapshot.tomorrowAnswerKey] : [],
+      getId: () => 'tomorrow_answer_key',
+      writer: async (keyMap) => {
+        await setDoc(doc(db!, 'exam_settings', 'tomorrow_answer_key'), { keyMap });
+      },
+    },
+    {
+      name: 'quiz_definitions',
+      items: snapshot.quiz_definitions,
+      getId: (item, i) => String(item?.id || `quiz_${i + 1}`),
+      writer: async (quiz: QuizDefinition) => {
+        const clean = JSON.parse(JSON.stringify(quiz));
+        const createdAtDate = quiz.createdAt ? new Date(quiz.createdAt) : new Date();
+        await setDoc(doc(db!, 'quiz_definitions', quiz.id), {
+          ...clean,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      },
+    },
+    {
+      name: 'offline_test_sets',
+      items: snapshot.offline_test_sets,
+      getId: (item, i) => String(item?.id || `testset_${i + 1}`),
+      writer: async (testSet: OfflineTestSet) => {
+        const clean = JSON.parse(JSON.stringify(testSet));
+        await setDoc(doc(db!, 'offline_test_sets', testSet.id), {
+          ...clean,
+          createdAt: testSet.createdAt || serverTimestamp(),
+        });
+      },
+    },
+    {
+      name: 'offline_student_results',
+      items: snapshot.offline_student_results,
+      getId: (item, i) => String(item?.id || item?.registrationNumber || `offline_res_${i + 1}`),
+      writer: async (result: OfflineStudentResult) => {
+        const clean = JSON.parse(JSON.stringify(result));
+        await setDoc(doc(db!, 'offline_student_results', result.id), {
+          ...clean,
+          createdAt: result.createdAt || serverTimestamp(),
+        });
+      },
+    },
+    {
+      name: 'quiz_attempts',
+      items: snapshot.quiz_attempts,
+      getId: (item, i) => String(item?.id || `${item?.quizId || 'quiz'}_${item?.registrationNumber || i + 1}`),
+      writer: async (attempt: QuizAttempt) => {
+        const clean = JSON.parse(JSON.stringify(attempt));
+        const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
+        await setDoc(doc(db!, 'quiz_attempts', attempt.id), {
+          ...clean,
+          lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate),
+        });
+      },
+    },
+    {
+      name: 'quiz_results',
+      items: snapshot.quiz_results,
+      getId: (item, i) => String(item?.id || item?.registrationNumber || `quiz_res_${i + 1}`),
+      writer: async (result: QuizResult) => {
+        const sanitizedId = (result.id || result.registrationNumber || '').trim();
+        const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
+        await setDoc(doc(db!, 'quiz_results', sanitizedId), {
+          ...JSON.parse(JSON.stringify(result)),
+          id: sanitizedId,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      },
+    },
+    {
+      name: 'tomorrow_exam_results',
+      items: snapshot.tomorrow_exam_results,
+      getId: (item, i) => String(item?.id || item?.registrationNumber || `tomorrow_${i + 1}`),
+      writer: async (result: TomorrowExamResult) => {
+        const sanitizedId = (result.id || result.registrationNumber || '').trim();
+        const createdAtDate = result.createdAt ? new Date(result.createdAt) : new Date();
+        await setDoc(doc(db!, 'tomorrow_exam_results', sanitizedId), {
+          ...JSON.parse(JSON.stringify(result)),
+          id: sanitizedId,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      },
+    },
+    {
+      name: 'consolidated_grades',
+      items: snapshot.consolidated_grades,
+      getId: (item, i) => String(item?.id || item?.registrationNumber || `grade_${i + 1}`),
+      writer: async (grade: ConsolidatedGrade) => {
+        const createdAtDate = grade.createdAt ? new Date(grade.createdAt) : new Date();
+        await setDoc(doc(db!, 'consolidated_grades', grade.id), {
+          ...JSON.parse(JSON.stringify(grade)),
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      },
+    },
+    {
+      name: 'helpline_requests',
+      items: snapshot.helpline_requests,
+      getId: (item, i) => String(item?.id || `hlp_${i + 1}`),
+      writer: async (req: HelplineRequest) => {
+        const createdAtDate = req.createdAt ? new Date(req.createdAt) : new Date();
+        await setDoc(doc(db!, 'helpline_requests', req.id), {
+          ...JSON.parse(JSON.stringify(req)),
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      },
+    },
+  ];
+
+  const perCollection: Record<string, CollectionSyncCount> = {};
+  let totalRecords = 0;
+  for (const step of plan) {
+    totalRecords += step.items.length;
+    perCollection[step.name] = {
+      total: step.items.length,
+      synced: 0,
+      failed: 0,
+      status: step.items.length === 0 ? 'skipped' : 'pending',
+      errors: [],
+    };
+  }
+
+  const buildSnapshot = (activeCollection: string | null): ExamGradeSyncReport => {
+    let totalSynced = 0;
+    let totalFailed = 0;
+    const cloned: Record<string, CollectionSyncCount> = {};
+    for (const [k, v] of Object.entries(perCollection)) {
+      totalSynced += v.synced;
+      totalFailed += v.failed;
+      cloned[k] = { ...v, errors: [...v.errors] };
+    }
+    return {
+      totalRecords,
+      totalSynced,
+      totalFailed,
+      activeCollection,
+      perCollection: cloned,
+    };
+  };
+
+  onProgress?.(buildSnapshot(null));
+
+  for (const step of plan) {
+    const stats = perCollection[step.name];
+    if (step.items.length === 0) continue;
+
+    stats.status = 'syncing';
+    onProgress?.(buildSnapshot(step.name));
+
+    for (let i = 0; i < step.items.length; i++) {
+      const item = step.items[i];
+      const recordId = step.getId(item, i);
+      try {
+        await step.writer(item);
+        stats.synced++;
+      } catch (err: any) {
+        const msg = err?.message || String(err);
+        stats.failed++;
+        stats.lastError = msg;
+        if (stats.errors.length < 15) {
+          stats.errors.push({ recordId, message: msg });
+        }
+      }
+      if ((i + 1) % 5 === 0 || i === step.items.length - 1) {
+        onProgress?.(buildSnapshot(step.name));
+      }
+    }
+
+    stats.status = stats.failed > 0 ? 'error' : 'done';
+    onProgress?.(buildSnapshot(step.name));
+  }
+
+  const finalReport = buildSnapshot(null);
+  onProgress?.(finalReport);
+  return { report: finalReport, readErrors: snapshot.readErrors };
 }
