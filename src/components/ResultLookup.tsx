@@ -330,7 +330,7 @@ const loadHistory = async (regNum: string) => {
 
   
   const handleDownloadHistoryCSV = () => {
-    if (!student || historyRecords.length === 0) return;
+    if (currentUser?.role !== 'admin' || !student || historyRecords.length === 0) return;
     
     let header = 'Date,Exam Title,Internals Breakdown,Score,Max Score\n';
     
@@ -762,15 +762,17 @@ const loadHistory = async (regNum: string) => {
                       <div className="text-center text-xs text-[#5a5a40] py-4 italic">No exam history found for this student.</div>
                     ) : (
                       <div className="space-y-4">
-                        <div className="flex justify-end">
-                          <button 
-                            onClick={handleDownloadHistoryCSV}
-                            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#333] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>Export Transcript</span>
-                          </button>
-                        </div>
+                        {currentUser?.role === 'admin' && (
+                          <div className="flex justify-end">
+                            <button 
+                              onClick={handleDownloadHistoryCSV}
+                              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#333] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              <span>Export Transcript</span>
+                            </button>
+                          </div>
+                        )}
                         <table className="w-full border-collapse text-xs text-left">
                         <thead>
                           <tr className="bg-stone-50 border-b border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
