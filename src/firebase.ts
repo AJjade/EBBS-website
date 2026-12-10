@@ -2648,6 +2648,29 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
   }
 }
 
+/**
+ * Explicitly reads quiz attempts for a single quiz from Firebase Firestore backup
+ * (used only when an admin manually clicks "Check Firebase Backup" in Exam Logs).
+ */
+export async function getFirebaseQuizAttemptsBackup(quizId: string): Promise<QuizAttempt[]> {
+  await ensureConnection();
+  if (useSimulation || !db) {
+    return getSimData<QuizAttempt>('quiz_attempts', []).filter(a => a.quizId === quizId);
+  }
+  const q = query(collection(db, 'quiz_attempts'), where('quizId', '==', quizId));
+  const snapshot = await getDocs(q);
+  const list: QuizAttempt[] = [];
+  snapshot.forEach(docSnap => {
+    const d = docSnap.data();
+    list.push({
+      ...d,
+      id: d.id || docSnap.id,
+      lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
+    } as QuizAttempt);
+  });
+  return list.sort((a, b) => Date.parse(String(b.lastUpdatedAt || 0)) - Date.parse(String(a.lastUpdatedAt || 0)));
+}
+
 export async function saveHelplineRequest(requestData: HelplineRequest): Promise<void> {
   if (shouldTryPocketBase()) {
     try {

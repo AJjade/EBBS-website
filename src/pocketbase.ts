@@ -1245,11 +1245,19 @@ export async function deletePocketBaseOfflineStudentResult(id: string): Promise<
 export async function getPocketBaseAdminQuizAttempts(quizId?: string): Promise<QuizAttempt[]> {
   const client = requireAdminClient('list quiz attempts');
   const options: Record<string, any> = {};
-  if (quizId) {
-    options.filter = client.filter('quizId = {:qId}', { qId: quizId });
+  const cleanQuizId = quizId ? quizId.trim() : '';
+  if (cleanQuizId) {
+    options.filter = client.filter('quizId = {:qId} || legacyId ~ {:prefix}', {
+      qId: cleanQuizId,
+      prefix: `${cleanQuizId}_`,
+    });
   }
   const records = await client.collection('quiz_attempts').getFullList(options);
-  return sortByNewest(records.map(mapPocketBaseQuizAttempt), (item) => item.lastUpdatedAt);
+  const mapped = records.map(mapPocketBaseQuizAttempt);
+  const filtered = cleanQuizId
+    ? mapped.filter((a) => a.quizId === cleanQuizId || String(a.id || '').startsWith(`${cleanQuizId}_`))
+    : mapped;
+  return sortByNewest(filtered, (item) => item.lastUpdatedAt);
 }
 
 export async function getPocketBaseAdminQuizAttempt(id: string): Promise<QuizAttempt | null> {
