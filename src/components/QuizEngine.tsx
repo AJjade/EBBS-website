@@ -127,6 +127,83 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     loadBannerSettings();
   }, []);
 
+  const mergeAndImportPocketBaseLogs = async (
+    quiz: QuizDefinition,
+    currentFirebaseLogs: QuizAttempt[],
+    showStatusNote: boolean
+  ) => {
+    if (!isPocketBaseEnabled() || !isPocketBaseAdminAuthenticated()) return;
+    if (showStatusNote) {
+      setCheckingFirebaseLogs(true);
+      setFirebaseBackupNote('');
+    }
+    try {
+      const pbLogs = await getPocketBaseQuizAttemptsRecovery(quiz.id);
+      if (pbLogs.length === 0) {
+        if (showStatusNote) {
+          setFirebaseBackupNote('Checked PocketBase: no additional attempts found for this quiz.');
+        }
+        return;
+      }
+      const merged = new Map<string, QuizAttempt>();
+      currentFirebaseLogs.forEach((a) => merged.set(a.id, a));
+      const toImportToFirebase: QuizAttempt[] = [];
+      const countAnswered = (a?: QuizAttempt) =>
+        a?.answers
+          ? Object.values(a.answers).filter((v) => v && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK').length
+          : 0;
+      pbLogs.forEach((pb) => {
+        const existing = merged.get(pb.id);
+        const pbHasContent = Boolean(pb.isCompleted) || countAnswered(pb) > 0;
+        if (!pbHasContent) return;
+
+        const pbTime = Date.parse(String(pb.lastUpdatedAt || 0)) || 0;
+        const existingTime = existing ? Date.parse(String(existing.lastUpdatedAt || 0)) || 0 : -1;
+        const pbWinsByCompletion = Boolean(pb.isCompleted) && Boolean(existing && !existing.isCompleted);
+        const existingWinsByCompletion = Boolean(existing?.isCompleted) && !pb.isCompleted;
+        const pbWinsByProgress = !existingWinsByCompletion && !pb.isCompleted && Boolean(existing && !existing.isCompleted) && countAnswered(pb) > countAnswered(existing);
+        const pbWinsByTime = !existingWinsByCompletion && Boolean(existing) && countAnswered(pb) >= countAnswered(existing) && pbTime > existingTime;
+        if (!existing || pbWinsByCompletion || pbWinsByProgress || pbWinsByTime) {
+          merged.set(pb.id, pb);
+          toImportToFirebase.push(pb);
+        }
+      });
+
+      if (toImportToFirebase.length > 0) {
+        const combined = Array.from(merged.values()).sort(
+          (a, b) => (Date.parse(String(b.lastUpdatedAt || 0)) || 0) - (Date.parse(String(a.lastUpdatedAt || 0)) || 0)
+        );
+        setQuizLogs(combined);
+
+        let importedCount = 0;
+        for (const att of toImportToFirebase) {
+          try {
+            await saveQuizAttempt(att);
+            importedCount++;
+          } catch (syncErr) {
+            console.warn(`Failed importing PocketBase attempt ${att.id} into Firebase:`, syncErr);
+          }
+        }
+
+        if (importedCount > 0) {
+          setFirebaseBackupNote(
+            `Auto-imported ${importedCount} attempt(s) from PocketBase into Firebase.`
+          );
+        }
+      } else if (showStatusNote) {
+        setFirebaseBackupNote(`Checked PocketBase: all ${pbLogs.length} record(s) are already up to date in Firebase.`);
+      }
+    } catch (err: any) {
+      if (showStatusNote) {
+        setFirebaseBackupNote(`PocketBase import failed: ${err?.message || String(err)}`);
+      }
+    } finally {
+      if (showStatusNote) {
+        setCheckingFirebaseLogs(false);
+      }
+    }
+  };
+
   const loadQuizLogs = async (quiz: QuizDefinition) => {
     setViewingLogsForQuiz(quiz);
     setQuizLogsError('');
@@ -135,72 +212,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     try {
       const logs = await getAllQuizAttempts(quiz.id);
       setQuizLogs(logs);
+      setLoadingQuizLogs(false);
+      // Silently import any attempts written to PocketBase (e.g. from students on older cached tabs)
+      mergeAndImportPocketBaseLogs(quiz, logs, false).catch(() => {});
     } catch (e: any) {
       console.warn("Failed loading quiz logs:", e);
       setQuizLogsError(e?.message || String(e));
-    } finally {
       setLoadingQuizLogs(false);
     }
   };
 
   const handleImportPocketBaseLogs = async () => {
     if (!viewingLogsForQuiz) return;
-    setCheckingFirebaseLogs(true);
-    setFirebaseBackupNote('');
-    try {
-      const pbLogs = await getPocketBaseQuizAttemptsRecovery(viewingLogsForQuiz.id);
-      if (pbLogs.length === 0) {
-        setFirebaseBackupNote('Checked PocketBase: no additional attempts found for this quiz.');
-        return;
-      }
-      const merged = new Map<string, QuizAttempt>();
-      quizLogs.forEach((a) => merged.set(a.id, a));
-      const toImportToFirebase: QuizAttempt[] = [];
-      const countAnswered = (a?: QuizAttempt) =>
-        a?.answers
-          ? Object.values(a.answers).filter((v) => v && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK').length
-          : 0;
-      pbLogs.forEach((pb) => {
-        const existing = merged.get(pb.id);
-        const pbTime = Date.parse(String(pb.lastUpdatedAt || 0)) || 0;
-        const existingTime = existing ? Date.parse(String(existing.lastUpdatedAt || 0)) || 0 : -1;
-        const pbWinsByCompletion = Boolean(pb.isCompleted) && Boolean(existing && !existing.isCompleted);
-        const existingWinsByCompletion = Boolean(existing?.isCompleted) && !pb.isCompleted;
-        const pbWinsByProgress = !existingWinsByCompletion && !pb.isCompleted && existing && !existing.isCompleted && countAnswered(pb) > countAnswered(existing);
-        const pbWinsByTime = !existingWinsByCompletion && (!existing || (countAnswered(pb) >= countAnswered(existing) && pbTime > existingTime));
-        // Only import meaningful PocketBase attempts (or when no Firebase attempt exists)
-        if ((!existing && (pb.isCompleted || countAnswered(pb) > 0)) || pbWinsByCompletion || pbWinsByProgress || pbWinsByTime) {
-          merged.set(pb.id, pb);
-          toImportToFirebase.push(pb);
-        }
-      });
-      const combined = Array.from(merged.values()).sort(
-        (a, b) => (Date.parse(String(b.lastUpdatedAt || 0)) || 0) - (Date.parse(String(a.lastUpdatedAt || 0)) || 0)
-      );
-      setQuizLogs(combined);
-
-      let importedCount = 0;
-      for (const att of toImportToFirebase) {
-        try {
-          await saveQuizAttempt(att);
-          importedCount++;
-        } catch (syncErr) {
-          console.warn(`Failed importing PocketBase attempt ${att.id} into Firebase:`, syncErr);
-        }
-      }
-
-      if (importedCount > 0) {
-        setFirebaseBackupNote(
-          `Imported ${importedCount} attempt(s) from PocketBase into Firebase.`
-        );
-      } else {
-        setFirebaseBackupNote(`Checked PocketBase: all ${pbLogs.length} record(s) are already up to date in Firebase.`);
-      }
-    } catch (err: any) {
-      setFirebaseBackupNote(`PocketBase import failed: ${err?.message || String(err)}`);
-    } finally {
-      setCheckingFirebaseLogs(false);
-    }
+    await mergeAndImportPocketBaseLogs(viewingLogsForQuiz, quizLogs, true);
   };
 
   const handleUnlockAttempt = async (log: QuizAttempt) => {
