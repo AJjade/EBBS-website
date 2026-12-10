@@ -560,6 +560,13 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
         }
         return e.json(200, lockedOut);
       }
+      const existingAnsObj = existingMapped.answers && typeof existingMapped.answers === "object" ? existingMapped.answers : {};
+      const incomingAnsObj = incoming.answers && typeof incoming.answers === "object" && !Array.isArray(incoming.answers) ? incoming.answers : {};
+      const existingAnsCount = Object.keys(existingAnsObj).filter((k) => existingAnsObj[k] && String(existingAnsObj[k]).trim() !== "" && String(existingAnsObj[k]).trim().toUpperCase() !== "BLANK").length;
+      const incomingAnsCount = Object.keys(incomingAnsObj).filter((k) => incomingAnsObj[k] && String(incomingAnsObj[k]).trim() !== "" && String(incomingAnsObj[k]).trim().toUpperCase() !== "BLANK").length;
+      if (!incoming.isCompleted && incomingAnsCount === 0 && existingAnsCount > 0) {
+        return e.json(200, { attempt: existingMapped, preserved: true });
+      }
     }
 
     // Enforce stopped status unless student override grants access after stop

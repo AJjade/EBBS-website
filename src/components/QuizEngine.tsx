@@ -200,11 +200,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       const merged = new Map<string, QuizAttempt>();
       quizLogs.forEach((a) => merged.set(a.id, a));
       const toSyncToPocketBase: QuizAttempt[] = [];
+      const countAnswered = (a?: QuizAttempt) =>
+        a?.answers
+          ? Object.values(a.answers).filter((v) => v && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK').length
+          : 0;
       fbLogs.forEach((fb) => {
         const existing = merged.get(fb.id);
         const fbTime = Date.parse(String(fb.lastUpdatedAt || 0)) || 0;
         const existingTime = existing ? Date.parse(String(existing.lastUpdatedAt || 0)) || 0 : -1;
-        if (!existing || fbTime > existingTime) {
+        const fbWinsByCompletion = Boolean(fb.isCompleted) && Boolean(existing && !existing.isCompleted);
+        const existingWinsByCompletion = Boolean(existing?.isCompleted) && !fb.isCompleted;
+        const fbWinsByProgress = !existingWinsByCompletion && !fb.isCompleted && existing && !existing.isCompleted && countAnswered(fb) > countAnswered(existing);
+        const fbWinsByTime = !existingWinsByCompletion && (!existing || (countAnswered(fb) >= countAnswered(existing) && fbTime > existingTime));
+        if (!existing || fbWinsByCompletion || fbWinsByProgress || fbWinsByTime) {
           merged.set(fb.id, fb);
           toSyncToPocketBase.push(fb);
         }
@@ -266,7 +274,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         lastUpdatedAt: new Date().toISOString()
       };
       
-      await saveQuizAttempt(updated);
+      await saveQuizAttempt(updated, { allowOverwriteCompleted: true });
       alert(`Attempt unlocked successfully for ${log.studentName}.`);
       await loadQuizLogs(viewingLogsForQuiz);
     } catch (err) {
@@ -988,7 +996,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     if (q.status === 'stopped' && !studentOverride?.canAccessAfterStop) {
       if (!existing || !existing.isCompleted) {
-         existing = {
+         const stoppedAttempt: QuizAttempt = {
            id: attemptId,
            quizId: q.id,
            registrationNumber: regUpper,
@@ -999,7 +1007,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
            isCompleted: true, // forced completion
            lastUpdatedAt: new Date().toISOString()
          };
-         await saveQuizAttempt(existing);
+         const savedStopped = await saveQuizAttempt(stoppedAttempt);
+         existing = savedStopped || stoppedAttempt;
          alert("This exam has been stopped. You can only view your result as 0.");
       }
     }
@@ -1008,7 +1017,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       const isUnlimited = q.hasNoTimeLimit || studentOverride?.hasNoTimeLimit;
       const duration = isUnlimited ? 0 : (studentOverride?.durationMinutes ?? q.durationMinutes);
 
-      existing = {
+      const freshAttempt: QuizAttempt = {
         id: attemptId,
         quizId: q.id,
         registrationNumber: regUpper,
@@ -1019,7 +1028,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         isCompleted: false,
         lastUpdatedAt: new Date().toISOString()
       };
-      await saveQuizAttempt(existing);
+      const savedFresh = await saveQuizAttempt(freshAttempt);
+      existing = savedFresh || freshAttempt;
     }
     
     setAttempt(existing);

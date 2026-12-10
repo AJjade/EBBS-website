@@ -2503,12 +2503,79 @@ export async function deleteQuizDefinition(id: string): Promise<void> {
   }
 }
 
+function countAttemptAnswers(answers?: Record<number, string> | Record<string, string>): number {
+  if (!answers || typeof answers !== 'object') return 0;
+  return Object.values(answers).filter(
+    (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK'
+  ).length;
+}
+
+function isAttemptProtectedAgainstOverwrite(
+  existing: QuizAttempt | null | undefined,
+  incoming: QuizAttempt,
+  allowOverwriteCompleted?: boolean
+): boolean {
+  if (!existing || allowOverwriteCompleted) return false;
+  if (existing.isCompleted && !incoming.isCompleted) return true;
+  if (!existing.isCompleted && !incoming.isCompleted) {
+    const existingCount = countAttemptAnswers(existing.answers);
+    const incomingCount = countAttemptAnswers(incoming.answers);
+    if (incomingCount === 0 && existingCount > 0) return true;
+  }
+  return false;
+}
+
+async function readSingleFirestoreQuizAttemptSafe(id: string): Promise<QuizAttempt | null> {
+  if (!db) return null;
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('bible_study_force_simulation') === 'true') {
+    return null;
+  }
+  try {
+    await ensureConnection();
+    if (useSimulation || !db) return null;
+    const snapshot = await getDoc(doc(db, 'quiz_attempts', id));
+    if (!snapshot.exists()) return null;
+    const d = snapshot.data();
+    return {
+      ...d,
+      lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
+    } as QuizAttempt;
+  } catch {
+    return null;
+  }
+}
+
 export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
   if (shouldTryPocketBase()) {
     try {
-      return isPocketBaseAdminAuthenticated()
+      const pbAttempt = isPocketBaseAdminAuthenticated()
         ? await getPocketBaseAdminQuizAttempt(id)
         : await fetchPocketBaseQuizAttemptViaHook(id);
+
+      // Fast path: PocketBase has a completed attempt or an in-progress attempt with answers (0 Firebase reads).
+      if (pbAttempt && (pbAttempt.isCompleted || countAttemptAnswers(pbAttempt.answers) > 0)) {
+        return pbAttempt;
+      }
+
+      // Single-doc safety fallback: if PocketBase has no record yet (or only a blank 0-answer record),
+      // check Firebase backup once so failover attempts are never lost or restarted as a blank exam.
+      const fbAttempt = await readSingleFirestoreQuizAttemptSafe(id);
+      if (fbAttempt) {
+        const fbIsBetter =
+          !pbAttempt ||
+          fbAttempt.isCompleted ||
+          countAttemptAnswers(fbAttempt.answers) > countAttemptAnswers(pbAttempt.answers);
+        if (fbIsBetter) {
+          if (isPocketBaseAdminAuthenticated()) {
+            savePocketBaseAdminQuizAttempt(fbAttempt).catch((err) => {
+              console.warn(`[Backup Heal] Could not backfill quiz_attempts/${id} to PocketBase:`, err);
+            });
+          }
+          return fbAttempt;
+        }
+      }
+
+      return pbAttempt;
     } catch (pbError) {
       if (!shouldFailoverToFirebase('getQuizAttempt', pbError)) {
         console.error('PocketBase getQuizAttempt failed:', pbError);
@@ -2542,20 +2609,34 @@ export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
   }
 }
 
-export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt | void> {
+export async function saveQuizAttempt(
+  attempt: QuizAttempt,
+  options?: { allowOverwriteCompleted?: boolean }
+): Promise<QuizAttempt | void> {
   if (shouldTryPocketBase()) {
     try {
       if (isPocketBaseAdminAuthenticated()) {
-        await savePocketBaseAdminQuizAttempt(attempt);
-        mirrorToFirestoreBestEffort(`quiz_attempts/${attempt.id}`, async () => {
-          const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
-          const cleanAttempt = JSON.parse(JSON.stringify(attempt));
-          await setDoc(doc(db!, 'quiz_attempts', attempt.id), {
+        const saved = await savePocketBaseAdminQuizAttempt(attempt, options);
+        mirrorToFirestoreBestEffort(`quiz_attempts/${saved.id}`, async () => {
+          if (!saved.isCompleted && !options?.allowOverwriteCompleted) {
+            const existingSnap = await getDoc(doc(db!, 'quiz_attempts', saved.id));
+            if (existingSnap.exists()) {
+              const existingFb = existingSnap.data() as QuizAttempt;
+              if (isAttemptProtectedAgainstOverwrite(existingFb, saved, options?.allowOverwriteCompleted)) {
+                console.warn(`[Firestore Mirror] Refused to overwrite completed/answered attempt "${saved.id}" with an uncompleted attempt.`);
+                return;
+              }
+            }
+          }
+          const lastUpdatedDate = saved.lastUpdatedAt ? new Date(saved.lastUpdatedAt) : new Date();
+          const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = saved;
+          const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
+          await setDoc(doc(db!, 'quiz_attempts', saved.id), {
             ...cleanAttempt,
             lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate),
           });
         });
-        return attempt;
+        return saved;
       }
       return await savePocketBaseQuizAttemptViaHook(attempt);
     } catch (pbError) {
@@ -2566,20 +2647,40 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt
   if (!useSimulation && db) {
     const path = `quiz_attempts/${attempt.id}`;
     try {
+      if (!attempt.isCompleted && !options?.allowOverwriteCompleted) {
+        const existingSnap = await getDoc(doc(db, 'quiz_attempts', attempt.id));
+        if (existingSnap.exists()) {
+          const d = existingSnap.data();
+          const existingAttempt = {
+            ...d,
+            lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
+          } as QuizAttempt;
+          if (isAttemptProtectedAgainstOverwrite(existingAttempt, attempt, options?.allowOverwriteCompleted)) {
+            console.warn(`[Firestore] Blocked overwriting completed/answered attempt "${attempt.id}" with an uncompleted attempt.`);
+            return existingAttempt;
+          }
+        }
+      }
       const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
-      const cleanAttempt = JSON.parse(JSON.stringify(attempt));
+      const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = attempt;
+      const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
       const payload = { ...cleanAttempt, lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate) };
       await setDoc(doc(db, 'quiz_attempts', attempt.id), payload);
+      return attempt;
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
     }
   } else {
     const list = getSimData<QuizAttempt>('quiz_attempts', []);
     const existingIndex = list.findIndex(a => a.id === attempt.id);
+    if (existingIndex >= 0 && isAttemptProtectedAgainstOverwrite(list[existingIndex], attempt, options?.allowOverwriteCompleted)) {
+      return list[existingIndex];
+    }
     const updated = { ...attempt, lastUpdatedAt: attempt.lastUpdatedAt || new Date().toISOString() };
     if (existingIndex >= 0) list[existingIndex] = updated;
     else list.push(updated);
     saveSimData<QuizAttempt>('quiz_attempts', list);
+    return updated;
   }
 }
 
@@ -3319,6 +3420,15 @@ export async function syncPocketBaseToFirestoreBackup(
       items: snapshot.quiz_attempts,
       getId: (item, i) => String(item?.id || `${item?.quizId || 'quiz'}_${item?.registrationNumber || i + 1}`),
       writer: async (attempt: QuizAttempt) => {
+        if (!attempt.isCompleted) {
+          const existingSnap = await getDoc(doc(db!, 'quiz_attempts', attempt.id));
+          if (existingSnap.exists()) {
+            const existingFb = existingSnap.data() as QuizAttempt;
+            if (isAttemptProtectedAgainstOverwrite(existingFb, attempt, false)) {
+              return;
+            }
+          }
+        }
         const clean = JSON.parse(JSON.stringify(attempt));
         const lastUpdatedDate = attempt.lastUpdatedAt ? new Date(attempt.lastUpdatedAt) : new Date();
         await setDoc(doc(db!, 'quiz_attempts', attempt.id), {

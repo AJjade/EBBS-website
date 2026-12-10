@@ -1308,12 +1308,43 @@ export async function getPocketBaseAdminQuizAttemptsByStudent(regNum: string): P
   return sortByNewest(records.map(mapPocketBaseQuizAttempt), (item) => item.lastUpdatedAt);
 }
 
-export async function savePocketBaseAdminQuizAttempt(attempt: QuizAttempt): Promise<void> {
+function countNonEmptyAnswers(answers?: Record<number, string> | Record<string, string>): number {
+  if (!answers || typeof answers !== 'object') return 0;
+  return Object.values(answers).filter((v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK').length;
+}
+
+export async function savePocketBaseAdminQuizAttempt(
+  attempt: QuizAttempt,
+  options?: { allowOverwriteCompleted?: boolean }
+): Promise<QuizAttempt> {
   const client = requireAdminClient('save quiz attempt');
   const legacyId = String(attempt.id || '').trim();
   if (!legacyId) {
     throw new Error('Quiz attempt is missing a valid id.');
   }
+
+  // Defensive guard: never overwrite an already-completed attempt (or an in-progress attempt with saved answers)
+  // with an uncompleted or blank attempt unless the admin explicitly requested an unlock.
+  if (!attempt.isCompleted && !options?.allowOverwriteCompleted) {
+    try {
+      const existing = await getPocketBaseAdminQuizAttempt(legacyId);
+      if (existing) {
+        if (existing.isCompleted) {
+          console.warn(`[PocketBase] Blocked overwriting completed attempt "${legacyId}" with an uncompleted attempt.`);
+          return existing;
+        }
+        const incomingAnswerCount = countNonEmptyAnswers(attempt.answers);
+        const existingAnswerCount = countNonEmptyAnswers(existing.answers);
+        if (incomingAnswerCount === 0 && existingAnswerCount > 0) {
+          console.warn(`[PocketBase] Blocked overwriting in-progress attempt "${legacyId}" (${existingAnswerCount} answers) with a blank attempt.`);
+          return existing;
+        }
+      }
+    } catch {
+      // Ignore lookup error and proceed to save
+    }
+  }
+
   const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = attempt;
   const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
   const payload = {
@@ -1330,6 +1361,7 @@ export async function savePocketBaseAdminQuizAttempt(attempt: QuizAttempt): Prom
   if (attempt.registrationNumber) {
     studentLookupCache.delete(attempt.registrationNumber.trim().toUpperCase());
   }
+  return attempt;
 }
 
 export async function updatePocketBaseAdminQuizAttempt(id: string, patch: Record<string, any>): Promise<void> {
@@ -1343,7 +1375,9 @@ export async function updatePocketBaseAdminQuizAttempt(id: string, patch: Record
     normalizedPatch[k] = v instanceof Date ? v.toISOString() : v;
   }
   const merged = { ...existing, ...normalizedPatch } as QuizAttempt;
-  await savePocketBaseAdminQuizAttempt(merged);
+  await savePocketBaseAdminQuizAttempt(merged, {
+    allowOverwriteCompleted: normalizedPatch.isCompleted === false,
+  });
 }
 
 export async function deletePocketBaseAdminQuizAttempt(id: string): Promise<void> {
@@ -1646,7 +1680,9 @@ export async function syncExamsAndGradesToPocketBase(
       name: 'quiz_attempts',
       items: quizAttempts,
       getId: (item, i) => String(item?.id || `${item?.quizId || 'quiz'}_${item?.registrationNumber || i + 1}`),
-      writer: savePocketBaseAdminQuizAttempt,
+      writer: async (item) => {
+        await savePocketBaseAdminQuizAttempt(item);
+      },
     },
     {
       name: 'quiz_results',
