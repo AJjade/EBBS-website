@@ -456,18 +456,23 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
           );
           const review = buildReviewData(qRec);
           if (review) {
-            // Recompute authoritative score if needed (e.g. legacy attempt)
-            let calcScore = 0;
-            const ansObj = mapped.answers || {};
-            for (let idx = 0; idx < review.questions.length; idx++) {
-              const q = review.questions[idx];
-              const studentAns = ansObj[String(idx)] !== undefined ? ansObj[String(idx)] : ansObj[idx];
-              if (isCorrectAnswerServer(studentAns, q.correctAnswer)) {
-                calcScore += 1;
+            if (typeof mapped.manualScoreOverride === "number") {
+              mapped.score = mapped.manualScoreOverride;
+              mapped.totalMarks = review.questions.length;
+            } else {
+              // Recompute authoritative score if needed (e.g. legacy attempt)
+              let calcScore = 0;
+              const ansObj = mapped.answers || {};
+              for (let idx = 0; idx < review.questions.length; idx++) {
+                const q = review.questions[idx];
+                const studentAns = ansObj[String(idx)] !== undefined ? ansObj[String(idx)] : ansObj[idx];
+                if (isCorrectAnswerServer(studentAns, q.correctAnswer)) {
+                  calcScore += 1;
+                }
               }
+              mapped.score = calcScore;
+              mapped.totalMarks = review.questions.length;
             }
-            mapped.score = calcScore;
-            mapped.totalMarks = review.questions.length;
             out.answerKeys = review.answerKeys;
             out.explanations = review.explanations;
           }

@@ -21,7 +21,11 @@ import {
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
 const getDynamicScore = (attempt: QuizAttempt, quiz: QuizDefinition) => {
-  if (!attempt || !attempt.answers || !quiz || !quiz.questions) return 0;
+  if (!attempt || !quiz || !quiz.questions) return 0;
+  if (typeof attempt.manualScoreOverride === 'number' && !Number.isNaN(attempt.manualScoreOverride)) {
+    return attempt.manualScoreOverride;
+  }
+  if (!attempt.answers) return 0;
   let corr = 0;
   quiz.questions.forEach((q, idx) => {
     if (isCorrectAnswer(attempt.answers[idx], q.correctAnswer)) corr++;
@@ -119,6 +123,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [showPendingStudents, setShowPendingStudents] = useState(false);
   const [adminEditingAttempt, setAdminEditingAttempt] = useState<QuizAttempt | null>(null);
   const [adminEditingAnswers, setAdminEditingAnswers] = useState<Record<number, string>>({});
+  const [adminEditingManualScore, setAdminEditingManualScore] = useState<string>('');
+  const [adminEditingMarkCompleted, setAdminEditingMarkCompleted] = useState<boolean>(true);
 
   // PocketBase Admin session state (for viewing private exam logs, leaderboard, and answer keys)
   const [pbAdminConnected, setPbAdminConnected] = useState<boolean>(() => isPocketBaseAdminAuthenticated());
@@ -344,6 +350,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const handleStartEditAttempt = (log: QuizAttempt) => {
     setAdminEditingAttempt(log);
     setAdminEditingAnswers(log.answers || {});
+    setAdminEditingManualScore(
+      typeof log.manualScoreOverride === 'number' && !Number.isNaN(log.manualScoreOverride)
+        ? String(log.manualScoreOverride)
+        : ''
+    );
+    setAdminEditingMarkCompleted(Boolean(log.isCompleted));
   };
 
   const handleSaveEditAttempt = async () => {
@@ -351,19 +363,46 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     if (!adminEditingAttempt || !quizContext) return;
     try {
       setLoadingQuizLogs(true);
+      const totalQ = quizContext.questions.length;
+      const trimmedManual = adminEditingManualScore.trim();
+      const hasManualScore = trimmedManual !== '';
+      let parsedManualScore: number | undefined = undefined;
+      if (hasManualScore) {
+        const num = Number(trimmedManual);
+        if (Number.isNaN(num) || num < 0 || num > totalQ) {
+          alert(`Please enter a valid score between 0 and ${totalQ}.`);
+          return;
+        }
+        parsedManualScore = num;
+      }
+
       let scoreCount = 0;
       quizContext.questions.forEach((q, idx) => {
         if (isCorrectAnswer(adminEditingAnswers[idx], q.correctAnswer)) {
           scoreCount++;
         }
       });
-      const updatedAttempt = {
+
+      const finalScore = parsedManualScore !== undefined ? parsedManualScore : scoreCount;
+      const finalIsCompleted = parsedManualScore !== undefined ? true : adminEditingMarkCompleted;
+
+      const updatedAttempt: QuizAttempt = {
         ...adminEditingAttempt,
         answers: adminEditingAnswers,
-        score: scoreCount,
-        lastUpdatedAt: adminEditingAttempt.lastUpdatedAt || new Date().toISOString()
+        score: finalScore,
+        totalMarks: totalQ,
+        isCompleted: finalIsCompleted,
+        lastUpdatedAt: new Date().toISOString()
       };
-      await saveQuizAttempt(updatedAttempt);
+      if (parsedManualScore !== undefined) {
+        updatedAttempt.manualScoreOverride = parsedManualScore;
+      } else {
+        delete updatedAttempt.manualScoreOverride;
+      }
+
+      await saveQuizAttempt(updatedAttempt, {
+        allowOverwriteCompleted: !finalIsCompleted && Boolean(adminEditingAttempt.isCompleted),
+      });
       setAdminEditingAttempt(null);
       
       // Update state based on where the override was performed
@@ -1486,13 +1525,19 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     const totalQuestions = activeQuiz.questions.length;
     const answers = attempt.answers || {};
+    const hasManualScore = typeof attempt.manualScoreOverride === 'number' && !Number.isNaN(attempt.manualScoreOverride);
+    const hasRecordedAnswers = Object.values(answers).some((v) => v && v !== 'Blank');
     const hasAnswerKeys = activeQuiz.questions.some((q, idx) => Boolean(getEffectiveAnswerKey(q, idx)));
 
     let corr = 0;
     let wrg = 0;
     let blnk = 0;
 
-    if (hasAnswerKeys) {
+    if (hasManualScore) {
+      corr = Math.max(0, Math.min(attempt.manualScoreOverride as number, totalQuestions));
+      wrg = Math.max(0, totalQuestions - corr);
+      blnk = 0;
+    } else if (hasAnswerKeys) {
       activeQuiz.questions.forEach((q, idx) => {
         const ans = answers[idx];
         const key = getEffectiveAnswerKey(q, idx);
@@ -1584,7 +1629,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           )}
 
           {/* Detailed Question View */}
-          {!isStudentHidingMarks && (
+          {!isStudentHidingMarks && hasManualScore && !hasRecordedAnswers && (
+            <div className="max-w-lg mx-auto mt-6 p-4 bg-[#fcfaf7] border border-[#b87333]/25 rounded-sm text-center">
+              <p className="text-xs text-stone-600 font-sans">
+                Your verified final score ({corr} / {totalQuestions}) has been recorded by the administrator.
+              </p>
+            </div>
+          )}
+          {!isStudentHidingMarks && (!hasManualScore || hasRecordedAnswers) && (
             <div className="text-left mt-8 border-t pt-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
                 <h3 className="font-serif italic text-stone-800">Question Breakdown</h3>
@@ -3744,6 +3796,59 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </button>
             </div>
 
+            {/* Direct Score Override (Quick Restore) */}
+            <div className="mb-5 p-4 bg-amber-50/70 border border-[#b87333]/30 rounded-sm">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="flex-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8a5626] mb-1">
+                    Direct Manual Score Override (Optional)
+                  </label>
+                  <p className="text-xs text-stone-600 mb-2">
+                    Enter a score directly (e.g. <span className="font-mono font-bold">16</span> out of {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.length || 0}) to restore or set the final mark without selecting each question below. Leave blank to grade from selected options.
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      min={0}
+                      max={(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.length || 100}
+                      step="1"
+                      value={adminEditingManualScore}
+                      onChange={(e) => {
+                        setAdminEditingManualScore(e.target.value);
+                        if (e.target.value.trim() !== '') {
+                          setAdminEditingMarkCompleted(true);
+                        }
+                      }}
+                      placeholder="Auto"
+                      className="w-28 px-3 py-1.5 text-sm font-mono font-bold bg-white border border-stone-300 rounded-sm focus:outline-none focus:border-[#b87333]"
+                    />
+                    <span className="text-xs font-mono font-bold text-stone-500">
+                      / {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.length || 0}
+                    </span>
+                    {adminEditingManualScore.trim() !== '' && (
+                      <button
+                        type="button"
+                        onClick={() => setAdminEditingManualScore('')}
+                        className="text-[10px] font-bold uppercase tracking-wider text-stone-500 hover:text-rose-600 underline cursor-pointer"
+                      >
+                        Clear Override
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer select-none bg-white px-3 py-2 border border-stone-200 rounded-sm">
+                  <input
+                    type="checkbox"
+                    checked={adminEditingManualScore.trim() !== '' ? true : adminEditingMarkCompleted}
+                    disabled={adminEditingManualScore.trim() !== ''}
+                    onChange={(e) => setAdminEditingMarkCompleted(e.target.checked)}
+                    className="accent-[#b87333]"
+                  />
+                  <span>Mark Exam as Submitted</span>
+                </label>
+              </div>
+            </div>
+
             <div className="space-y-4">
               {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.map((q, idx) => (
                 <div key={idx} className="p-4 bg-white border border-stone-200 rounded-sm">
@@ -4133,21 +4238,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                                 log.studentName || 
                                                 'Unknown Student';
 
-                            // Calculate correct answers count out of total
-                            let correctCount = 0;
-                            if (log.answers) {
-                              Object.keys(log.answers).forEach(qIdxStr => {
-                                const idx = parseInt(qIdxStr);
-                                const q = viewingLogsForQuiz?.questions[idx];
-                                if (q) {
-                                  const ans = log.answers[idx];
-                                  if (isCorrectAnswer(ans, q.correctAnswer)) {
-                                    correctCount += 1;
-                                  }
-                                }
-                              });
-                            }
-
+                            // Calculate correct answers count out of total (respecting manual score override)
+                            const correctCount = viewingLogsForQuiz ? getDynamicScore(log, viewingLogsForQuiz) : (log.score || 0);
                             const totalQuestions = viewingLogsForQuiz?.questions.length || 0;
 
                             return (

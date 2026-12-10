@@ -133,6 +133,7 @@ export interface QuizAttempt {
   answers: Record<number, string>; // Maps question index to selected answer option ('A', 'B', 'C', 'D')
   isCompleted: boolean;
   score?: number; // Calculated only when completed
+  manualScoreOverride?: number; // Optional admin-entered score override
   totalMarks?: number;
   lastUpdatedAt: any; // Firestore server timestamp or local Date.now()
   surveyAnswers?: Record<string, string>; // Question ID -> option key
