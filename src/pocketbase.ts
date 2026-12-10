@@ -1025,22 +1025,47 @@ export async function fetchPocketBaseStudentResults(regNum: string): Promise<Stu
 }
 
 export async function fetchPocketBaseQuizAttemptViaHook(attemptId: string): Promise<QuizAttempt | null> {
-  const res = await callPocketBaseHook<{ attempt?: QuizAttempt | null }>('/api/elbethel/quiz-attempt', {
+  const res = await callPocketBaseHook<{
+    attempt?: QuizAttempt | null;
+    answerKeys?: Record<number, string>;
+    explanations?: Record<number, string>;
+  }>('/api/elbethel/quiz-attempt', {
     method: 'POST',
     body: { action: 'get', attemptId: attemptId.trim() },
   });
-  return res.attempt || null;
+  if (!res.attempt) return null;
+  const enriched: QuizAttempt = { ...res.attempt };
+  if (res.answerKeys && typeof res.answerKeys === 'object') {
+    enriched.answerKeys = res.answerKeys;
+  }
+  if (res.explanations && typeof res.explanations === 'object') {
+    enriched.explanations = res.explanations;
+  }
+  return enriched;
 }
 
 export async function savePocketBaseQuizAttemptViaHook(attempt: QuizAttempt): Promise<QuizAttempt> {
-  const res = await callPocketBaseHook<{ attempt: QuizAttempt }>('/api/elbethel/quiz-attempt', {
+  const { answerKeys: _ak, explanations: _ex, ...attemptToSend } = attempt;
+  const res = await callPocketBaseHook<{
+    attempt: QuizAttempt;
+    answerKeys?: Record<number, string>;
+    explanations?: Record<number, string>;
+  }>('/api/elbethel/quiz-attempt', {
     method: 'POST',
-    body: { action: 'save', attempt },
+    body: { action: 'save', attempt: attemptToSend },
   });
   if (attempt.registrationNumber) {
     studentLookupCache.delete(attempt.registrationNumber.trim().toUpperCase());
   }
-  return res.attempt || attempt;
+  const base = res.attempt || attempt;
+  const enriched: QuizAttempt = { ...base };
+  if (res.answerKeys && typeof res.answerKeys === 'object') {
+    enriched.answerKeys = res.answerKeys;
+  }
+  if (res.explanations && typeof res.explanations === 'object') {
+    enriched.explanations = res.explanations;
+  }
+  return enriched;
 }
 
 export async function submitPocketBaseHelplineViaHook(requestData: HelplineRequest): Promise<void> {
@@ -1289,7 +1314,8 @@ export async function savePocketBaseAdminQuizAttempt(attempt: QuizAttempt): Prom
   if (!legacyId) {
     throw new Error('Quiz attempt is missing a valid id.');
   }
-  const cleanAttempt = JSON.parse(JSON.stringify(attempt));
+  const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = attempt;
+  const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
   const payload = {
     legacyId,
     quizId: String(attempt.quizId || 'unknown_quiz').trim(),

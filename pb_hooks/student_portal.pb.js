@@ -414,6 +414,26 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
     return false;
   };
 
+  const buildReviewData = (quizRec) => {
+    if (!quizRec) return null;
+    const quizData = parseData(quizRec);
+    const hideMarks = Boolean(
+      typeof quizData.hideMarksFromStudents === "boolean"
+        ? quizData.hideMarksFromStudents
+        : quizRec.getBool("hideMarksFromStudents")
+    );
+    if (hideMarks) return null;
+    const qs = Array.isArray(quizData.questions) ? quizData.questions : [];
+    const answerKeys = {};
+    const explanations = {};
+    for (let i = 0; i < qs.length; i++) {
+      const q = qs[i] || {};
+      if (q.correctAnswer) answerKeys[i] = String(q.correctAnswer);
+      if (q.explanation) explanations[i] = String(q.explanation);
+    }
+    return { answerKeys: answerKeys, explanations: explanations, questions: qs };
+  };
+
   if (action === "get") {
     const attemptId = String(body.attemptId || "").trim();
     if (!attemptId || attemptId.length > 160 || !/^[A-Za-z0-9_\-\s]+$/.test(attemptId)) {
@@ -425,7 +445,37 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
         "legacyId = {:id} || id = {:id}",
         { id: attemptId }
       );
-      return e.json(200, { attempt: mapAttempt(rec) });
+      const mapped = mapAttempt(rec);
+      const out = { attempt: mapped };
+      if (mapped.isCompleted && mapped.quizId) {
+        try {
+          const qRec = $app.findFirstRecordByFilter(
+            "quiz_definitions",
+            "legacyId = {:id} || id = {:id}",
+            { id: mapped.quizId }
+          );
+          const review = buildReviewData(qRec);
+          if (review) {
+            // Recompute authoritative score if needed (e.g. legacy attempt)
+            let calcScore = 0;
+            const ansObj = mapped.answers || {};
+            for (let idx = 0; idx < review.questions.length; idx++) {
+              const q = review.questions[idx];
+              const studentAns = ansObj[String(idx)] !== undefined ? ansObj[String(idx)] : ansObj[idx];
+              if (isCorrectAnswerServer(studentAns, q.correctAnswer)) {
+                calcScore += 1;
+              }
+            }
+            mapped.score = calcScore;
+            mapped.totalMarks = review.questions.length;
+            out.answerKeys = review.answerKeys;
+            out.explanations = review.explanations;
+          }
+        } catch (_) {
+          // Quiz definition unavailable; still return attempt
+        }
+      }
+      return e.json(200, out);
     } catch (_) {
       return e.json(200, { attempt: null });
     }
@@ -502,7 +552,13 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
     if (existingRec) {
       const existingMapped = mapAttempt(existingRec);
       if (existingMapped.isCompleted) {
-        return e.json(200, { attempt: existingMapped, locked: true });
+        const lockedOut = { attempt: existingMapped, locked: true };
+        const review = buildReviewData(quizRec);
+        if (review) {
+          lockedOut.answerKeys = review.answerKeys;
+          lockedOut.explanations = review.explanations;
+        }
+        return e.json(200, lockedOut);
       }
     }
 
@@ -580,9 +636,17 @@ routerAdd("POST", "/api/elbethel/quiz-attempt", (e) => {
       targetRec.set("data", attemptPayload);
 
       $app.save(targetRec);
-      return e.json(200, { attempt: attemptPayload });
+      const responsePayload = { attempt: attemptPayload };
+      if (isCompleted) {
+        const review = buildReviewData(quizRec);
+        if (review) {
+          responsePayload.answerKeys = review.answerKeys;
+          responsePayload.explanations = review.explanations;
+        }
+      }
+      return e.json(200, responsePayload);
     } catch (err) {
-      return e.json(500, { error: "Failed to save quiz attempt." });
+      return e.json(500, { error: "Failed to save quiz attempt: " + String(err) });
     }
   }
 

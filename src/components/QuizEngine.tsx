@@ -47,6 +47,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   
   // Attempt handling
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
+  const [isSubmittingQuiz, setIsSubmittingQuiz] = useState(false);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const questionCardRef = useRef<HTMLDivElement>(null);
 
@@ -1076,32 +1077,39 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   const handleCompleteQuiz = async (currentAtt?: QuizAttempt) => {
     const attToComplete = currentAtt || attempt;
-    if (!attToComplete || !activeQuiz) return;
-    
-    // Calculate score. 1 mark per question.
-    let score = 0;
-    const answers = attToComplete.answers || {};
-    activeQuiz.questions.forEach((q, idx) => {
-      const ans = answers[idx];
-      if (isCorrectAnswer(ans, q.correctAnswer)) {
-        score += 1;
+    if (!attToComplete || !activeQuiz || isSubmittingQuiz) return;
+
+    setIsSubmittingQuiz(true);
+    try {
+      const answers = attToComplete.answers || {};
+      const hasClientKeys = activeQuiz.questions.some(q => Boolean((q.correctAnswer || '').trim()));
+      let score = 0;
+      if (hasClientKeys) {
+        activeQuiz.questions.forEach((q, idx) => {
+          const ans = answers[idx];
+          if (isCorrectAnswer(ans, q.correctAnswer)) {
+            score += 1;
+          }
+        });
       }
-    });
 
-    const completionMarks = activeQuiz.questions.length;
+      const completionMarks = activeQuiz.questions.length;
 
-    const finalAttempt = {
-      ...attToComplete,
-      isCompleted: true,
-      score,
-      totalMarks: completionMarks,
-      lastUpdatedAt: new Date().toISOString()
-    };
+      const finalAttempt: QuizAttempt = {
+        ...attToComplete,
+        isCompleted: true,
+        score,
+        totalMarks: completionMarks,
+        lastUpdatedAt: new Date().toISOString()
+      };
 
-    setAttempt(finalAttempt);
-    const savedAttempt = await saveQuizAttempt(finalAttempt);
-    if (savedAttempt) {
-      setAttempt(savedAttempt);
+      const savedAttempt = await saveQuizAttempt(finalAttempt);
+      setAttempt(savedAttempt || finalAttempt);
+    } catch (err) {
+      console.error('Failed submitting exam:', err);
+      alert('Could not submit exam. Please check your internet connection and click Finish Exam again.');
+    } finally {
+      setIsSubmittingQuiz(false);
     }
   };
 
@@ -1365,9 +1373,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   ) : (
                     <button 
                       onClick={() => handleCompleteQuiz()}
-                      className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
+                      disabled={isSubmittingQuiz}
+                      className="px-6 py-2 bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60 flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
                     >
-                      <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam / தேர்வை முடிக்கவும்
+                      {isSubmittingQuiz ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> Calculating Score... / மதிப்பெண் கணக்கிடுகிறது...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-4 h-4 mr-2" /> Finish Exam / தேர்வை முடிக்கவும்
+                        </>
+                      )}
                     </button>
                   )}
                 </div>
@@ -1452,20 +1469,39 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   // View: Completed Quiz Results
   if (attempt && activeQuiz && attempt.isCompleted) {
+    const getEffectiveAnswerKey = (q: QuizDefinition['questions'][number], idx: number) =>
+      String(q.correctAnswer || '').trim() || String(attempt.answerKeys?.[idx] || '').trim();
+    const getEffectiveExplanation = (q: QuizDefinition['questions'][number], idx: number) =>
+      String(q.explanation || '').trim() || String(attempt.explanations?.[idx] || '').trim();
+
+    const totalQuestions = activeQuiz.questions.length;
+    const answers = attempt.answers || {};
+    const hasAnswerKeys = activeQuiz.questions.some((q, idx) => Boolean(getEffectiveAnswerKey(q, idx)));
+
     let corr = 0;
     let wrg = 0;
     let blnk = 0;
-    
-    // Recalculate based on requested logic
-    const answers = attempt.answers || {};
-    activeQuiz.questions.forEach((q, idx) => {
-      const ans = answers[idx];
-      if (isCorrectAnswer(ans, q.correctAnswer)) corr++;
-      else if (ans && ans !== 'Blank') wrg++;
-      else blnk++;
-    });
 
-    const totalQuestions = activeQuiz.questions.length;
+    if (hasAnswerKeys) {
+      activeQuiz.questions.forEach((q, idx) => {
+        const ans = answers[idx];
+        const key = getEffectiveAnswerKey(q, idx);
+        if (isCorrectAnswer(ans, key)) corr++;
+        else if (ans && ans !== 'Blank') wrg++;
+        else blnk++;
+      });
+    } else {
+      let answeredCount = 0;
+      activeQuiz.questions.forEach((_, idx) => {
+        const ans = answers[idx];
+        if (ans && ans !== 'Blank') answeredCount++;
+        else blnk++;
+      });
+      const serverScore = typeof attempt.score === 'number' && !Number.isNaN(attempt.score) ? attempt.score : 0;
+      corr = Math.max(0, Math.min(serverScore, totalQuestions));
+      wrg = Math.max(0, answeredCount - corr);
+    }
+
     const isStudentHidingMarks = activeQuiz.hideMarksFromStudents && currentUser?.role !== 'admin';
 
     return (
@@ -1540,13 +1576,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           {/* Detailed Question View */}
           {!isStudentHidingMarks && (
             <div className="text-left mt-8 border-t pt-6">
-              <h3 className="font-serif italic text-stone-800 mb-4">Question Breakdown</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+                <h3 className="font-serif italic text-stone-800">Question Breakdown</h3>
+                {!hasAnswerKeys && (
+                  <span className="text-[11px] font-mono text-[#5a5a40]">
+                    Score graded above • Detailed answer key pending release
+                  </span>
+                )}
+              </div>
               <div className="space-y-4">
                 {activeQuiz.questions.map((q, idx) => {
-                  const answers = attempt.answers || {};
                   const ans = answers[idx];
-                  const isAnswered = ans && ans !== 'Blank';
-                  const isCorrect = isAnswered && isCorrectAnswer(ans, q.correctAnswer);
+                  const isAnswered = Boolean(ans && ans !== 'Blank');
+                  const effectiveKey = getEffectiveAnswerKey(q, idx);
+                  const effectiveExplanation = getEffectiveExplanation(q, idx);
+                  const isCorrect = hasAnswerKeys && isAnswered && isCorrectAnswer(ans, effectiveKey);
                   const studentOverride = activeQuiz.studentOverrides?.[attempt.registrationNumber];
                   const prefLanguage = studentOverride?.language || 'default';
                   const isMl = prefLanguage === 'ml';
@@ -1557,7 +1601,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   let statusStyle = 'bg-rose-100 text-rose-800';
                   let containerStyle = 'bg-rose-50/40 border-rose-200';
 
-                  if (isCorrect) {
+                  if (!hasAnswerKeys) {
+                    if (isAnswered) {
+                      statusLabel = 'Answered / பதிலளிக்கப்பட்டது';
+                      statusStyle = 'bg-[#b87333]/15 text-[#8a5626]';
+                      containerStyle = 'bg-[#fcfaf7] border-stone-200';
+                    } else {
+                      statusLabel = 'Unattended / விடையளிக்கப்படவில்லை';
+                      statusStyle = 'bg-stone-100 text-stone-600';
+                      containerStyle = 'bg-stone-50 border-stone-200';
+                    }
+                  } else if (isCorrect) {
                     statusLabel = 'Correct / சரி';
                     statusStyle = 'bg-emerald-100 text-emerald-800';
                     containerStyle = 'bg-emerald-50/40 border-emerald-200';
@@ -1594,7 +1648,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           if (!optVal) return null;
                           
                           const isStudentAnswer = ans === optKey;
-                          const isOptionCorrect = isCorrectAnswer(optKey, q.correctAnswer);
+                          const isOptionCorrect = hasAnswerKeys && isCorrectAnswer(optKey, effectiveKey);
                           
                           let optionStyle = 'border-stone-200 bg-white/70 text-stone-700';
                           let labelStyle = 'text-stone-400 font-bold';
@@ -1605,9 +1659,15 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             labelStyle = 'text-emerald-700 font-bold';
                             checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
                           } else if (isStudentAnswer) {
-                            optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
-                            labelStyle = 'text-rose-700 font-bold';
-                            checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
+                            if (!hasAnswerKeys) {
+                              optionStyle = 'border-[#b87333] bg-[#b87333]/10 text-[#1a1a1a] shadow-xs';
+                              labelStyle = 'text-[#b87333] font-bold';
+                              checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-[#b87333] text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
+                            } else {
+                              optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
+                              labelStyle = 'text-rose-700 font-bold';
+                              checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-rose-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
+                            }
                           }
                           
                           if (isStudentAnswer && isOptionCorrect) {
@@ -1627,6 +1687,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           );
                         })}
                       </div>
+
+                      {hasAnswerKeys && effectiveExplanation && (
+                        <div className="mt-2 p-2.5 bg-[#fdfaf2] border border-[#b87333]/20 rounded-xs text-[#8a5626] text-xs italic font-serif leading-relaxed">
+                          <span className="font-bold font-sans text-[9.5px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Explanation:</span>
+                          {effectiveExplanation}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

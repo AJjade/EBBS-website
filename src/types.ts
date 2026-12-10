@@ -137,6 +137,8 @@ export interface QuizAttempt {
   lastUpdatedAt: any; // Firestore server timestamp or local Date.now()
   surveyAnswers?: Record<string, string>; // Question ID -> option key
   surveyCompleted?: boolean;
+  answerKeys?: Record<number, string>; // Transient post-submission answer keys from server
+  explanations?: Record<number, string>; // Transient post-submission explanations from server
 }
 
 export interface HelplineRequest {
