@@ -2562,6 +2562,7 @@ export async function saveQuizAttempt(attempt: QuizAttempt): Promise<QuizAttempt
       if (!shouldFailoverToFirebase('saveQuizAttempt', pbError)) throw pbError;
     }
   }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_attempts/${attempt.id}`;
     try {
@@ -2684,6 +2685,7 @@ export async function saveHelplineRequest(requestData: HelplineRequest): Promise
       if (!shouldFailoverToFirebase('saveHelplineRequest', pbError)) throw pbError;
     }
   }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = 'helpline_requests';
     try {

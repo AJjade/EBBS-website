@@ -10,6 +10,7 @@ import {
   loginPocketBaseAdmin,
   subscribePocketBaseAdminAuth,
   formatPocketBaseError,
+  savePocketBaseAdminQuizAttempt,
 } from '../pocketbase';
 import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQuizSurveyQuestion, isCorrectAnswer } from '../types';
 import ForgotRegistration from './ForgotRegistration';
@@ -197,25 +198,48 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       }
       const merged = new Map<string, QuizAttempt>();
       quizLogs.forEach((a) => merged.set(a.id, a));
-      let addedOrUpdated = 0;
+      const toSyncToPocketBase: QuizAttempt[] = [];
       fbLogs.forEach((fb) => {
         const existing = merged.get(fb.id);
         const fbTime = Date.parse(String(fb.lastUpdatedAt || 0)) || 0;
         const existingTime = existing ? Date.parse(String(existing.lastUpdatedAt || 0)) || 0 : -1;
         if (!existing || fbTime > existingTime) {
           merged.set(fb.id, fb);
-          addedOrUpdated++;
+          toSyncToPocketBase.push(fb);
         }
       });
       const combined = Array.from(merged.values()).sort(
         (a, b) => (Date.parse(String(b.lastUpdatedAt || 0)) || 0) - (Date.parse(String(a.lastUpdatedAt || 0)) || 0)
       );
       setQuizLogs(combined);
-      setFirebaseBackupNote(
-        addedOrUpdated > 0
-          ? `Found ${fbLogs.length} record(s) in Firebase backup and merged ${addedOrUpdated} newer/missing attempt(s).`
-          : `Checked Firebase backup: all ${fbLogs.length} backup record(s) are already shown above.`
-      );
+
+      let syncedToPb = 0;
+      let pbSyncFailed = 0;
+      if (toSyncToPocketBase.length > 0 && isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+        for (const att of toSyncToPocketBase) {
+          try {
+            await savePocketBaseAdminQuizAttempt(att);
+            syncedToPb++;
+          } catch (syncErr) {
+            console.warn(`Failed syncing recovered attempt ${att.id} into PocketBase:`, syncErr);
+            pbSyncFailed++;
+          }
+        }
+      }
+
+      if (toSyncToPocketBase.length > 0) {
+        const syncSuffix =
+          syncedToPb > 0
+            ? ` and copied ${syncedToPb} into PocketBase${pbSyncFailed > 0 ? ` (${pbSyncFailed} failed)` : ''}`
+            : pbSyncFailed > 0
+              ? ` (failed to copy ${pbSyncFailed} to PocketBase)`
+              : '';
+        setFirebaseBackupNote(
+          `Found ${fbLogs.length} record(s) in Firebase backup, merged ${toSyncToPocketBase.length} missing/newer attempt(s)${syncSuffix}.`
+        );
+      } else {
+        setFirebaseBackupNote(`Checked Firebase backup: all ${fbLogs.length} backup record(s) are already in PocketBase.`);
+      }
     } catch (err: any) {
       setFirebaseBackupNote(`Firebase backup check failed: ${err?.message || String(err)}`);
     } finally {

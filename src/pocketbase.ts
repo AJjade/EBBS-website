@@ -89,7 +89,7 @@ function toDevProxyUrl(url: string): string | null {
   return null;
 }
 
-const POCKETBASE_REQUEST_TIMEOUT_MS = 8_000;
+const POCKETBASE_REQUEST_TIMEOUT_MS = 15_000;
 const POCKETBASE_OUTAGE_COOLDOWN_MS = 30_000;
 let pocketBaseOutageUntil = 0;
 
