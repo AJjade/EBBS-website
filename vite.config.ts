@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 
 function loadLocalEnvOverrides(): Record<string, string> {
   const envPath = path.resolve(process.cwd(), '.env');
@@ -13,6 +13,95 @@ function loadLocalEnvOverrides(): Record<string, string> {
   } catch {
     return {};
   }
+}
+
+function pocketBaseDevProxyPlugin(targetBaseUrl: string): Plugin {
+  const cleanBase = targetBaseUrl.replace(/\/+$/, '');
+  return {
+    name: 'pocketbase-dev-proxy',
+    configureServer(server) {
+      server.middlewares.use('/pb-api', async (req, res, next) => {
+        if (!cleanBase) return next();
+        const incomingUrl = req.url || '/';
+        const upstreamUrl = `${cleanBase}${incomingUrl.startsWith('/') ? incomingUrl : `/${incomingUrl}`}`;
+        const method = (req.method || 'GET').toUpperCase();
+
+        const headers = new Headers();
+        for (const [key, val] of Object.entries(req.headers)) {
+          const lower = key.toLowerCase();
+          if (
+            lower === 'host' ||
+            lower === 'connection' ||
+            lower === 'content-length' ||
+            lower === 'origin' ||
+            lower === 'referer' ||
+            lower === 'accept-encoding'
+          ) {
+            continue;
+          }
+          if (Array.isArray(val)) {
+            val.forEach((v) => headers.append(key, v));
+          } else if (typeof val === 'string') {
+            headers.set(key, val);
+          }
+        }
+
+        let body: Buffer | undefined;
+        if (method !== 'GET' && method !== 'HEAD') {
+          const chunks: Buffer[] = [];
+          await new Promise<void>((resolve, reject) => {
+            req.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+            req.on('end', () => resolve());
+            req.on('error', reject);
+          });
+          if (chunks.length > 0) {
+            body = Buffer.concat(chunks);
+          }
+        }
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15_000);
+        try {
+          const upstream = await fetch(upstreamUrl, {
+            method,
+            headers,
+            body: body ? new Uint8Array(body) : undefined,
+            signal: controller.signal,
+          });
+          res.statusCode = upstream.status;
+          upstream.headers.forEach((val, key) => {
+            const lower = key.toLowerCase();
+            if (
+              lower === 'content-encoding' ||
+              lower === 'transfer-encoding' ||
+              lower === 'content-length' ||
+              lower === 'connection'
+            ) {
+              return;
+            }
+            res.setHeader(key, val);
+          });
+          const buf = Buffer.from(await upstream.arrayBuffer());
+          res.end(buf);
+        } catch (err: any) {
+          if (!res.headersSent) {
+            res.statusCode = 503;
+            res.setHeader('Content-Type', 'application/json');
+          }
+          res.end(
+            JSON.stringify({
+              code: 503,
+              message: err?.name === 'AbortError'
+                ? 'PocketBase upstream request timed out.'
+                : 'PocketBase upstream is temporarily unreachable.',
+            })
+          );
+        } finally {
+          clearTimeout(timeout);
+        }
+      });
+    },
+  };
 }
 
 export default defineConfig(() => {
@@ -36,7 +125,7 @@ export default defineConfig(() => {
       : (processMode || localMode || 'pocketbase');
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), pocketBaseDevProxyPlugin(effectivePbUrl)],
     define: {
       'import.meta.env.VITE_BACKEND_MODE': JSON.stringify(effectiveBackendMode),
       'import.meta.env.VITE_POCKETBASE_URL': JSON.stringify(effectivePbUrl),
@@ -54,13 +143,6 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      proxy: {
-        '/pb-api': {
-          target: effectivePbUrl,
-          changeOrigin: true,
-          rewrite: (p) => p.replace(/^\/pb-api/, ''),
-        },
-      },
     },
   };
 });

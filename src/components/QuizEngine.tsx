@@ -2,21 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState, deleteQuizAttempt,
-  getAllQuizAttempts, getFirebaseQuizAttemptsBackup, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
+  getAllQuizAttempts, getPocketBaseQuizAttemptsRecovery, getQuizBannerSettings, saveQuizBannerSettings, getAllHelplineRequests
  } from '../firebase';
 import {
   isPocketBaseEnabled,
   isPocketBaseAdminAuthenticated,
-  loginPocketBaseAdmin,
-  subscribePocketBaseAdminAuth,
-  formatPocketBaseError,
-  savePocketBaseAdminQuizAttempt,
 } from '../pocketbase';
 import { QuizDefinition, QuizAttempt, QuizBannerSettings, HelplineRequest, PreQuizSurveyQuestion, isCorrectAnswer } from '../types';
 import ForgotRegistration from './ForgotRegistration';
 import { 
   Play, StopCircle, Clock, CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Save, Key, AlertTriangle, User, Users, Database, BookOpen,
-  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe, Pause, Image as ImageIcon, Upload, Lock
+  Edit, Trash2, Plus, X, Trash, RefreshCw, Globe, Pause, Image as ImageIcon, Upload
 } from 'lucide-react';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 
@@ -126,101 +122,56 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   const [adminEditingManualScore, setAdminEditingManualScore] = useState<string>('');
   const [adminEditingMarkCompleted, setAdminEditingMarkCompleted] = useState<boolean>(true);
 
-  // PocketBase Admin session state (for viewing private exam logs, leaderboard, and answer keys)
-  const [pbAdminConnected, setPbAdminConnected] = useState<boolean>(() => isPocketBaseAdminAuthenticated());
-  const [pbEmail, setPbEmail] = useState('');
-  const [pbPassword, setPbPassword] = useState('');
-  const [pbAuthLoading, setPbAuthLoading] = useState(false);
-  const [pbAuthError, setPbAuthError] = useState('');
-
   useEffect(() => {
     loadQuizzes();
     loadBannerSettings();
-    return subscribePocketBaseAdminAuth((authed) => {
-      setPbAdminConnected(authed);
-      if (authed) {
-        loadQuizzes();
-      }
-    });
   }, []);
 
   const loadQuizLogs = async (quiz: QuizDefinition) => {
     setViewingLogsForQuiz(quiz);
     setQuizLogsError('');
     setFirebaseBackupNote('');
-    if (isPocketBaseEnabled() && !isPocketBaseAdminAuthenticated()) {
-      setQuizLogs([]);
-      setLoadingQuizLogs(false);
-      return;
-    }
     setLoadingQuizLogs(true);
     try {
       const logs = await getAllQuizAttempts(quiz.id);
       setQuizLogs(logs);
     } catch (e: any) {
       console.warn("Failed loading quiz logs:", e);
-      setQuizLogsError(formatPocketBaseError(e));
+      setQuizLogsError(e?.message || String(e));
     } finally {
       setLoadingQuizLogs(false);
     }
   };
 
-  useEffect(() => {
-    if (pbAdminConnected && viewingLogsForQuiz) {
-      loadQuizLogs(viewingLogsForQuiz);
-    }
-  }, [pbAdminConnected]);
-
-  const handlePocketBaseAdminSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPbAuthLoading(true);
-    setPbAuthError('');
-    try {
-      await loginPocketBaseAdmin(pbEmail, pbPassword);
-      setPbPassword('');
-      setPbAdminConnected(true);
-      await loadQuizzes();
-      if (viewingLogsForQuiz) {
-        await loadQuizLogs(viewingLogsForQuiz);
-      }
-      if (isEditingBanner) {
-        await loadHelplineLogs();
-      }
-    } catch (err: any) {
-      setPbAuthError(formatPocketBaseError(err));
-    } finally {
-      setPbAuthLoading(false);
-    }
-  };
-
-  const handleCheckFirebaseBackupLogs = async () => {
+  const handleImportPocketBaseLogs = async () => {
     if (!viewingLogsForQuiz) return;
     setCheckingFirebaseLogs(true);
     setFirebaseBackupNote('');
     try {
-      const fbLogs = await getFirebaseQuizAttemptsBackup(viewingLogsForQuiz.id);
-      if (fbLogs.length === 0) {
-        setFirebaseBackupNote('Checked Firebase backup: no additional attempts found for this quiz.');
+      const pbLogs = await getPocketBaseQuizAttemptsRecovery(viewingLogsForQuiz.id);
+      if (pbLogs.length === 0) {
+        setFirebaseBackupNote('Checked PocketBase: no additional attempts found for this quiz.');
         return;
       }
       const merged = new Map<string, QuizAttempt>();
       quizLogs.forEach((a) => merged.set(a.id, a));
-      const toSyncToPocketBase: QuizAttempt[] = [];
+      const toImportToFirebase: QuizAttempt[] = [];
       const countAnswered = (a?: QuizAttempt) =>
         a?.answers
           ? Object.values(a.answers).filter((v) => v && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'BLANK').length
           : 0;
-      fbLogs.forEach((fb) => {
-        const existing = merged.get(fb.id);
-        const fbTime = Date.parse(String(fb.lastUpdatedAt || 0)) || 0;
+      pbLogs.forEach((pb) => {
+        const existing = merged.get(pb.id);
+        const pbTime = Date.parse(String(pb.lastUpdatedAt || 0)) || 0;
         const existingTime = existing ? Date.parse(String(existing.lastUpdatedAt || 0)) || 0 : -1;
-        const fbWinsByCompletion = Boolean(fb.isCompleted) && Boolean(existing && !existing.isCompleted);
-        const existingWinsByCompletion = Boolean(existing?.isCompleted) && !fb.isCompleted;
-        const fbWinsByProgress = !existingWinsByCompletion && !fb.isCompleted && existing && !existing.isCompleted && countAnswered(fb) > countAnswered(existing);
-        const fbWinsByTime = !existingWinsByCompletion && (!existing || (countAnswered(fb) >= countAnswered(existing) && fbTime > existingTime));
-        if (!existing || fbWinsByCompletion || fbWinsByProgress || fbWinsByTime) {
-          merged.set(fb.id, fb);
-          toSyncToPocketBase.push(fb);
+        const pbWinsByCompletion = Boolean(pb.isCompleted) && Boolean(existing && !existing.isCompleted);
+        const existingWinsByCompletion = Boolean(existing?.isCompleted) && !pb.isCompleted;
+        const pbWinsByProgress = !existingWinsByCompletion && !pb.isCompleted && existing && !existing.isCompleted && countAnswered(pb) > countAnswered(existing);
+        const pbWinsByTime = !existingWinsByCompletion && (!existing || (countAnswered(pb) >= countAnswered(existing) && pbTime > existingTime));
+        // Only import meaningful PocketBase attempts (or when no Firebase attempt exists)
+        if ((!existing && (pb.isCompleted || countAnswered(pb) > 0)) || pbWinsByCompletion || pbWinsByProgress || pbWinsByTime) {
+          merged.set(pb.id, pb);
+          toImportToFirebase.push(pb);
         }
       });
       const combined = Array.from(merged.values()).sort(
@@ -228,35 +179,25 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       );
       setQuizLogs(combined);
 
-      let syncedToPb = 0;
-      let pbSyncFailed = 0;
-      if (toSyncToPocketBase.length > 0 && isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
-        for (const att of toSyncToPocketBase) {
-          try {
-            await savePocketBaseAdminQuizAttempt(att);
-            syncedToPb++;
-          } catch (syncErr) {
-            console.warn(`Failed syncing recovered attempt ${att.id} into PocketBase:`, syncErr);
-            pbSyncFailed++;
-          }
+      let importedCount = 0;
+      for (const att of toImportToFirebase) {
+        try {
+          await saveQuizAttempt(att);
+          importedCount++;
+        } catch (syncErr) {
+          console.warn(`Failed importing PocketBase attempt ${att.id} into Firebase:`, syncErr);
         }
       }
 
-      if (toSyncToPocketBase.length > 0) {
-        const syncSuffix =
-          syncedToPb > 0
-            ? ` and copied ${syncedToPb} into PocketBase${pbSyncFailed > 0 ? ` (${pbSyncFailed} failed)` : ''}`
-            : pbSyncFailed > 0
-              ? ` (failed to copy ${pbSyncFailed} to PocketBase)`
-              : '';
+      if (importedCount > 0) {
         setFirebaseBackupNote(
-          `Found ${fbLogs.length} record(s) in Firebase backup, merged ${toSyncToPocketBase.length} missing/newer attempt(s)${syncSuffix}.`
+          `Imported ${importedCount} attempt(s) from PocketBase into Firebase.`
         );
       } else {
-        setFirebaseBackupNote(`Checked Firebase backup: all ${fbLogs.length} backup record(s) are already in PocketBase.`);
+        setFirebaseBackupNote(`Checked PocketBase: all ${pbLogs.length} record(s) are already up to date in Firebase.`);
       }
     } catch (err: any) {
-      setFirebaseBackupNote(`Firebase backup check failed: ${err?.message || String(err)}`);
+      setFirebaseBackupNote(`PocketBase import failed: ${err?.message || String(err)}`);
     } finally {
       setCheckingFirebaseLogs(false);
     }
@@ -3348,51 +3289,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         )}
       </div>
 
-      {currentUser?.role === 'admin' && isPocketBaseEnabled() && !pbAdminConnected && (
-        <div className="bg-[#fcfaf7] border border-[#b87333]/35 p-5 rounded-sm space-y-3">
-          <div className="flex items-start gap-2.5">
-            <Lock className="w-4 h-4 text-[#b87333] shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-[#1a1a1a]">
-                Admin PocketBase Sign-In (One-Time Per Device)
-              </h3>
-              <p className="text-xs text-[#5a5a40] mt-1 leading-relaxed">
-                Students can take quizzes right now without signing in. Sign in once with your PocketBase admin account below to view Exam Takers / Login Logs, Leaderboards, and Answer Keys on this device.
-              </p>
-            </div>
-          </div>
-          {pbAuthError && (
-            <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 font-mono">
-              {pbAuthError}
-            </div>
-          )}
-          <form onSubmit={handlePocketBaseAdminSignIn} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input
-              type="email"
-              required
-              value={pbEmail}
-              onChange={(e) => setPbEmail(e.target.value)}
-              placeholder="PocketBase admin email"
-              className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
-            />
-            <input
-              type="password"
-              required
-              value={pbPassword}
-              onChange={(e) => setPbPassword(e.target.value)}
-              placeholder="PocketBase admin password"
-              className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
-            />
-            <button
-              type="submit"
-              disabled={pbAuthLoading}
-              className="px-4 py-2 bg-[#b87333] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {pbAuthLoading ? 'Signing In...' : 'Sign In & Remember'}
-            </button>
-          </form>
-        </div>
-      )}
+
 
       {isEditingBanner && currentUser?.role === 'admin' && (
         <div className="bg-white border-2 border-[#b87333]/30 p-6 rounded-sm shadow-sm mb-6 space-y-5">
@@ -4083,52 +3980,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
               {logsSubTab === 'view' ? (
                 <>
-                  {isPocketBaseEnabled() && !pbAdminConnected ? (
-                    <div className="bg-[#fcfaf7] border border-[#b87333]/40 p-6 rounded-sm space-y-4">
-                      <div className="flex items-start gap-3">
-                        <Lock className="w-5 h-5 text-[#b87333] shrink-0 mt-0.5" />
-                        <div>
-                          <h3 className="text-xs font-bold uppercase tracking-widest text-[#1a1a1a]">
-                            PocketBase Admin Sign-In Required to View Exam Logs
-                          </h3>
-                          <p className="text-xs text-[#5a5a40] mt-1 leading-relaxed">
-                            Student exam logs are locked to administrators on your PocketBase server. Sign in once on this device below to load all Exam Takers / Login Logs automatically.
-                          </p>
-                        </div>
-                      </div>
-                      {pbAuthError && (
-                        <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 font-mono">
-                          {pbAuthError}
-                        </div>
-                      )}
-                      <form onSubmit={handlePocketBaseAdminSignIn} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <input
-                          type="email"
-                          required
-                          value={pbEmail}
-                          onChange={(e) => setPbEmail(e.target.value)}
-                          placeholder="PocketBase admin email"
-                          className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
-                        />
-                        <input
-                          type="password"
-                          required
-                          value={pbPassword}
-                          onChange={(e) => setPbPassword(e.target.value)}
-                          placeholder="PocketBase admin password"
-                          className="px-3 py-2 bg-white border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
-                        />
-                        <button
-                          type="submit"
-                          disabled={pbAuthLoading}
-                          className="px-4 py-2 bg-[#b87333] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                          {pbAuthLoading ? 'Signing In...' : 'Sign In & Load Logs'}
-                        </button>
-                      </form>
-                    </div>
-                  ) : (
-                    <>
                   {!loadingQuizLogs && quizLogs.length > 0 && (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                       <div className="bg-stone-50 border border-stone-200 p-3 rounded-sm text-center shadow-xs">
@@ -4151,14 +4002,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           <RefreshCw className="h-3.5 w-3.5" />
                           <span className="text-[9px] uppercase font-bold tracking-wider">Refresh</span>
                         </button>
-                        {isPocketBaseEnabled() && (
+                        {isPocketBaseEnabled() && isPocketBaseAdminAuthenticated() && (
                           <button
                             type="button"
-                            onClick={handleCheckFirebaseBackupLogs}
+                            onClick={handleImportPocketBaseLogs}
                             disabled={checkingFirebaseLogs}
                             className="text-[8.5px] uppercase font-bold tracking-wider text-[#b87333] hover:underline disabled:opacity-50 cursor-pointer"
                           >
-                            {checkingFirebaseLogs ? 'Checking Backup...' : 'Check Firebase Backup'}
+                            {checkingFirebaseLogs ? 'Importing...' : 'Import from PocketBase'}
                           </button>
                         )}
                       </div>
@@ -4203,14 +4054,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         >
                           <RefreshCw className="h-3 w-3" /> Refresh
                         </button>
-                        {isPocketBaseEnabled() && (
+                        {isPocketBaseEnabled() && isPocketBaseAdminAuthenticated() && (
                           <button
                             type="button"
-                            onClick={handleCheckFirebaseBackupLogs}
+                            onClick={handleImportPocketBaseLogs}
                             disabled={checkingFirebaseLogs}
                             className="px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/40 text-[10px] font-bold uppercase tracking-widest rounded-sm cursor-pointer disabled:opacity-50"
                           >
-                            {checkingFirebaseLogs ? 'Checking Firebase Backup...' : 'Check Firebase Backup'}
+                            {checkingFirebaseLogs ? 'Importing...' : 'Import from PocketBase'}
                           </button>
                         )}
                       </div>
@@ -4327,8 +4178,6 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         </tbody>
                       </table>
                     </div>
-                  )}
-                    </>
                   )}
                 </>
               ) : (

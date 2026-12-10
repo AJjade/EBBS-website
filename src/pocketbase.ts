@@ -166,19 +166,25 @@ async function pocketBaseFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   if (useDevProxyFallback && proxyUrl) {
     const res = await fetchWithTimeout(proxyUrl, cleanInit);
     if (res.status < 500) clearPocketBaseOutage();
+    else markPocketBaseOutage();
     return res;
   }
 
   try {
     const res = await fetchWithTimeout(input, cleanInit);
     if (res.status < 500) clearPocketBaseOutage();
+    else markPocketBaseOutage();
     return res;
   } catch (err: any) {
     if (proxyUrl) {
       try {
         const res = await fetchWithTimeout(proxyUrl, cleanInit);
-        useDevProxyFallback = true;
-        if (res.status < 500) clearPocketBaseOutage();
+        if (res.status < 500) {
+          useDevProxyFallback = true;
+          clearPocketBaseOutage();
+        } else {
+          markPocketBaseOutage();
+        }
         return res;
       } catch (proxyErr) {
         throw proxyErr;

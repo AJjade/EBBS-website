@@ -2274,7 +2274,7 @@ export async function importAllData(data: BackupData): Promise<{ successCovers: 
   return { successCovers: covers };
 }
 
-// --- QUIZ BANNER SERVICES ---
+// --- QUIZ BANNER SERVICES (Firebase Firestore Primary for Quiz Portal) ---
 export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
   const defaultSettings: QuizBannerSettings = { 
     enabled: true, 
@@ -2285,28 +2285,21 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
     whatsappMessage: "Hello! I forgot my registration number. Please help me retrieve it.\nMy Name is: \nMy Email is: "
   };
 
-  if (shouldTryPocketBase()) {
-    try {
-      const pbBanner = await getPocketBaseQuizBannerSettings();
-      return pbBanner ? { ...defaultSettings, ...pbBanner } : defaultSettings;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getQuizBannerSettings', pbError)) {
-        console.warn('PocketBase exam_settings (quiz_banner) unavailable, using default banner settings:', pbError);
-        return defaultSettings;
-      }
-    }
-  }
-
+  await ensureConnection();
   if (!useSimulation && db) {
+    const cached = getCachedRead<QuizBannerSettings>('quiz_banner');
+    if (cached) return cached;
     const docRef = doc(db, 'exam_settings', 'quiz_banner');
     try {
       const snapshot = await getDoc(docRef);
       if (snapshot.exists()) {
         const data = snapshot.data();
-        return {
+        const merged = {
           ...defaultSettings,
           ...data
         } as QuizBannerSettings;
+        setCachedRead('quiz_banner', merged);
+        return merged;
       }
       return defaultSettings;
     } catch (e) {
@@ -2327,17 +2320,8 @@ export async function getQuizBannerSettings(): Promise<QuizBannerSettings> {
 }
 
 export async function saveQuizBannerSettings(settings: QuizBannerSettings): Promise<void> {
-  if (shouldTryPocketBase()) {
-    try {
-      await savePocketBaseQuizBannerSettings(settings);
-      mirrorToFirestoreBestEffort('exam_settings/quiz_banner', async () => {
-        await setDoc(doc(db!, 'exam_settings', 'quiz_banner'), settings);
-      });
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('saveQuizBannerSettings', pbError)) throw pbError;
-    }
-  }
+  invalidateReadCache('quiz_banner');
+  await ensureConnection();
   if (!useSimulation && db) {
     await setDoc(doc(db, 'exam_settings', 'quiz_banner'), settings);
   } else {
@@ -2345,21 +2329,8 @@ export async function saveQuizBannerSettings(settings: QuizBannerSettings): Prom
   }
 }
 
-// --- QUIZ ENGINE SERVICES ---
+// --- QUIZ ENGINE SERVICES (Firebase Firestore Primary for Quiz Portal) ---
 export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
-  if (shouldTryPocketBase()) {
-    try {
-      return isPocketBaseAdminAuthenticated()
-        ? await getPocketBaseAdminQuizDefinitions()
-        : await fetchPocketBasePublicQuizzes();
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getQuizDefinitions', pbError)) {
-        console.error('PocketBase getQuizDefinitions failed:', pbError);
-        return [];
-      }
-    }
-  }
-
   await ensureConnection();
   if (!useSimulation && db) {
     const cached = getCachedRead<QuizDefinition[]>('quiz_definitions');
@@ -2399,19 +2370,6 @@ export async function getQuizDefinitions(): Promise<QuizDefinition[]> {
 }
 
 export async function getQuizDefinition(id: string): Promise<QuizDefinition | null> {
-  if (shouldTryPocketBase()) {
-    try {
-      return isPocketBaseAdminAuthenticated()
-        ? await getPocketBaseAdminQuizDefinition(id)
-        : await fetchPocketBasePublicQuiz(id);
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getQuizDefinition', pbError)) {
-        console.error('PocketBase getQuizDefinition failed:', pbError);
-        return null;
-      }
-    }
-  }
-
   await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_definitions/${id}`;
@@ -2440,22 +2398,7 @@ export async function getQuizDefinition(id: string): Promise<QuizDefinition | nu
 
 export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
   invalidateReadCache('quiz_definitions');
-  if (shouldTryPocketBase()) {
-    try {
-      await savePocketBaseQuizDefinition(quiz);
-      mirrorToFirestoreBestEffort(`quiz_definitions/${quiz.id}`, async () => {
-        const createdAtDate = quiz.createdAt ? new Date(quiz.createdAt) : new Date();
-        const cleanQuiz = JSON.parse(JSON.stringify(quiz));
-        await setDoc(doc(db!, 'quiz_definitions', quiz.id), {
-          ...cleanQuiz,
-          createdAt: Timestamp.fromDate(createdAtDate),
-        });
-      });
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('saveQuizDefinition', pbError)) throw pbError;
-    }
-  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_definitions/${quiz.id}`;
     try {
@@ -2478,17 +2421,7 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
 
 export async function deleteQuizDefinition(id: string): Promise<void> {
   invalidateReadCache('quiz_definitions');
-  if (shouldTryPocketBase()) {
-    try {
-      await deletePocketBaseQuizDefinition(id);
-      mirrorToFirestoreBestEffort(`delete quiz_definitions/${id}`, async () => {
-        await deleteDoc(doc(db!, 'quiz_definitions', id));
-      });
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('deleteQuizDefinition', pbError)) throw pbError;
-    }
-  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_definitions/${id}`;
     try {
@@ -2545,55 +2478,58 @@ async function readSingleFirestoreQuizAttemptSafe(id: string): Promise<QuizAttem
   }
 }
 
-export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
-  if (shouldTryPocketBase()) {
-    try {
-      const pbAttempt = isPocketBaseAdminAuthenticated()
-        ? await getPocketBaseAdminQuizAttempt(id)
-        : await fetchPocketBaseQuizAttemptViaHook(id);
-
-      // Fast path: PocketBase has a completed attempt or an in-progress attempt with answers (0 Firebase reads).
-      if (pbAttempt && (pbAttempt.isCompleted || countAttemptAnswers(pbAttempt.answers) > 0)) {
-        return pbAttempt;
-      }
-
-      // Single-doc safety fallback: if PocketBase has no record yet (or only a blank 0-answer record),
-      // check Firebase backup once so failover attempts are never lost or restarted as a blank exam.
-      const fbAttempt = await readSingleFirestoreQuizAttemptSafe(id);
-      if (fbAttempt) {
-        const fbIsBetter =
-          !pbAttempt ||
-          fbAttempt.isCompleted ||
-          countAttemptAnswers(fbAttempt.answers) > countAttemptAnswers(pbAttempt.answers);
-        if (fbIsBetter) {
-          if (isPocketBaseAdminAuthenticated()) {
-            savePocketBaseAdminQuizAttempt(fbAttempt).catch((err) => {
-              console.warn(`[Backup Heal] Could not backfill quiz_attempts/${id} to PocketBase:`, err);
-            });
-          }
-          return fbAttempt;
-        }
-      }
-
-      return pbAttempt;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getQuizAttempt', pbError)) {
-        console.error('PocketBase getQuizAttempt failed:', pbError);
-        return null;
-      }
-    }
+async function readSinglePocketBaseQuizAttemptSafe(id: string): Promise<QuizAttempt | null> {
+  if (!shouldTryPocketBase()) return null;
+  try {
+    return isPocketBaseAdminAuthenticated()
+      ? await getPocketBaseAdminQuizAttempt(id)
+      : await fetchPocketBaseQuizAttemptViaHook(id);
+  } catch {
+    return null;
   }
+}
+
+export async function getQuizAttempt(id: string): Promise<QuizAttempt | null> {
   await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_attempts/${id}`;
     try {
       const docRef = doc(db, 'quiz_attempts', id);
       const snapshot = await getDoc(docRef);
+      let fbAttempt: QuizAttempt | null = null;
       if (snapshot.exists()) {
         const d = snapshot.data();
-        return { ...d, lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt } as QuizAttempt;
+        fbAttempt = {
+          ...d,
+          lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
+        } as QuizAttempt;
       }
-      return null;
+
+      // Fast path: Firebase already has a completed attempt or answered in-progress attempt (instant, 0 PocketBase calls).
+      if (fbAttempt && (fbAttempt.isCompleted || countAttemptAnswers(fbAttempt.answers) > 0)) {
+        return fbAttempt;
+      }
+
+      // One-time recovery bridge: if Firebase has no record (or only a blank 0-answer record),
+      // check PocketBase once so students who already completed an exam on PocketBase (e.g. today) are seamlessly recovered.
+      const pbAttempt = await readSinglePocketBaseQuizAttemptSafe(id);
+      if (pbAttempt) {
+        const pbIsBetter =
+          (!fbAttempt && (pbAttempt.isCompleted || countAttemptAnswers(pbAttempt.answers) > 0)) ||
+          (fbAttempt !== null && (pbAttempt.isCompleted || countAttemptAnswers(pbAttempt.answers) > countAttemptAnswers(fbAttempt.answers)));
+        if (pbIsBetter) {
+          const lastUpdatedDate = pbAttempt.lastUpdatedAt ? new Date(pbAttempt.lastUpdatedAt) : new Date();
+          const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = pbAttempt;
+          const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
+          setDoc(doc(db, 'quiz_attempts', pbAttempt.id), {
+            ...cleanAttempt,
+            lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate),
+          }).catch((err) => console.warn(`[Quiz Recovery] Could not cache PocketBase attempt ${id} in Firestore:`, err));
+          return pbAttempt;
+        }
+      }
+
+      return fbAttempt;
     } catch (e) {
       if (isConnectionError(e)) {
         useSimulation = true;
@@ -2613,36 +2549,6 @@ export async function saveQuizAttempt(
   attempt: QuizAttempt,
   options?: { allowOverwriteCompleted?: boolean }
 ): Promise<QuizAttempt | void> {
-  if (shouldTryPocketBase()) {
-    try {
-      if (isPocketBaseAdminAuthenticated()) {
-        const saved = await savePocketBaseAdminQuizAttempt(attempt, options);
-        mirrorToFirestoreBestEffort(`quiz_attempts/${saved.id}`, async () => {
-          if (!saved.isCompleted && !options?.allowOverwriteCompleted) {
-            const existingSnap = await getDoc(doc(db!, 'quiz_attempts', saved.id));
-            if (existingSnap.exists()) {
-              const existingFb = existingSnap.data() as QuizAttempt;
-              if (isAttemptProtectedAgainstOverwrite(existingFb, saved, options?.allowOverwriteCompleted)) {
-                console.warn(`[Firestore Mirror] Refused to overwrite completed/answered attempt "${saved.id}" with an uncompleted attempt.`);
-                return;
-              }
-            }
-          }
-          const lastUpdatedDate = saved.lastUpdatedAt ? new Date(saved.lastUpdatedAt) : new Date();
-          const { answerKeys: _ak, explanations: _ex, ...attemptWithoutTransient } = saved;
-          const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
-          await setDoc(doc(db!, 'quiz_attempts', saved.id), {
-            ...cleanAttempt,
-            lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate),
-          });
-        });
-        return saved;
-      }
-      return await savePocketBaseQuizAttemptViaHook(attempt);
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('saveQuizAttempt', pbError)) throw pbError;
-    }
-  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_attempts/${attempt.id}`;
@@ -2685,17 +2591,7 @@ export async function saveQuizAttempt(
 }
 
 export async function deleteQuizAttempt(id: string): Promise<void> {
-  if (shouldTryPocketBase()) {
-    try {
-      await deletePocketBaseAdminQuizAttempt(id);
-      mirrorToFirestoreBestEffort(`delete quiz_attempts/${id}`, async () => {
-        await deleteDoc(doc(db!, 'quiz_attempts', id));
-      });
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('deleteQuizAttempt', pbError)) throw pbError;
-    }
-  }
+  await ensureConnection();
   if (!useSimulation && db) {
     const path = `quiz_attempts/${id}`;
     try {
@@ -2708,34 +2604,29 @@ export async function deleteQuizAttempt(id: string): Promise<void> {
     const filtered = list.filter(a => a.id !== id);
     saveSimData<QuizAttempt>('quiz_attempts', filtered);
   }
+  // Best-effort cleanup in PocketBase if admin is signed in so a reset attempt does not resurface via recovery
+  if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
+    deletePocketBaseAdminQuizAttempt(id).catch(() => {});
+  }
 }
 
 export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
-  if (shouldTryPocketBase()) {
-    if (!isPocketBaseAdminAuthenticated()) {
-      console.warn('PocketBase Superuser session is required to list quiz_attempts.');
-      return [];
-    }
-    try {
-      return await getPocketBaseAdminQuizAttempts(quizId);
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getAllQuizAttempts', pbError)) throw pbError;
-    }
-  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = 'quiz_attempts';
     try {
-      const q = query(collection(db, path), orderBy('lastUpdatedAt', 'desc'));
+      const q = query(collection(db, path), where('quizId', '==', quizId), limit(500));
       const snapshot = await getDocs(q);
       const list: QuizAttempt[] = [];
-      snapshot.forEach(doc => {
-        const d = doc.data();
-        if (d.quizId === quizId) {
-          list.push({ ...d, lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt } as QuizAttempt);
-        }
+      snapshot.forEach(docSnap => {
+        const d = docSnap.data();
+        list.push({
+          ...d,
+          id: d.id || docSnap.id,
+          lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
+        } as QuizAttempt);
       });
-      return list;
+      return list.sort((a, b) => (Date.parse(String(b.lastUpdatedAt || 0)) || 0) - (Date.parse(String(a.lastUpdatedAt || 0)) || 0));
     } catch (e) {
       if (isConnectionError(e)) {
         useSimulation = true;
@@ -2751,41 +2642,23 @@ export async function getAllQuizAttempts(quizId: string): Promise<QuizAttempt[]>
 }
 
 /**
- * Explicitly reads quiz attempts for a single quiz from Firebase Firestore backup
- * (used only when an admin manually clicks "Check Firebase Backup" in Exam Logs).
+ * Explicitly reads quiz attempts for a single quiz from Firebase Firestore backup.
  */
 export async function getFirebaseQuizAttemptsBackup(quizId: string): Promise<QuizAttempt[]> {
-  await ensureConnection();
-  if (useSimulation || !db) {
-    return getSimData<QuizAttempt>('quiz_attempts', []).filter(a => a.quizId === quizId);
+  return getAllQuizAttempts(quizId);
+}
+
+/**
+ * Optionally pulls quiz attempts saved earlier in PocketBase (for admin one-click import into Firebase).
+ */
+export async function getPocketBaseQuizAttemptsRecovery(quizId: string): Promise<QuizAttempt[]> {
+  if (!isPocketBaseEnabled() || !isPocketBaseAdminAuthenticated()) {
+    return [];
   }
-  const q = query(collection(db, 'quiz_attempts'), where('quizId', '==', quizId));
-  const snapshot = await getDocs(q);
-  const list: QuizAttempt[] = [];
-  snapshot.forEach(docSnap => {
-    const d = docSnap.data();
-    list.push({
-      ...d,
-      id: d.id || docSnap.id,
-      lastUpdatedAt: d.lastUpdatedAt?.toDate?.() ? d.lastUpdatedAt.toDate().toISOString() : d.lastUpdatedAt,
-    } as QuizAttempt);
-  });
-  return list.sort((a, b) => Date.parse(String(b.lastUpdatedAt || 0)) - Date.parse(String(a.lastUpdatedAt || 0)));
+  return await getPocketBaseAdminQuizAttempts(quizId);
 }
 
 export async function saveHelplineRequest(requestData: HelplineRequest): Promise<void> {
-  if (shouldTryPocketBase()) {
-    try {
-      if (isPocketBaseAdminAuthenticated()) {
-        await savePocketBaseAdminHelplineRequest(requestData);
-      } else {
-        await submitPocketBaseHelplineViaHook(requestData);
-      }
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('saveHelplineRequest', pbError)) throw pbError;
-    }
-  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = 'helpline_requests';
@@ -2809,22 +2682,11 @@ export async function saveHelplineRequest(requestData: HelplineRequest): Promise
 }
 
 export async function getAllHelplineRequests(): Promise<HelplineRequest[]> {
-  if (shouldTryPocketBase()) {
-    if (!isPocketBaseAdminAuthenticated()) {
-      console.warn('PocketBase Superuser session is required to list helpline_requests.');
-      return [];
-    }
-    try {
-      return await getPocketBaseAdminHelplineRequests();
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getAllHelplineRequests', pbError)) throw pbError;
-    }
-  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = 'helpline_requests';
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
       const snapshot = await getDocs(q);
       const list: HelplineRequest[] = [];
       snapshot.forEach(doc => {
@@ -3186,20 +3048,6 @@ export async function removeOfflineStudentResult(id: string): Promise<void> {
 }
 
 export async function getQuizAttemptsByStudent(regNum: string): Promise<QuizAttempt[]> {
-  if (shouldTryPocketBase()) {
-    try {
-      if (isPocketBaseAdminAuthenticated()) {
-        return await getPocketBaseAdminQuizAttemptsByStudent(regNum);
-      }
-      const portal = await fetchPocketBaseStudentResults(regNum);
-      return portal.quizAttempts;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('getQuizAttemptsByStudent', pbError)) {
-        console.error('PocketBase getQuizAttemptsByStudent failed:', pbError);
-        return [];
-      }
-    }
-  }
   await ensureConnection();
   if (!useSimulation && db) {
     const path = 'quiz_attempts';
@@ -3323,17 +3171,7 @@ export async function updateOfflineStudentResult(id: string, data: any): Promise
 }
 
 export async function updateQuizAttemptRecord(id: string, data: any): Promise<void> {
-  if (shouldTryPocketBase()) {
-    try {
-      await updatePocketBaseAdminQuizAttempt(id, data);
-      mirrorToFirestoreBestEffort(`update quiz_attempts/${id}`, async () => {
-        await updateDoc(doc(db!, 'quiz_attempts', id), data);
-      });
-      return;
-    } catch (pbError) {
-      if (!shouldFailoverToFirebase('updateQuizAttemptRecord', pbError)) throw pbError;
-    }
-  }
+  await ensureConnection();
   if (useSimulation || !db) return;
   const docRef = doc(db, 'quiz_attempts', id);
   await updateDoc(docRef, data);
