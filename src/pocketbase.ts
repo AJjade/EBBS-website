@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+﻿/// <reference types="vite/client" />
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -89,7 +89,7 @@ function toDevProxyUrl(url: string): string | null {
   return null;
 }
 
-const POCKETBASE_REQUEST_TIMEOUT_MS = 15_000;
+const POCKETBASE_REQUEST_TIMEOUT_MS = 30_000;
 const POCKETBASE_OUTAGE_COOLDOWN_MS = 30_000;
 let pocketBaseOutageUntil = 0;
 
@@ -144,10 +144,25 @@ function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise
     return fetch(input, init);
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), POCKETBASE_REQUEST_TIMEOUT_MS);
-  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
-    clearTimeout(timer);
-  });
+  let didTimeout = false;
+  const timer = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, POCKETBASE_REQUEST_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal })
+    .catch((err: any) => {
+      if (didTimeout) {
+        const timeoutErr = new Error(
+          `PocketBase request timed out after ${POCKETBASE_REQUEST_TIMEOUT_MS / 1000}s. Check that TrueNAS and Tailscale are reachable.`
+        );
+        timeoutErr.name = 'TimeoutError';
+        throw timeoutErr;
+      }
+      throw err;
+    })
+    .finally(() => {
+      clearTimeout(timer);
+    });
 }
 
 /**
