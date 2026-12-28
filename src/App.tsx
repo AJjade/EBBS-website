@@ -207,8 +207,8 @@ export default function App() {
               <div className="book-spine-rib" />
               <div className="book-spine-rib" />
             </div>
-            <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] font-serif tracking-[0.35em] uppercase text-[#e7c48c]/85 font-bold">
-              EBBS Exegesis Folio
+            <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] font-mono tracking-[0.35em] uppercase text-[#7cd2f4]/90 font-bold">
+              EBBS · DIGITAL CODEX
             </div>
             <div className="w-full space-y-3">
               <div className="book-spine-rib" />
