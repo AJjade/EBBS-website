@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300..900;1,300..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300..900;1,300..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -124,6 +124,104 @@ body {
     mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0) 82%);
     -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0) 82%);
   }
+}
+
+/* ==========================================================================
+   3D Super Book & Illuminated Folio Interface
+   ========================================================================== */
+body {
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(184, 115, 51, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgba(43, 26, 16, 0.06) 0%, transparent 65%);
+}
+
+.book-stage {
+  perspective: 2400px;
+}
+
+.book-folio {
+  position: relative;
+  transform-style: preserve-3d;
+  background: linear-gradient(135deg, #2b1a10 0%, #3d2618 50%, #24150c 100%);
+  border: 1px solid rgba(184, 115, 51, 0.45);
+  box-shadow:
+    0 30px 64px -18px rgba(26, 18, 11, 0.42),
+    0 12px 26px -10px rgba(26, 18, 11, 0.24),
+    inset 0 1px 0 rgba(255, 232, 196, 0.16);
+}
+
+.book-spine {
+  background: linear-gradient(
+    90deg,
+    #1c1008 0%,
+    #3a2315 28%,
+    #4c301e 52%,
+    #2d1b10 82%,
+    #190e07 100%
+  );
+  border-right: 1px solid rgba(184, 115, 51, 0.38);
+  box-shadow:
+    inset -6px 0 14px rgba(0, 0, 0, 0.45),
+    inset 2px 0 4px rgba(255, 224, 180, 0.08);
+}
+
+.book-spine-rib {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 226, 178, 0.24) 0%,
+    rgba(184, 115, 51, 0.6) 45%,
+    rgba(18, 10, 5, 0.72) 100%
+  );
+  border-top: 1px solid rgba(255, 226, 178, 0.16);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+.parchment-deck {
+  position: relative;
+  background-color: #fcfaf7;
+  background-image:
+    radial-gradient(rgba(184, 115, 51, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 28, 14, 0.09) 0%, rgba(252, 250, 247, 0) 4%);
+  background-size: 20px 20px, 100% 100%;
+  box-shadow:
+    4px 4px 0 -1px #f3ede2,
+    5px 5px 0 -1px #d9ccb8,
+    8px 8px 0 -2px #efe7d8,
+    9px 9px 0 -2px #cbbba2,
+    12px 12px 0 -3px #ebe1cf,
+    13px 13px 0 -3px #bfae93,
+    inset 20px 0 34px -18px rgba(45, 28, 14, 0.22);
+}
+
+.parchment-page-3d {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transform-origin: left center;
+}
+
+.bookmark-ribbon {
+  position: absolute;
+  top: -2px;
+  right: 24px;
+  width: 24px;
+  height: 52px;
+  background: linear-gradient(180deg, #8b261d 0%, #b87333 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.folio-card-3d {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.folio-card-3d:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 20px -10px rgba(45, 28, 14, 0.22),
+    0 2px 6px rgba(184, 115, 51, 0.14);
 }
 
 
