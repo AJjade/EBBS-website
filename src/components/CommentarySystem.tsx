@@ -1,10 +1,11 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Filter, Edit, Trash2, BookOpen, Tag, Calendar, User, Eye, EyeOff, Bold, Italic, Heading, Quote, List, Landmark } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Search, Plus, Filter, Edit, Trash2, BookOpen, Tag, Calendar, User, Eye, EyeOff, Bold, Italic, Heading, Quote, List, Landmark, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Post } from '../types';
 import { getPosts, savePost, removePost, SimulatedUserState } from '../firebase';
 
@@ -125,6 +126,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
   const [languageMode, setLanguageMode] = useState<'en' | 'ta' | 'dual'>('en');
   const [audienceMode, setAudienceMode] = useState<'kids' | 'all'>('all');
   const [mobileView, setMobileView] = useState<'list' | 'reader'>('list');
+  const [flipDirection, setFlipDirection] = useState<1 | -1>(1);
   
   // Editor States
   const [isEditing, setIsEditing] = useState(false);
@@ -462,10 +464,10 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   setIsEditing(false);
                   setMobileView('reader');
                 }}
-                className={`p-4 border text-left cursor-pointer transition-all ${
+                className={`p-4 border text-left cursor-pointer folio-card-3d ${
                   selectedPost?.id === post.id && !isEditing
-                    ? 'bg-[#f5f5f0] border-l-4 border-l-[#b87333] border-t-[#1a1a1a]/10 border-b-[#1a1a1a]/10 border-r-[#1a1a1a]/10'
-                    : 'bg-white/40 border-[#1a1a1a]/10 hover:bg-white/80 hover:border-slate-300'
+                    ? 'bg-[#f5f5f0] border-l-4 border-l-[#b87333] border-t-[#1a1a1a]/15 border-b-[#1a1a1a]/15 border-r-[#1a1a1a]/15 shadow-sm'
+                    : 'bg-white/60 border-[#1a1a1a]/10 hover:bg-white/95 hover:border-[#b87333]/40'
                 }`}
               >
                 <div className="flex justify-between items-start">
@@ -808,8 +810,21 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
           </form>
         ) : selectedPost ? (
-          /* STANDARD TEXT OBSERVER & SCHOLARLY VIEW */
-          <div className="bg-transparent border border-[#1a1a1a]/10 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden" id={`commentary-viewer-${selectedPost.id}`}>
+          /* STANDARD TEXT OBSERVER & SCHOLARLY 3D BOOK VIEW */
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={selectedPost.id}
+              className="parchment-page-3d bg-[#fcfaf7]/90 border border-[#1a1a1a]/15 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(45,28,14,0.2)]"
+              id={`commentary-viewer-${selectedPost.id}`}
+              initial={{ rotateY: flipDirection > 0 ? 24 : -24, opacity: 0 }}
+              animate={{ rotateY: 0, opacity: 1 }}
+              exit={{ rotateY: flipDirection > 0 ? -24 : 24, opacity: 0 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Silk Bookmark Ribbon & Copper Corner Ornaments */}
+              <div className="bookmark-ribbon" aria-hidden="true" />
+              <div className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#b87333]/50" aria-hidden="true" />
+              <div className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#b87333]/50" aria-hidden="true" />
             {/* Mobile Navigation Back Button */}
             <div className="lg:hidden mb-6 pb-4 border-b border-[#1a1a1a]/10">
               <button
@@ -997,13 +1012,57 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
               )}
             </article>
 
-            {/* Dynamic Academic Footnote Panel */}
-            <div className="mt-8 pt-4 border-t border-[#1a1a1a]/10 text-[9px] uppercase tracking-widest text-[#5a5a40] font-sans font-bold flex items-center space-x-2" id="exegesis-footnote">
-              <Landmark className="h-4 w-4 text-[#b87333]" />
-              <span>El-Bethel Apostolic Ministries </span>
+            {/* Dynamic Academic Footnote & 3D Page-Turn Controls */}
+            <div className="mt-8 pt-4 border-t border-[#1a1a1a]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="exegesis-footnote">
+              <div className="text-[9px] uppercase tracking-widest text-[#5a5a40] font-sans font-bold flex items-center space-x-2">
+                <Landmark className="h-4 w-4 text-[#b87333]" />
+                <span>El-Bethel Apostolic Ministries</span>
+              </div>
+
+              {filteredPosts.length > 1 && (() => {
+                const currentIdx = filteredPosts.findIndex((p) => p.id === selectedPost.id);
+                const prevPost = currentIdx > 0 ? filteredPosts[currentIdx - 1] : null;
+                const nextPost = currentIdx >= 0 && currentIdx < filteredPosts.length - 1 ? filteredPosts[currentIdx + 1] : null;
+                return (
+                  <div className="flex items-center space-x-2 font-mono text-[10px]">
+                    <button
+                      type="button"
+                      disabled={!prevPost}
+                      onClick={() => {
+                        if (prevPost) {
+                          setFlipDirection(-1);
+                          setSelectedPost(prevPost);
+                        }
+                      }}
+                      className="inline-flex items-center space-x-1 px-2.5 py-1 border border-[#1a1a1a]/20 bg-[#f5f5f0] hover:bg-[#1a1a1a] hover:text-white disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Prev Page</span>
+                    </button>
+                    <span className="px-2 text-[#5a5a40] font-bold">
+                      {currentIdx >= 0 ? `${currentIdx + 1} / ${filteredPosts.length}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!nextPost}
+                      onClick={() => {
+                        if (nextPost) {
+                          setFlipDirection(1);
+                          setSelectedPost(nextPost);
+                        }
+                      }}
+                      className="inline-flex items-center space-x-1 px-2.5 py-1 border border-[#1a1a1a]/20 bg-[#f5f5f0] hover:bg-[#1a1a1a] hover:text-white disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+                    >
+                      <span>Next Page</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
-          </div>
+          </motion.div>
+          </AnimatePresence>
         ) : (
           <div className="bg-transparent border border-[#1a1a1a]/10 p-16 text-center flex-1 flex flex-col justify-center items-center" id="empty-exegesis">
             <BookOpen className="h-10 w-10 text-[#b87333]/80 mb-3" />
