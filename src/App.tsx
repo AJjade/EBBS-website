@@ -1,9 +1,10 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import Header from './components/Header';
 import CommentarySystem from './components/CommentarySystem';
 import MediaLibrary from './components/MediaLibrary';
@@ -197,10 +198,39 @@ export default function App() {
         </div>
       )}
 
-      {/* 3. Primary Workspace Area */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8" id="app-workspace">
-        <div key={activeTab}>
-          {renderActiveTab()}
+      {/* 3. Primary Workspace Area — 3D Super Book Folio Shell */}
+      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-8 book-stage" id="app-workspace">
+        <div className="book-folio rounded-r-xl rounded-l-md p-1.5 sm:p-2.5 flex">
+          {/* Embossed Leather & Copper Spine (visible on tablet/desktop) */}
+          <aside className="hidden md:flex flex-col justify-between items-center w-10 shrink-0 book-spine rounded-l py-8 select-none" aria-hidden="true">
+            <div className="w-full space-y-3">
+              <div className="book-spine-rib" />
+              <div className="book-spine-rib" />
+            </div>
+            <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] font-serif tracking-[0.35em] uppercase text-[#e7c48c]/85 font-bold">
+              EBBS Exegesis Folio
+            </div>
+            <div className="w-full space-y-3">
+              <div className="book-spine-rib" />
+              <div className="book-spine-rib" />
+            </div>
+          </aside>
+
+          {/* Open Parchment Deck with 3D Page-Turn Transitions */}
+          <div className="flex-1 min-w-0 parchment-deck rounded-r-lg rounded-l-sm md:rounded-l-none p-4 sm:p-6 lg:p-8 overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                className="parchment-page-3d"
+                initial={{ rotateY: -18, opacity: 0, x: -12 }}
+                animate={{ rotateY: 0, opacity: 1, x: 0 }}
+                exit={{ rotateY: 18, opacity: 0, x: 12 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {renderActiveTab()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </main>
 
