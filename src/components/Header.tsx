@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -332,10 +332,12 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   return (
     <header className="w-full flex flex-col" id="app-header">
       
-      {/* Layer 1: Ultimate Hero Brand Banner */}
-      <div className="bg-gradient-to-br from-[#121211] via-[#1f1f1d] to-[#0a0a0a] text-white border-b-2 border-[#b87333]/30 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-md select-none">
-        {/* Subtle gold line accent underlay at the bottom */}
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#b87333]/10 via-[#b87333] to-[#b87333]/10"></div>
+      {/* Layer 1: Futuristic Slate-to-Cyan Luminous Hero Banner */}
+      <div className="bg-gradient-to-br from-[#1e293b] via-[#263a4f] to-[#0c4a6e] text-white border-b border-[#7cd2f4]/30 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-lg select-none">
+        {/* Subtle technical hairline grid & glowing cyan accent */}
+        <div className="pointer-events-none absolute inset-0 opacity-20 bg-[linear-gradient(to_right,rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:64px_64px]" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#5fb8e8]/25 blur-3xl" aria-hidden="true" />
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#7cd2f4] to-transparent"></div>
         
         {/* Left Section: Radiant Academic Seal, Brand Title & Motto Statement */}
         <div className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left max-w-xl">
@@ -430,29 +432,27 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
               </div>
             </div>
 
-            {/* Navigation Tabs (Centered visually) */}
-            <nav className="hidden md:flex space-x-6 lg:space-x-8" id="desktop-nav">
+            {/* Navigation Tabs — Frosted Glass Pill Navbar */}
+            <nav className="hidden md:flex items-center space-x-1 glass-pill-nav rounded-full px-2 py-1" id="desktop-nav">
               {[
-                { id: 'commentary', label: 'Commentary' },
-                { id: 'media', label: 'Library' },
-                { id: 'results', label: 'Student evaluation' },
-                { id: 'quiz', label: 'Quiz' },
-                { id: 'announcements', label: 'Announcements' }
+                { id: 'commentary', label: 'Commentary', num: '.01' },
+                { id: 'media', label: 'Library', num: '.02' },
+                { id: 'results', label: 'Student evaluation', num: '.03' },
+                { id: 'quiz', label: 'Quiz', num: '.04' },
+                { id: 'announcements', label: 'Announcements', num: '.05' }
               ].map(tab => (
                 <button
                   key={tab.id}
                   id={`tab-btn-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`text-[10.5px] font-bold uppercase tracking-widest hover:text-[#b87333] transition-all cursor-pointer relative py-1 ${
+                  className={`px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
                     activeTab === tab.id
-                      ? 'text-white'
-                      : 'text-[#ded9cf]/70'
+                      ? 'bg-white text-[#0f172a] shadow-sm'
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  {tab.label}
-                  {activeTab === tab.id && (
-                    <span className="absolute bottom-[-4px] left-0 right-0 h-[2px] bg-[#b87333]" />
-                  )}
+                  <span className={`font-mono text-[8.5px] ${activeTab === tab.id ? 'text-[#0ea5e9]' : 'text-[#7cd2f4]/70'}`}>{tab.num}</span>
+                  <span>{tab.label}</span>
                 </button>
               ))}
             </nav>
