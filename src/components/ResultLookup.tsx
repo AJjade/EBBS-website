@@ -1,4 +1,4 @@
-import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
+﻿import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download } from 'lucide-react';
@@ -513,25 +513,66 @@ const loadHistory = async (regNum: string) => {
             </div>
           ) : (
             <div className="space-y-8 animate-[fadeIn_0.5s_ease_forwards]">
-              <div id="student-name-area" className="bg-transparent border border-[#1a1a1a]/10 p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start justify-between gap-6 relative overflow-hidden text-center md:text-left">
-                <div className="flex-1">
-                  <div className="inline-block bg-[#1a1a1a] text-white text-[9px] font-bold uppercase tracking-widest px-2 py-1 mb-3">
-                    Verified Candidate
-                  </div>
-                  <h2 className="font-serif italic text-3xl sm:text-4xl font-bold text-[#1a1a1a] mb-1">
-                    {student.name}
-                  </h2>
-                  <div className="font-mono text-[#5a5a40] text-sm tracking-wider uppercase">
-                    Reg. No: <span className="font-bold text-[#1a1a1a]">{student.registrationNumber}</span> · Group {student.group}
+              <div id="student-name-area" className="bg-gradient-to-br from-white via-[#f2f8ff] to-[#e0f2fe] border border-[#38bdf8]/40 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden text-center md:text-left chamfer-card shadow-[0_18px_40px_-16px_rgba(14,165,233,0.28)]">
+                <div className="flex flex-col sm:flex-row items-center gap-5 flex-1">
+                  {/* Animated 3D-Styled Child Student & Star Award Illustration for Kids/Student Marks */}
+                  <motion.div
+                    initial={{ y: 8, opacity: 0, scale: 0.9 }}
+                    animate={{ y: [0, -4, 0], opacity: 1, scale: 1 }}
+                    transition={{ y: { duration: 3.5, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.4 }, scale: { duration: 0.4 } }}
+                    className="w-24 h-24 shrink-0 rounded-2xl bg-gradient-to-br from-[#0f172a] to-[#0c4a6e] border border-[#38bdf8]/50 p-2 shadow-lg flex items-center justify-center relative"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 96 96" className="w-full h-full">
+                      <defs>
+                        <linearGradient id="kidSkin" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#fde68a" />
+                          <stop offset="100%" stopColor="#f59e0b" />
+                        </linearGradient>
+                        <linearGradient id="kidShirt" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38bdf8" />
+                          <stop offset="100%" stopColor="#0284c7" />
+                        </linearGradient>
+                      </defs>
+                      {/* Glowing Halo Ring */}
+                      <circle cx="48" cy="48" r="42" fill="none" stroke="#7dd3fc" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.55" />
+                      {/* Graduation / Study Cap */}
+                      <path d="M26 28 L48 18 L70 28 L48 38 Z" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.5" />
+                      <line x1="68" y1="29" x2="68" y2="41" stroke="#fbbf24" strokeWidth="2" />
+                      <circle cx="68" cy="42" r="2.5" fill="#fbbf24" />
+                      {/* Happy Child Face */}
+                      <circle cx="48" cy="44" r="15" fill="url(#kidSkin)" />
+                      <circle cx="43" cy="42" r="2" fill="#0f172a" />
+                      <circle cx="53" cy="42" r="2" fill="#0f172a" />
+                      <path d="M42 48 Q48 54 54 48" fill="none" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+                      {/* Student Tunic & Open Bible */}
+                      <path d="M28 78 C28 63 68 63 68 78 Z" fill="url(#kidShirt)" />
+                      <path d="M32 66 L48 70 L64 66 L64 82 L48 86 L32 82 Z" fill="#ffffff" stroke="#0284c7" strokeWidth="1.5" />
+                      <line x1="48" y1="70" x2="48" y2="86" stroke="#38bdf8" strokeWidth="1.5" />
+                      {/* Star Award */}
+                      <polygon points="75,54 78,60 84,61 79,65 80,71 75,68 70,71 71,65 66,61 72,60" fill="#fbbf24" stroke="#ffffff" strokeWidth="1" />
+                    </svg>
+                  </motion.div>
+
+                  <div>
+                    <div className="inline-block bg-gradient-to-r from-[#0f172a] to-[#0c4a6e] text-[#7cd2f4] text-[9px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 mb-2.5 rounded-full border border-[#38bdf8]/30">
+                      Verified Candidate
+                    </div>
+                    <h2 className="font-serif italic text-3xl sm:text-4xl font-bold text-[#0f172a] mb-1">
+                      {student.name}
+                    </h2>
+                    <div className="font-mono text-slate-600 text-sm tracking-wider uppercase">
+                      Reg. No: <span className="font-bold text-[#0f172a]">{student.registrationNumber}</span> · Group {student.group}
+                    </div>
                   </div>
                 </div>
                 
                 <div className="flex flex-col items-center">
                   
-<div className="text-[10px] font-bold tracking-[0.2em] uppercase mb-2 text-[#5a5a40] flex items-center justify-center">
+<div className="text-[10px] font-bold tracking-[0.2em] uppercase mb-2 text-slate-600 flex items-center justify-center">
   Total Cumulative Score
   {currentUser?.role === 'admin' && (
-    <button onClick={handleEditOverallClick} className="ml-2 text-[#b87333] hover:text-[#8a2020] transition-colors" title="Edit Total Score">
+    <button onClick={handleEditOverallClick} className="ml-2 text-[#0284c7] hover:text-[#2563eb] transition-colors" title="Edit Total Score">
       <Edit2 className="h-3 w-3" />
     </button>
   )}
@@ -541,7 +582,7 @@ const loadHistory = async (regNum: string) => {
                     initial={{ scale: 0.5 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.5, delay: 0.4 }}
-                    className="font-serif italic font-black flex items-baseline justify-center text-[#b87333]"
+                    className="font-serif italic font-black flex items-baseline justify-center text-[#0284c7]"
                   >
                     <span className="text-5xl sm:text-6xl">{student.totalScore !== undefined ? student.totalScore : ((student.quiz1Mark || 0) + (student.quiz2Mark || 0) + (student.offlineExamMark || 0))}</span>
                     <span className="text-2xl ml-2 opacity-60">/ {student.maxScore || (selectedQuiz?.maxScoreOverride || (selectedQuiz?.questions?.length ? selectedQuiz.questions.length : 50))}</span>
