@@ -318,6 +318,52 @@ const SEED_RESOURCES: Resource[] = [
   }
 ];
 
+const ENDTIME_SECRETS_LIVE_RESOURCES: Resource[] = [
+  { id: 'live-JSjH4J5fEvo', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/JSjH4J5fEvo', createdAt: '2026-12-28T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-R8kbM_6qOcc', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John (Part 2)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/R8kbM_6qOcc', createdAt: '2026-12-27T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-pG2Pt7ph_j4', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John (Part 3)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/pG2Pt7ph_j4', createdAt: '2026-12-26T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-F11daKhMhp4', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John (Part 4)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/F11daKhMhp4', createdAt: '2026-12-25T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-0HzTXexh42E', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John (Part 5)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/0HzTXexh42E', createdAt: '2026-12-24T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-ipHl2IFMkzc', title: 'Study on the book of Ezekiel | Bro. Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/ipHl2IFMkzc', createdAt: '2026-12-23T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-1Cd5Qc6MQ4I', title: 'Study on the book of 1 Samuel | Bro. Arul Judah John (Part 6)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/1Cd5Qc6MQ4I', createdAt: '2026-12-22T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-ITlkQ9czl8M', title: 'Book of Ezekiel | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/ITlkQ9czl8M', createdAt: '2026-12-21T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-BzwWGvUBKDI', title: '1 Samuel | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/BzwWGvUBKDI', createdAt: '2026-12-20T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-UcSz3urrwDc', title: 'Book of Ezekiel | Bro Arul Judah John (Part 2)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/UcSz3urrwDc', createdAt: '2026-12-19T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-VwpabmQWIGc', title: '1 Samuel | Bro Arul Judah John (Part 7)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/VwpabmQWIGc', createdAt: '2026-12-18T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-3GQpJlteWjY', title: 'Book of Ezekiel | Bro Arul Judah John (Part 3)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/3GQpJlteWjY', createdAt: '2026-12-17T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-NpgJkBtpZ4Q', title: '1 Samuel | Bro Arul Judah John (Part 8)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/NpgJkBtpZ4Q', createdAt: '2026-12-16T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-urUtryuj9Po', title: '1 Samuel | Bro Arul Judah John (Part 9)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/urUtryuj9Po', createdAt: '2026-12-15T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-Sl66mKggiCM', title: 'The Book of Judges | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/Sl66mKggiCM', createdAt: '2026-12-14T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-svWVkNNK7wA', title: 'The Book of Judges | Bro Arul Judah John (Part 2)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/svWVkNNK7wA', createdAt: '2026-12-13T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-c83QtOfWFBk', title: 'The Book of Judges | Bro Arul Judah John (Part 3)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/c83QtOfWFBk', createdAt: '2026-12-12T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-HnfQ2kNL6Gg', title: 'The Book of Judges | Bro Arul Judah John (Part 4)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/HnfQ2kNL6Gg', createdAt: '2026-12-11T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-06-lSozMGXo', title: 'The book of Revelation | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/06-lSozMGXo', createdAt: '2026-12-10T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-mkbfF3-XbUE', title: 'The book of Judges | Bro Arul Judah John (Part 5)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/mkbfF3-XbUE', createdAt: '2026-12-09T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-8639PmHgKmg', title: 'The book of Judges | Bro Arul Judah John (Part 6)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/8639PmHgKmg', createdAt: '2026-12-08T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-WjgUPvuyz38', title: 'The book of Judges | Bro Arul Judah John (Part 7)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/WjgUPvuyz38', createdAt: '2026-12-07T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-sHsSZQN5Wmw', title: 'The Book of Joshua | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/sHsSZQN5Wmw', createdAt: '2026-12-06T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-Lyxjlm6TR4o', title: 'The Book of Joshua | Bro Arul Judah John (Part 2)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/Lyxjlm6TR4o', createdAt: '2026-12-05T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-MpnMk94JpVA', title: 'The Book of Joshua | Bro Arul Judah John (Part 3)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/MpnMk94JpVA', createdAt: '2026-12-04T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-Bw1-EE1hpoI', title: 'The Book of Joshua | Bro Arul Judah John (Part 4)', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/Bw1-EE1hpoI', createdAt: '2026-12-03T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-fJVO2lz3Pqo', title: 'Book of Joshua | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/fJVO2lz3Pqo', createdAt: '2026-12-02T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-1hmn7FVFHP8', title: 'The Book of Joshua | Ep-05 | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/1hmn7FVFHP8', createdAt: '2026-12-01T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-r0OvjunmA1A', title: 'The Book of Joshua | Ep-04 | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/r0OvjunmA1A', createdAt: '2026-11-30T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-w_WARZVHJzQ', title: 'The Book of Joshua | Ep-03 | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/w_WARZVHJzQ', createdAt: '2026-11-29T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-Kv83PTXPLuk', title: 'The Book of Joshua | Ep-02 | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/Kv83PTXPLuk', createdAt: '2026-11-28T10:00:00.000Z', type: 'youtube' },
+  { id: 'live-8KMud0rHXfw', title: 'The Book of Joshua | Ep-01 | Bro Arul Judah John', description: 'End Time Secrets Live Bible Study', url: 'https://www.youtube.com/embed/8KMud0rHXfw', createdAt: '2026-11-27T10:00:00.000Z', type: 'youtube' }
+];
+
+function extractYoutubeVideoId(rawUrl: string): string {
+  const match = String(rawUrl || '').match(/(?:youtu\.be\/|\/embed\/|[?&]v=)([A-Za-z0-9_-]{11})/);
+  return match ? match[1] : String(rawUrl || '').trim();
+}
+
+function mergeWithCuratedLiveResources(items: Resource[]): Resource[] {
+  const seenIds = new Set(items.map((r) => extractYoutubeVideoId(r.url)));
+  const extras = ENDTIME_SECRETS_LIVE_RESOURCES.filter((r) => !seenIds.has(extractYoutubeVideoId(r.url)));
+  return [...items, ...extras];
+}
+
 // Construct complete organic student records database for Firebase seeding (Groups A & B)
 const SEED_RESULTS: QuizResult[] = [];
 
@@ -731,7 +777,7 @@ export async function getResources(): Promise<Resource[]> {
     try {
       const pbResources = await getPocketBaseResources();
       if (pbResources.length > 0) {
-        return pbResources;
+        return mergeWithCuratedLiveResources(pbResources);
       }
     } catch (pbError) {
       console.warn('PocketBase resources fetch failed, falling back to existing backend:', pbError);
@@ -741,7 +787,7 @@ export async function getResources(): Promise<Resource[]> {
   await ensureConnection();
   if (!useSimulation && db) {
     const cached = getCachedRead<Resource[]>('resources');
-    if (cached) return cached;
+    if (cached) return mergeWithCuratedLiveResources(cached);
     const path = 'resources';
     try {
       const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
@@ -766,20 +812,20 @@ export async function getResources(): Promise<Resource[]> {
             }
           }
         }
-        return SEED_RESOURCES;
+        return mergeWithCuratedLiveResources(SEED_RESOURCES);
       }
       setCachedRead('resources', list);
-      return list;
+      return mergeWithCuratedLiveResources(list);
     } catch (e) {
       if (isConnectionError(e)) {
         useSimulation = true;
-        return getSimData<Resource>('resources', SEED_RESOURCES);
+        return mergeWithCuratedLiveResources(getSimData<Resource>('resources', SEED_RESOURCES));
       }
       handleFirestoreError(e, OperationType.LIST, path);
-      return [];
+      return mergeWithCuratedLiveResources([]);
     }
   } else {
-    return getSimData<Resource>('resources', SEED_RESOURCES);
+    return mergeWithCuratedLiveResources(getSimData<Resource>('resources', SEED_RESOURCES));
   }
 }
 
