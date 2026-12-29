@@ -393,9 +393,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
           <div className="w-28 h-[2px] bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full mt-3"></div>
         </motion.div>
 
-        {/* Right Section (Desktop): Swaying Natural Tree of Life & Leaves Illustration */}
-        <div className="hidden lg:flex relative z-10 items-center justify-center w-64 h-44 pr-4" aria-hidden="true">
-          <div className="relative w-48 h-44 flex items-center justify-center canopy-sway">
+        {/* Right / Bottom Section (All Devices): Swaying Natural Tree of Life & Leaves Illustration */}
+        <div className="flex relative z-10 items-center justify-center w-40 h-32 sm:w-48 sm:h-40 lg:w-64 lg:h-44 lg:pr-4 shrink-0" aria-hidden="true">
+          <div className="relative w-36 h-32 sm:w-44 sm:h-40 lg:w-48 lg:h-44 flex items-center justify-center canopy-sway">
             <svg viewBox="0 0 180 160" className="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.35)]">
               <defs>
                 <radialGradient id="sunGlow" cx="50%" cy="35%" r="55%">
