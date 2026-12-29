@@ -147,7 +147,7 @@ export default function App() {
         {showIntroCurtain && (
           <motion.div
             key="intro-curtain"
-            className="fixed inset-0 z-[100] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0c4a6e] flex flex-col items-center justify-center text-white select-none pointer-events-none"
+            className="fixed inset-0 z-[100] bg-gradient-to-br from-[#071d14] via-[#113826] to-[#1a4d34] flex flex-col items-center justify-center text-white select-none pointer-events-none"
             initial={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.04 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -157,7 +157,7 @@ export default function App() {
                 { letter: 'E', tag: 'el-bethel' },
                 { letter: 'B', tag: 'bible' },
                 { letter: 'B', tag: 'study' },
-                { letter: 'S', tag: 'codex' },
+                { letter: 'S', tag: 'living word' },
               ].map((item, idx) => (
                 <motion.div
                   key={idx}
@@ -166,10 +166,10 @@ export default function App() {
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: idx * 0.08, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <span className="font-serif italic font-black text-5xl sm:text-7xl tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white to-[#7cd2f4]">
+                  <span className="font-serif italic font-black text-5xl sm:text-7xl tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white to-emerald-300">
                     {item.letter}
                   </span>
-                  <span className="block font-mono text-[8px] uppercase tracking-[0.25em] text-[#7cd2f4]/80 text-center mt-1">
+                  <span className="block font-mono text-[8px] uppercase tracking-[0.25em] text-emerald-300/85 text-center mt-1">
                     {item.tag}
                   </span>
                 </motion.div>
@@ -181,7 +181,7 @@ export default function App() {
               animate={{ opacity: 1 }}
             >
               <motion.div
-                className="h-full bg-gradient-to-r from-[#38bdf8] to-white"
+                className="h-full bg-gradient-to-r from-emerald-400 to-amber-200"
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: 0.75, ease: 'easeInOut' }}
@@ -204,17 +204,17 @@ export default function App() {
 
       {/* 2. Beautiful Centered 3D Pop-Up Bible Quiz Modal */}
       {quizBanner?.enabled && showQuizBanner && activeTab !== 'quiz' && (
-        <div className="fixed inset-0 bg-[#060b16]/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
+        <div className="fixed inset-0 bg-[#071a12]/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
           <motion.div
             initial={{ scale: 0.9, y: 18, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-            className="bg-gradient-to-b from-white via-[#f8fbff] to-[#eef6ff] border border-[#38bdf8]/50 max-w-lg w-full p-6 sm:p-8 chamfer-card shadow-[0_30px_70px_rgba(14,165,233,0.35)] relative flex flex-col items-center text-center"
+            className="bg-gradient-to-b from-white via-[#f5fbf7] to-[#eaf6ee] border border-emerald-400/50 max-w-lg w-full p-6 sm:p-8 chamfer-card shadow-[0_30px_70px_rgba(5,150,105,0.35)] relative flex flex-col items-center text-center"
           >
             {/* Close button with 'X' */}
             <button 
               onClick={() => setShowQuizBanner(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-900 hover:bg-sky-100/80 transition-all cursor-pointer z-10"
+              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-emerald-950 hover:bg-emerald-100/80 transition-all cursor-pointer z-10"
             >
               <X className="h-5 w-5" />
             </button>
@@ -223,25 +223,25 @@ export default function App() {
             <motion.div
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              className="relative mb-5 w-44 h-28 rounded-xl overflow-hidden border border-[#38bdf8]/40 bg-[#0f172a] shadow-[0_14px_30px_-8px_rgba(14,165,233,0.45)] flex items-center justify-center"
+              className="relative mb-5 w-44 h-28 rounded-xl overflow-hidden border border-emerald-400/45 bg-[#071d14] shadow-[0_14px_30px_-8px_rgba(5,150,105,0.45)] flex items-center justify-center"
             >
               <img
                 src={ebbcHero2}
                 alt="Open Holy Bible"
                 className="w-full h-full object-cover opacity-90"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a]/70 via-transparent to-transparent" />
-              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 text-[9px] font-mono uppercase tracking-widest text-[#7cd2f4] font-bold">
-                <Award className="h-3.5 w-3.5 text-[#38bdf8]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#071d14]/75 via-transparent to-transparent" />
+              <div className="absolute bottom-2 left-2 right-2 flex items-center justify-center gap-1.5 text-[9px] font-mono uppercase tracking-widest text-emerald-200 font-bold">
+                <Award className="h-3.5 w-3.5 text-amber-300" />
                 <span>Scripture Exam Portal</span>
               </div>
             </motion.div>
 
             {/* Header Titles */}
-            <h2 className="font-serif italic text-2xl sm:text-3xl font-bold text-[#0f172a] tracking-tight leading-snug">
+            <h2 className="font-serif italic text-2xl sm:text-3xl font-bold text-[#0f291e] tracking-tight leading-snug">
               {quizBanner.titleEn}
             </h2>
-            <h3 className="font-serif italic text-xl sm:text-2xl font-bold text-[#0284c7] mt-1 tracking-wide">
+            <h3 className="font-serif italic text-xl sm:text-2xl font-bold text-[#047857] mt-1 tracking-wide">
               {quizBanner.titleTa}
             </h3>
 
@@ -257,7 +257,7 @@ export default function App() {
                   setActiveTab('quiz');
                   setShowQuizBanner(false);
                 }}
-                className="w-full bg-gradient-to-r from-[#0284c7] to-[#2563eb] hover:from-[#0ea5e9] hover:to-[#3b82f6] text-white py-3.5 px-6 font-serif italic text-sm font-bold tracking-wide transition-all duration-200 shadow-lg cursor-pointer flex items-center justify-center gap-2 chamfer-btn"
+                className="w-full bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#10b981] hover:to-[#059669] text-white py-3.5 px-6 font-serif italic text-sm font-bold tracking-wide transition-all duration-200 shadow-lg cursor-pointer flex items-center justify-center gap-2 chamfer-btn"
               >
                 <span>Write Online Quiz Now / ஆன்லைன் தேர்வு எழுத</span>
               </button>
@@ -282,8 +282,8 @@ export default function App() {
               <div className="book-spine-rib" />
               <div className="book-spine-rib" />
             </div>
-            <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] font-mono tracking-[0.35em] uppercase text-[#7cd2f4]/90 font-bold">
-              EBBS · DIGITAL CODEX
+            <div className="rotate-180 [writing-mode:vertical-rl] text-[9px] font-serif tracking-[0.35em] uppercase text-emerald-200/90 font-bold">
+              EBBS · LIVING WORD FOLIO
             </div>
             <div className="w-full space-y-3">
               <div className="book-spine-rib" />
@@ -310,15 +310,15 @@ export default function App() {
       </main>
 
       {/* 4. Academy Footer */}
-      <footer className="bg-[#060b16]/80 backdrop-blur-md border-t border-[#38bdf8]/20 py-8 mt-12" id="app-footer">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-300 gap-6">
+      <footer className="bg-[#071a12]/90 backdrop-blur-md border-t border-emerald-400/20 py-8 mt-12" id="app-footer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-emerald-100/80 gap-6">
           <div className="text-center sm:text-left">
             <p className="font-serif font-bold text-white text-sm">El-Bethel Bible Study</p>
-            <p className="mt-0.5 font-serif text-[#38bdf8] text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
-            <p className="mt-1.5 font-serif text-slate-400 text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
+            <p className="mt-0.5 font-serif text-emerald-300 text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
+            <p className="mt-1.5 font-serif text-emerald-100/60 text-[10.5px] leading-relaxed">Dedicated to historical-grammatical classical study, analytical exegesis, and private student evaluation.</p>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 group cursor-default">
-            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-slate-400 transition-colors duration-300 group-hover:text-[#38bdf8]">
+            <div className="flex space-x-4 font-mono text-[9px] uppercase tracking-wider font-bold text-emerald-200/60 transition-colors duration-300 group-hover:text-emerald-300">
               <span id="footer-ingress-ssl">Cloud Ingress: SSL</span>
               <span 
                 id="footer-auth-node"
@@ -345,7 +345,7 @@ export default function App() {
       </footer>
 
       {/* 5. Mobile Tab Bar (sticky on small devices) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0f172a]/95 backdrop-blur-xl border-t border-[#38bdf8]/25 px-4 py-2 flex justify-around items-center z-50 text-white" id="mobile-navigation-bar">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[#071a12]/95 backdrop-blur-xl border-t border-emerald-400/25 px-4 py-2 flex justify-around items-center z-50 text-white" id="mobile-navigation-bar">
         {[
           { id: 'commentary', label: 'Commentary', icon: <BookOpen className="h-4.5 w-4.5" /> },
           { id: 'media', label: 'Library', icon: <Film className="h-4.5 w-4.5" /> },
