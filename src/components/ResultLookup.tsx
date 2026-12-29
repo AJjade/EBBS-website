@@ -513,7 +513,7 @@ const loadHistory = async (regNum: string) => {
             </div>
           ) : (
             <div className="space-y-8 animate-[fadeIn_0.5s_ease_forwards]">
-              <div id="student-name-area" className="bg-gradient-to-br from-white via-[#f3faf5] to-[#e4f5ea] border border-emerald-400/40 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden text-center md:text-left chamfer-card shadow-[0_18px_40px_-16px_rgba(5,150,105,0.25)]">
+              <div id="student-name-area" className="bg-gradient-to-br from-white via-[#f3faf5] to-[#e4f5ea] border border-emerald-400/40 p-4 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 relative overflow-hidden text-center md:text-left chamfer-card shadow-[0_18px_40px_-16px_rgba(5,150,105,0.25)]">
                 <div className="flex flex-col sm:flex-row items-center gap-5 flex-1">
                   {/* Animated 3D-Styled Child Student & 7-Branched Menorah Illustration */}
                   <motion.div
