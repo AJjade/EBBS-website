@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { 
   getQuizDefinitions, saveQuizDefinition, deleteQuizDefinition, getQuizAttempt, saveQuizAttempt, 
   SimulatedUserState, deleteQuizAttempt,
@@ -1208,12 +1208,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
     return (
       <div className="w-full mx-auto p-0 sm:p-6 lg:p-8 font-sans">
-        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-2 sm:p-6 mb-4 flex justify-between items-center bg-[#fcfaf7]">
+        <div className="bg-white border-t border-[#059669]/20 shadow-sm p-2 sm:p-6 mb-4 flex justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">
               Pre-Quiz Questions
             </h2>
-            <p className="text-xs text-[#b87333] mt-1 uppercase tracking-widest font-bold">
+            <p className="text-xs text-[#059669] mt-1 uppercase tracking-widest font-bold">
               Please answer the following before starting the quiz
             </p>
           </div>
@@ -1222,7 +1222,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="bg-white shadow-sm border border-stone-200">
           <div className="p-2 sm:p-6 lg:p-8">
             <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed">
-              <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
+              <span className="text-[#059669] mr-2">Q{currentQuestionIdx + 1}.</span> 
               {currentSurveyQuestion.question}
             </h3>
             
@@ -1231,13 +1231,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 if (!optVal) return null;
                 const isSelected = (attempt.surveyAnswers || {})[currentSurveyQuestion.id] === optKey;
                 return (
-                  <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
+                  <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#059669] bg-[#059669]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"}`}>
                     <input type="radio" name="survey_opt" className="sr-only" checked={isSelected} onChange={() => handleSurveyOptionSelect(currentSurveyQuestion.id, optKey)} />
                     <div className="flex">
-                      <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"}`}>
+                      <span className={`mr-3 font-bold ${isSelected ? "text-[#059669]" : "text-stone-400 group-hover:text-stone-500"}`}>
                         {optKey}.
                       </span>
-                      <span className={`font-medium ${isSelected ? "text-[#b87333]" : "text-stone-700"}`}>
+                      <span className={`font-medium ${isSelected ? "text-[#059669]" : "text-stone-700"}`}>
                         {optVal}
                       </span>
                     </div>
@@ -1249,7 +1249,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <div className="mt-8 flex justify-end">
               <button 
                 onClick={handleNextSurveyQuestion}
-                className="px-6 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
+                className="px-6 py-2 bg-[#1a1a1a] text-white hover:bg-[#059669] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm shadow-sm transition-colors cursor-pointer"
               >
                 {isLastSurveyQuestion ? "Start Exam" : "Next"} <ChevronRight className="w-4 h-4 ml-1" />
               </button>
@@ -1289,18 +1289,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         className={`w-full mx-auto p-0 sm:p-6 lg:p-8 font-sans ${selectStyle}`}
         {...disableCopyEvents}
       >
-        <div className="bg-white border-t border-[#b87333]/20 shadow-sm p-2 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
+        <div className="bg-white border-t border-[#059669]/20 shadow-sm p-2 sm:p-6 mb-4 flex flex-col sm:flex-row justify-between items-center bg-[#fcfaf7]">
           <div>
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-800">
               {attempt.studentName || 'Student'} <span className="text-stone-400 font-sans text-lg font-normal">({attempt.registrationNumber})</span>
             </h2>
-            <p className="text-xs text-[#b87333] mt-1 uppercase tracking-widest font-bold">
+            <p className="text-xs text-[#059669] mt-1 uppercase tracking-widest font-bold">
               {activeQuiz.title}
               {isMl && <span className="ml-2 bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded text-[10px] normal-case tracking-normal">Malayalam Version</span>}
             </p>
           </div>
           {activeQuiz.showTimer !== false && (
-            <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#b87333]">
+            <div className="mt-4 sm:mt-0 flex items-center space-x-2 text-[#059669]">
               <Clock className="w-5 h-5" />
               <span className="font-mono text-lg font-bold">
                 {activeQuiz.hasNoTimeLimit || activeQuiz.studentOverrides?.[attempt.registrationNumber]?.hasNoTimeLimit ? "No Time Limit" : formatTime(attempt.remainingSeconds)}
@@ -1314,7 +1314,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <div ref={questionCardRef} className="lg:col-span-8 bg-white shadow-sm border border-stone-200">
             <div className="p-2 sm:p-6 lg:p-8">
               <h3 className="font-bold text-lg text-stone-800 mb-6 leading-relaxed whitespace-pre-wrap">
-                <span className="text-[#b87333] mr-2">Q{currentQuestionIdx + 1}.</span> 
+                <span className="text-[#059669] mr-2">Q{currentQuestionIdx + 1}.</span> 
                 {dispQuestionText}
               </h3>
               
@@ -1332,11 +1332,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   const isAdmin = currentUser?.role === 'admin';
                   const isCorrect = isAdmin && isCorrectAnswer(optKey, activeQuiz.questions[currentQuestionIdx].correctAnswer);
                   return (
-                    <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#b87333] bg-[#b87333]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"} ${isCorrect ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/30" : ""}`}>
+                    <label key={optKey} className={`block w-full text-left p-3 pr-10 relative cursor-pointer outline-none group border rounded-sm transition-all ${isSelected ? "border-[#059669] bg-[#059669]/5 z-10" : "border-stone-200 hover:border-stone-300 hover:bg-stone-50"} ${isCorrect ? "ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/30" : ""}`}>
                       <input type="radio" name="answer_opt" className="sr-only" checked={isSelected} onChange={() => handleSelectAnswer(optKey)} />
                       <div className="flex justify-between items-center w-full">
                         <div className="flex">
-                          <span className={`mr-3 font-bold ${isSelected ? "text-[#b87333]" : "text-stone-400 group-hover:text-stone-500"} ${isCorrect ? "text-emerald-700" : ""}`}>
+                          <span className={`mr-3 font-bold ${isSelected ? "text-[#059669]" : "text-stone-400 group-hover:text-stone-500"} ${isCorrect ? "text-emerald-700" : ""}`}>
                             {optKey}.
                           </span>
                           <span className={`text-sm leading-relaxed ${isCorrect ? "text-emerald-800 font-bold" : "text-stone-700"}`}>{optVal}</span>
@@ -1356,7 +1356,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <div className="flex justify-end w-full">
                     <button 
                       onClick={() => handleSelectAnswer('Blank')}
-                      className="w-full sm:w-auto text-[10px] uppercase font-bold tracking-widest text-[#b87333] hover:text-white border border-[#b87333]/30 hover:bg-[#b87333] px-4 py-2 rounded-sm transition-all shadow-xs cursor-pointer text-center"
+                      className="w-full sm:w-auto text-[10px] uppercase font-bold tracking-widest text-[#059669] hover:text-white border border-[#059669]/30 hover:bg-[#059669] px-4 py-2 rounded-sm transition-all shadow-xs cursor-pointer text-center"
                     >
                       Clear selection / தேர்வை நீக்கவும்
                     </button>
@@ -1368,7 +1368,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <button 
                     onClick={() => setCurrentQuestionIdx(Math.max(0, currentQuestionIdx - 1))}
                     disabled={currentQuestionIdx === 0}
-                    className="px-4 py-2 text-stone-500 hover:text-[#b87333] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                    className="px-4 py-2 text-stone-500 hover:text-[#059669] disabled:opacity-30 disabled:hover:text-stone-500 flex items-center text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4 mr-1" /> Previous / முந்தைய
                   </button>
@@ -1380,7 +1380,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   {currentQuestionIdx < activeQuiz.questions.length - 1 ? (
                     <button 
                       onClick={() => setCurrentQuestionIdx(currentQuestionIdx + 1)}
-                      className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#b87333] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
+                      className="px-4 py-2 bg-[#1a1a1a] text-white hover:bg-[#059669] flex items-center text-sm font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
                     >
                       Next / அடுத்து <ChevronRight className="w-4 h-4 ml-1" />
                     </button>
@@ -1439,9 +1439,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 
                 let btnStyles = "border text-xs font-bold py-2 rounded-sm transition-all duration-150 cursor-pointer text-center ";
                 if (isSelected) {
-                  btnStyles += "border-[#b87333] bg-[#b87333] text-white ring-2 ring-[#b87333]/30 scale-105 z-10 shadow-xs";
+                  btnStyles += "border-[#059669] bg-[#059669] text-white ring-2 ring-[#059669]/30 scale-105 z-10 shadow-xs";
                 } else if (isAnswered) {
-                  btnStyles += "border-stone-300 bg-[#5a5a40] text-white hover:bg-stone-800 hover:border-stone-400";
+                  btnStyles += "border-stone-300 bg-[#1e4d38] text-white hover:bg-stone-800 hover:border-stone-400";
                 } else {
                   btnStyles += "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:border-stone-300";
                 }
@@ -1463,11 +1463,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             {/* Legend */}
             <div className="pt-2 border-t border-stone-100 flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-bold uppercase tracking-wider text-stone-500">
               <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 bg-[#b87333] border border-[#b87333]/30 rounded-xs block"></span>
+                <span className="w-3 h-3 bg-[#059669] border border-[#059669]/30 rounded-xs block"></span>
                 <span>Current</span>
               </div>
               <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 bg-[#5a5a40] border border-stone-300 rounded-xs block"></span>
+                <span className="w-3 h-3 bg-[#1e4d38] border border-stone-300 rounded-xs block"></span>
                 <span>Answered</span>
               </div>
               <div className="flex items-center space-x-1.5">
@@ -1535,7 +1535,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 setQuizRegNums({});
               }
             }} 
-            className="text-[#b87333] hover:text-[#a6682e] text-xs font-bold uppercase tracking-widest flex items-center transition-colors cursor-pointer"
+            className="text-[#059669] hover:text-[#a6682e] text-xs font-bold uppercase tracking-widest flex items-center transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 mr-1" /> Back to Portal
           </button>
@@ -1568,12 +1568,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
-              <div className="bg-[#fcfaf7] p-6 border border-[#b87333]/30 rounded-sm flex flex-col justify-center items-center">
+              <div className="bg-[#fcfaf7] p-6 border border-[#059669]/30 rounded-sm flex flex-col justify-center items-center">
                 <div className="text-4xl sm:text-5xl font-mono text-[#1a1a1a] font-black flex items-baseline">
                   {corr}
                   <span className="text-xl sm:text-2xl text-stone-400 font-semibold ml-1">/ {totalQuestions}</span>
                 </div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mt-2">Overall Score</div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#059669] mt-2">Overall Score</div>
               </div>
               
               <div className="bg-stone-50 p-4 border border-stone-200 rounded-sm flex flex-col justify-center text-left space-y-2">
@@ -1595,7 +1595,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
           {/* Detailed Question View */}
           {!isStudentHidingMarks && hasManualScore && !hasRecordedAnswers && (
-            <div className="max-w-lg mx-auto mt-6 p-4 bg-[#fcfaf7] border border-[#b87333]/25 rounded-sm text-center">
+            <div className="max-w-lg mx-auto mt-6 p-4 bg-[#fcfaf7] border border-[#059669]/25 rounded-sm text-center">
               <p className="text-xs text-stone-600 font-sans">
                 Your verified final score ({corr} / {totalQuestions}) has been recorded by the administrator.
               </p>
@@ -1606,7 +1606,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
                 <h3 className="font-serif italic text-stone-800">Question Breakdown</h3>
                 {!hasAnswerKeys && (
-                  <span className="text-[11px] font-mono text-[#5a5a40]">
+                  <span className="text-[11px] font-mono text-[#1e4d38]">
                     Score graded above • Detailed answer key pending release
                   </span>
                 )}
@@ -1631,7 +1631,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   if (!hasAnswerKeys) {
                     if (isAnswered) {
                       statusLabel = 'Answered / பதிலளிக்கப்பட்டது';
-                      statusStyle = 'bg-[#b87333]/15 text-[#8a5626]';
+                      statusStyle = 'bg-[#059669]/15 text-[#8a5626]';
                       containerStyle = 'bg-[#fcfaf7] border-stone-200';
                     } else {
                       statusLabel = 'Unattended / விடையளிக்கப்படவில்லை';
@@ -1687,9 +1687,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-emerald-600 text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0 whitespace-nowrap">Correct Answer / சரியான விடை</span>;
                           } else if (isStudentAnswer) {
                             if (!hasAnswerKeys) {
-                              optionStyle = 'border-[#b87333] bg-[#b87333]/10 text-[#1a1a1a] shadow-xs';
-                              labelStyle = 'text-[#b87333] font-bold';
-                              checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-[#b87333] text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
+                              optionStyle = 'border-[#059669] bg-[#059669]/10 text-[#1a1a1a] shadow-xs';
+                              labelStyle = 'text-[#059669] font-bold';
+                              checkDot = <span className="ml-auto text-[9.5px] uppercase tracking-wider bg-[#059669] text-white font-mono font-bold px-1.5 py-0.5 rounded-xs shrink-0">Your Answer / உங்கள் விடை</span>;
                             } else {
                               optionStyle = 'border-rose-300 bg-rose-50/80 text-rose-950 shadow-xs';
                               labelStyle = 'text-rose-700 font-bold';
@@ -1716,8 +1716,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </div>
 
                       {hasAnswerKeys && effectiveExplanation && (
-                        <div className="mt-2 p-2.5 bg-[#fdfaf2] border border-[#b87333]/20 rounded-xs text-[#8a5626] text-xs italic font-serif leading-relaxed">
-                          <span className="font-bold font-sans text-[9.5px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Explanation:</span>
+                        <div className="mt-2 p-2.5 bg-[#fdfaf2] border border-[#059669]/20 rounded-xs text-[#8a5626] text-xs italic font-serif leading-relaxed">
+                          <span className="font-bold font-sans text-[9.5px] uppercase tracking-wider not-italic block mb-0.5 text-[#1e4d38]">Explanation:</span>
                           {effectiveExplanation}
                         </div>
                       )}
@@ -1736,7 +1736,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 setQuizRegNums({});
               }
             }} 
-            className="inline-block mt-8 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#b87333] transition-colors rounded-sm animate-pulse"
+            className="inline-block mt-8 bg-[#1a1a1a] text-white px-6 py-2 uppercase text-xs font-bold tracking-widest hover:bg-[#059669] transition-colors rounded-sm animate-pulse"
           >
             {adminLeaderboardQuiz ? 'Back to Leaderboard' : 'Return to Dashboard'}
           </button>
@@ -1852,18 +1852,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
     };
 
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
+      <div className="w-full px-0 py-2 sm:p-4 font-sans">
         <div className="flex justify-between items-center mb-4">
           <button 
             onClick={() => setAdminLeaderboardQuiz(null)} 
-            className="text-[#b87333] text-sm font-bold flex items-center hover:underline"
+            className="text-[#059669] text-sm font-bold flex items-center hover:underline"
           >
             <ChevronLeft className="w-4 h-4 mr-1" /> Back
           </button>
           <div className="flex gap-2">
             <button 
               onClick={() => setShowDownloadModal(true)}
-              className="bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
+              className="bg-[#059669] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-sm transition-colors shadow-sm"
             >
               Download Data
             </button>
@@ -1889,7 +1889,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       value="marks"
                       checked={downloadContentType === 'marks'}
                       onChange={() => setDownloadContentType('marks')}
-                      className="text-[#b87333] focus:ring-[#b87333]"
+                      className="text-[#059669] focus:ring-[#059669]"
                     />
                     <span className="text-sm font-medium text-stone-700">Marks Only</span>
                   </label>
@@ -1900,7 +1900,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       value="options"
                       checked={downloadContentType === 'options'}
                       onChange={() => setDownloadContentType('options')}
-                      className="text-[#b87333] focus:ring-[#b87333]"
+                      className="text-[#059669] focus:ring-[#059669]"
                     />
                     <span className="text-sm font-medium text-stone-700">Options Only</span>
                   </label>
@@ -1911,7 +1911,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       value="both"
                       checked={downloadContentType === 'both'}
                       onChange={() => setDownloadContentType('both')}
-                      className="text-[#b87333] focus:ring-[#b87333]"
+                      className="text-[#059669] focus:ring-[#059669]"
                     />
                     <span className="text-sm font-medium text-stone-700">Both Options & Marks</span>
                   </label>
@@ -1926,7 +1926,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   </button>
                   <button
                     onClick={() => handleDownload('csv')}
-                    className="flex-1 bg-[#b87333] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest py-2 rounded-sm transition-colors text-center"
+                    className="flex-1 bg-[#059669] hover:bg-[#a6682e] text-white text-xs font-bold uppercase tracking-widest py-2 rounded-sm transition-colors text-center"
                   >
                     Download CSV
                   </button>
@@ -1936,8 +1936,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           </div>
         )}
 
-        <div className="bg-white border-t border-[#b87333]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
-          <Database className="w-8 h-8 text-[#b87333] mb-2" />
+        <div className="bg-white border-t border-[#059669]/30 shadow-sm p-6 mb-6 flex flex-col items-center">
+          <Database className="w-8 h-8 text-[#059669] mb-2" />
           <h2 className="text-xl font-serif font-black italic text-stone-800 uppercase tracking-widest text-center">
             {adminLeaderboardQuiz.title} - Leaderboard
           </h2>
@@ -1971,7 +1971,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <td className="p-3 font-mono text-stone-600">#{index + 1}</td>
                     <td className="p-3 font-mono font-bold text-stone-800">{attempt.registrationNumber}</td>
                     <td className="p-3 text-stone-600">{attempt.studentName || 'Unknown Student'}</td>
-                    <td className="p-3 font-mono text-[#b87333] font-bold">
+                    <td className="p-3 font-mono text-[#059669] font-bold">
                       {getDynamicScore(attempt, adminLeaderboardQuiz)} / {adminLeaderboardQuiz.questions.length}
                     </td>
                     <td className="p-3 font-mono text-xs font-semibold text-emerald-700 whitespace-nowrap">
@@ -2016,7 +2016,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="flex justify-center mt-6">
           <button 
             onClick={() => setAdminLeaderboardQuiz(null)} 
-            className="bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest px-6 py-2.5 rounded-sm transition-colors shadow-sm cursor-pointer"
+            className="bg-[#1a1a1a] hover:bg-[#059669] text-white text-xs font-bold uppercase tracking-widest px-6 py-2.5 rounded-sm transition-colors shadow-sm cursor-pointer"
           >
             Back to Dashboard
           </button>
@@ -2029,12 +2029,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   if (editingQuiz) {
     const currentQ = editingQuiz.questions[editingQuizSelectIndex];
     return (
-      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 font-sans space-y-6">
+      <div className="w-full px-0 py-2 sm:p-4 font-sans space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-stone-200 pb-4">
           <div>
             <button 
               onClick={() => setEditingQuiz(null)} 
-              className="text-[#b87333] mb-2 text-xs font-bold flex items-center hover:underline uppercase tracking-wider"
+              className="text-[#059669] mb-2 text-xs font-bold flex items-center hover:underline uppercase tracking-wider"
             >
               <ChevronLeft className="w-4 h-4 mr-1" /> Back to Exams
             </button>
@@ -2054,7 +2054,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </button>
             <button 
               onClick={handleSaveEditedQuiz}
-              className="flex items-center px-4 py-2 bg-[#b87333] text-white hover:bg-[#a6682e] text-[10.5px] font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm"
+              className="flex items-center px-4 py-2 bg-[#059669] text-white hover:bg-[#a6682e] text-[10.5px] font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm"
             >
               <Save className="w-3.5 h-3.5 mr-1.5" /> Save Changes
             </button>
@@ -2065,17 +2065,17 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         <div className="bg-white border border-stone-200 p-5 rounded-sm shadow-xs space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Exam Title</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Exam Title</label>
               <input 
                 type="text" 
                 value={editingQuiz.title} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, title: e.target.value })}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-serif italic text-lg"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-serif italic text-lg"
                 placeholder="E.g. Book of Ezekiel"
               />
             </div>
             <div>
-              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${editingQuiz.hasNoTimeLimit ? 'text-stone-400' : 'text-[#5a5a40]'}`}>
+              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${editingQuiz.hasNoTimeLimit ? 'text-stone-400' : 'text-[#1e4d38]'}`}>
                 Duration (Minutes)
               </label>
               <input 
@@ -2083,49 +2083,49 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 value={editingQuiz.hasNoTimeLimit ? "" : editingQuiz.durationMinutes} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, durationMinutes: parseInt(e.target.value) || 0 })}
                 disabled={editingQuiz.hasNoTimeLimit}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono disabled:bg-stone-50 disabled:text-stone-400 font-bold"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-mono disabled:bg-stone-50 disabled:text-stone-400 font-bold"
                 placeholder={editingQuiz.hasNoTimeLimit ? "Unlimited Time" : "E.g. 120"}
               />
             </div>
             <div className="md:col-span-3">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Allowed Registration Numbers (Comma Separated, Optional)</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Allowed Registration Numbers (Comma Separated, Optional)</label>
               <input 
                 type="text" 
                 value={editingQuiz.allowedRegistrationNumbers?.join(',') || ''} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, allowedRegistrationNumbers: e.target.value ? e.target.value.split(',') : [] })}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-mono"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-mono"
                 placeholder="E.g. 728537, 359093"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Quiz Status</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Quiz Status</label>
               <select 
                 value={editingQuiz.status || 'active'} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, status: e.target.value as 'active' | 'stopped' })}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-bold bg-white"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-bold bg-white"
               >
                 <option value="active">Active (Started)</option>
                 <option value="stopped">Stopped</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Pause Status</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Pause Status</label>
               <select 
                 value={editingQuiz.isPaused ? 'paused' : 'running'} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, isPaused: e.target.value === 'paused' })}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-bold bg-white"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-bold bg-white"
               >
                 <option value="running">Running (Resume)</option>
                 <option value="paused">Paused (Temporarily Lock)</option>
               </select>
             </div>
             <div className="md:col-span-3">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Custom Pause Message (Shown to students trying to write when paused)</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Custom Pause Message (Shown to students trying to write when paused)</label>
               <textarea 
                 value={editingQuiz.pauseMessage || ''} 
                 onChange={(e) => setEditingQuiz({ ...editingQuiz, pauseMessage: e.target.value })}
                 rows={2}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs font-serif italic bg-white"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs font-serif italic bg-white"
                 placeholder="E.g., This quiz has been temporarily paused by the Administrator. Please try again later."
               />
             </div>
@@ -2137,7 +2137,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={editingQuiz.hasNoTimeLimit || false} 
                   onChange={(e) => setEditingQuiz({ ...editingQuiz, hasNoTimeLimit: e.target.checked, durationMinutes: e.target.checked ? 0 : (editingQuiz.durationMinutes || 120) })}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
                 <span className="text-rose-700 font-bold">No Time Limit (Unlimited Time)</span>
               </label>
@@ -2148,7 +2148,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={editingQuiz.showTimer ?? true} 
                     onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimer: e.target.checked })}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>Show Timer</span>
                 </label>
@@ -2159,21 +2159,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={editingQuiz.showDurationInPortal || false} 
                   onChange={(e) => setEditingQuiz({ ...editingQuiz, showDurationInPortal: e.target.checked })}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
                 <span>Show time duration in portal dashboard</span>
               </label>
             </div>
 
             {(editingQuiz.showTimer ?? true) && !editingQuiz.hasNoTimeLimit && (
-              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
+              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#059669]/20">
                 <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
                 <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
                   <input 
                     type="checkbox" 
                     checked={editingQuiz.showTimerHrs ?? true} 
                     onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerHrs: e.target.checked })}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>hrs</span>
                 </label>
@@ -2182,7 +2182,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={editingQuiz.showTimerMins ?? true} 
                     onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerMins: e.target.checked })}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>minutes</span>
                 </label>
@@ -2191,7 +2191,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={editingQuiz.showTimerSecs ?? editingQuiz.showSeconds ?? false} 
                     onChange={(e) => setEditingQuiz({ ...editingQuiz, showTimerSecs: e.target.checked, showSeconds: e.target.checked })}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>seconds</span>
                 </label>
@@ -2204,9 +2204,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={editingQuiz.isOffline || false} 
                   onChange={(e) => setEditingQuiz({ ...editingQuiz, isOffline: e.target.checked })}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
-                <span className="text-[#b87333]">Offline Exam Only (No live test)</span>
+                <span className="text-[#059669]">Offline Exam Only (No live test)</span>
               </label>
 
               {editingQuiz.isOffline && (
@@ -2240,14 +2240,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={editingQuiz.hasPreQuizSurvey || false} 
                   onChange={(e) => setEditingQuiz({ ...editingQuiz, hasPreQuizSurvey: e.target.checked })}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
-                <span className="text-[#b87333]">Enable Pre-Quiz Survey (Has {editingQuiz.preQuizSurveyQuestions?.length || 0} questions)</span>
+                <span className="text-[#059669]">Enable Pre-Quiz Survey (Has {editingQuiz.preQuizSurveyQuestions?.length || 0} questions)</span>
               </label>
               {editingQuiz.hasPreQuizSurvey && (
                 <textarea
                   placeholder={`Paste survey questions here...\nFormat:\n### 1. Survey Question Text?\n\nA) Option 1\nB) Option 2`}
-                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none mt-2"
+                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#059669] outline-none mt-2"
                   value={editingQuizPreQuizSurveyRaw}
                   onChange={(e) => setEditingQuizPreQuizSurveyRaw(e.target.value)}
                 />
@@ -2257,11 +2257,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
           {/* Student Specific Time Overrides Section */}
           <div className="mt-6 border-t border-stone-200 pt-5">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center">
-              <Users className="w-4 h-4 mr-1.5 text-[#b87333]" />
+            <h4 className="text-xs font-bold uppercase tracking-widest text-[#1e4d38] mb-2 flex items-center">
+              <Users className="w-4 h-4 mr-1.5 text-[#059669]" />
               Student-Specific Time Limits (Overrides)
             </h4>
-            <p className="text-xs text-[#5a5a40]/70 mb-4">
+            <p className="text-xs text-[#1e4d38]/70 mb-4">
               Set different time limits (e.g. No Time Limit, or custom minutes) for specific students. This overrides the default quiz timing.
             </p>
 
@@ -2280,7 +2280,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       <span className="font-bold text-stone-850 text-sm">{studentName}</span>
                       <span className="text-[10px] font-mono bg-stone-200 px-1.5 py-0.5 rounded text-stone-600">ID: {regNum}</span>
                       {groupLabel && (
-                        <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-1.5 py-0.5 font-bold uppercase tracking-wider">{groupLabel}</span>
+                        <span className="text-[10px] bg-[#059669]/15 text-[#059669] px-1.5 py-0.5 font-bold uppercase tracking-wider">{groupLabel}</span>
                       )}
                       {override.language === 'ml' && (
                         <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-1.5 py-0.5 rounded border border-teal-200 uppercase tracking-wider">Malayalam</span>
@@ -2317,11 +2317,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <div className="bg-[#fcfaf7] border border-stone-200 p-4 rounded-sm">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Select Student</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Select Student</label>
                   <select
                     value={overrideStudentId}
                     onChange={(e) => setOverrideStudentId(e.target.value)}
-                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none"
                   >
                     <option value="">-- Choose a student --</option>
                     {[
@@ -2339,7 +2339,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Limit Type</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Limit Type</label>
                   <div className="flex gap-2">
                     <select
                       value={overrideMode}
@@ -2351,7 +2351,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           setOverrideDuration("120");
                         }
                       }}
-                      className="flex-1 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                      className="flex-1 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none"
                     >
                       <option value="unlimited">No Time Limit</option>
                       <option value="limited">Custom limit (min)</option>
@@ -2362,18 +2362,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         placeholder="Mins"
                         value={overrideDuration}
                         onChange={(e) => setOverrideDuration(e.target.value)}
-                        className="w-18 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none font-mono"
+                        className="w-18 border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none font-mono"
                       />
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Language</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Language</label>
                   <select
                     value={overrideLanguage}
                     onChange={(e) => setOverrideLanguage(e.target.value as 'default' | 'ml')}
-                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none font-medium"
+                    className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none font-medium"
                   >
                     <option value="default">Default (English/Tamil)</option>
                     <option value="ml">Malayalam (മലയാളം)</option>
@@ -2387,7 +2387,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       id="chkAccessAfterStop"
                       checked={overrideCanAccessAfterStop}
                       onChange={(e) => setOverrideCanAccessAfterStop(e.target.checked)}
-                      className="rounded text-[#b87333] focus:ring-[#b87333]"
+                      className="rounded text-[#059669] focus:ring-[#059669]"
                     />
                     <label htmlFor="chkAccessAfterStop" className="text-xs text-stone-600 font-medium cursor-pointer select-none">Allow after stop</label>
                   </div>
@@ -2433,7 +2433,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOverrideCanAccessAfterStop(false);
                       setOverrideLanguage('default');
                     }}
-                    className="w-full bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-xs py-2 px-4 transition-colors rounded-sm shadow-xs h-[38px]"
+                    className="w-full bg-[#1e4d38] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-xs py-2 px-4 transition-colors rounded-sm shadow-xs h-[38px]"
                   >
                     Apply Override
                   </button>
@@ -2446,8 +2446,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         {/* Offline Student Answers Registry */}
         {editingQuiz.isOffline && (
           <div className="bg-white border border-stone-200 p-6 rounded-sm shadow-sm space-y-4">
-            <h4 className="text-sm font-bold uppercase tracking-widest text-[#5a5a40] flex items-center border-b pb-3 border-stone-100">
-              <Globe className="w-4 h-4 mr-2 text-[#b87333]" />
+            <h4 className="text-sm font-bold uppercase tracking-widest text-[#1e4d38] flex items-center border-b pb-3 border-stone-100">
+              <Globe className="w-4 h-4 mr-2 text-[#059669]" />
               Offline Student Answers Registry (Admin Only)
             </h4>
             <p className="text-xs text-stone-500 leading-relaxed">
@@ -2457,7 +2457,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#fcfaf7] border border-stone-200/60 p-5 rounded-sm">
               <div>
                 <div className="mb-4">
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-2">
                     1. Select Student
                   </label>
                   <select
@@ -2467,7 +2467,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOfflineSubmitSuccess('');
                       setOfflineSubmitError('');
                     }}
-                    className="w-full border border-stone-300 p-2.5 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                    className="w-full border border-stone-300 p-2.5 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none"
                   >
                     <option value="">-- Choose student --</option>
                     {[
@@ -2485,7 +2485,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-2">
                     2. Enter Answers in Format Q1-A Q2-B ...
                   </label>
                   <p className="text-[10px] text-stone-500 mb-2 leading-tight">
@@ -2500,7 +2500,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       setOfflineSubmitError('');
                     }}
                     placeholder="Example: Q1-A Q2-C Q3-B Q4-D Q5-N"
-                    className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-white outline-none rounded-sm"
+                    className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#059669] bg-white outline-none rounded-sm"
                   />
                 </div>
 
@@ -2518,9 +2518,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
               <div className="border border-stone-200 rounded-sm bg-white p-4 flex flex-col justify-between shadow-xs">
                 <div>
-                  <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
+                  <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
                     <span>Live Answer Extraction Preview</span>
-                    <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-2 py-0.5 font-bold font-mono">
+                    <span className="text-[10px] bg-[#059669]/15 text-[#059669] px-2 py-0.5 font-bold font-mono">
                       {Object.keys(getParsedOfflineAnswers()).length} parsed
                     </span>
                   </h5>
@@ -2568,7 +2568,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <div className="mt-4 border-t pt-3 border-stone-200 flex justify-between items-center bg-stone-50 p-2.5 rounded-sm">
                   <div>
                     <span className="text-[9px] font-bold text-stone-500 uppercase tracking-wider block">Calculated Marks</span>
-                    <span className="font-mono text-base font-bold text-[#b87333]">
+                    <span className="font-mono text-base font-bold text-[#059669]">
                       {(() => {
                         const parsed = getParsedOfflineAnswers();
                         let score = 0;
@@ -2584,7 +2584,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <button
                     type="button"
                     onClick={handleSaveOfflineAttemptFromEdit}
-                    className="bg-[#5a5a40] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-[10px] py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-9"
+                    className="bg-[#1e4d38] hover:bg-stone-800 text-white font-bold uppercase tracking-widest text-[10px] py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-9"
                   >
                     <Save className="h-3.5 w-3.5" /> Save Score
                   </button>
@@ -2594,7 +2594,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
             {/* Already Registered Offline Results for this Quiz */}
             <div className="border border-stone-200 rounded-sm bg-white p-4">
-              <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-3 pb-2 border-b border-stone-100">
+              <h5 className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-3 pb-2 border-b border-stone-100">
                 Registered Offline Student Scores ({quizLogs.filter(log => log.isCompleted).length})
               </h5>
               <div className="overflow-x-auto">
@@ -2622,7 +2622,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         <tr key={log.id} className="hover:bg-stone-50">
                           <td className="p-2.5 pl-3 font-semibold text-stone-850">{log.studentName}</td>
                           <td className="p-2.5 font-mono text-stone-500">{log.registrationNumber}</td>
-                          <td className="p-2.5 font-mono text-[#b87333] font-bold">
+                          <td className="p-2.5 font-mono text-[#059669] font-bold">
                             {log.score ?? 0} / {editingQuiz.questions.length}
                           </td>
                           <td className="p-2.5 font-mono text-stone-400 text-[10px]">
@@ -2679,7 +2679,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 </span>
                 <button 
                   onClick={handleAddQuestion}
-                  className="flex items-center text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#a6682e] border border-[#b87333]/20 hover:border-[#b87333] px-2 py-1 rounded-sm bg-[#fcfaf7]"
+                  className="flex items-center text-[10px] font-bold uppercase tracking-widest text-[#059669] hover:text-[#a6682e] border border-[#059669]/20 hover:border-[#059669] px-2 py-1 rounded-sm bg-[#fcfaf7]"
                 >
                   <Plus className="w-3 h-3 mr-1" /> Add Question
                 </button>
@@ -2695,7 +2695,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       onClick={() => setEditingQuizSelectIndex(idx)}
                       className={`group flex items-center justify-between p-2.5 border rounded-sm cursor-pointer transition-all ${
                         isActive 
-                          ? 'bg-[#fcfaf7] border-[#b87333] text-[#b87333]' 
+                          ? 'bg-[#fcfaf7] border-[#059669] text-[#059669]' 
                           : 'bg-white border-stone-150 hover:bg-stone-50 text-stone-700'
                       }`}
                     >
@@ -2771,11 +2771,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                 {/* Question text textarea */}
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5">Question Text (English & Tamil)</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5">Question Text (English & Tamil)</label>
                   <textarea 
                     value={currentQ.questionText || ''} 
                     onChange={(e) => handleEditQuestionText(e.target.value)}
-                    className="w-full h-24 border border-stone-300 p-2.5 text-sm font-serif leading-relaxed focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs"
+                    className="w-full h-24 border border-stone-300 p-2.5 text-sm font-serif leading-relaxed focus:ring-1 focus:ring-[#059669] outline-none rounded-xs"
                     placeholder="Enter question text here..."
                   />
                 </div>
@@ -2801,7 +2801,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                 {/* Optional Image Attachment */}
                 <div className="pt-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1.5 flex items-center">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1.5 flex items-center">
                     <ImageIcon className="w-3 h-3 mr-1" /> Attached Image (Optional)
                   </label>
                   <div className="flex space-x-2">
@@ -2817,7 +2817,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         };
                         setEditingQuiz({ ...editingQuiz, questions: updatedQs });
                       }}
-                      className="flex-1 px-3 py-2 border border-stone-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#b87333] rounded-xs"
+                      className="flex-1 px-3 py-2 border border-stone-300 text-sm focus:outline-none focus:ring-1 focus:ring-[#059669] rounded-xs"
                       placeholder="Image URL (https://...) or click Upload"
                     />
                     <label className="flex items-center justify-center bg-stone-100 hover:bg-stone-200 border border-stone-300 px-3 py-2 text-xs font-bold uppercase tracking-widest cursor-pointer rounded-xs transition-colors">
@@ -2905,13 +2905,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                 {/* MCQ Options */}
                 <div className="space-y-3">
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-0.5">Define Multiple-Choice Options</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-0.5">Define Multiple-Choice Options</label>
                   
                   {['A', 'B', 'C', 'D'].map((key) => (
                     <div key={key} className="flex items-center space-x-3">
                       <span className={`w-8 h-8 rounded-full font-mono font-bold text-xs flex items-center justify-center border transition-all ${
                         currentQ.correctAnswer === key 
-                          ? 'bg-[#b87333] text-white border-[#b87333]' 
+                          ? 'bg-[#059669] text-white border-[#059669]' 
                           : 'bg-stone-50 text-stone-600 border-stone-200'
                       }`}>
                         {key}
@@ -2920,7 +2920,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         type="text" 
                         value={currentQ.options?.[key] || ''} 
                         onChange={(e) => handleEditOptionText(key, e.target.value)}
-                        className="flex-1 border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-xs"
+                        className="flex-1 border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-xs"
                         placeholder={`Option ${key} text`}
                       />
                     </div>
@@ -2970,7 +2970,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 {/* Correct Answer Section */}
                 <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Set Correct Answer Keys</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Set Correct Answer Keys</label>
                     <p className="text-[11px] text-stone-500 leading-normal max-w-sm">
                       Select one of the quick options or enter any string (like <b>A|B</b> for multiple valid answers) in the textbox.
                     </p>
@@ -3002,7 +3002,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         type="text" 
                         value={currentQ.correctAnswer || ''} 
                         onChange={(e) => handleEditCorrectAnswer(e.target.value)}
-                        className="w-20 border border-stone-300 px-2 py-1.5 text-center text-sm font-mono uppercase focus:ring-1 focus:ring-[#b87333] outline-none rounded-sm"
+                        className="w-20 border border-stone-300 px-2 py-1.5 text-center text-sm font-mono uppercase focus:ring-1 focus:ring-[#059669] outline-none rounded-sm"
                         placeholder="A|B"
                         title="Enter any combinations or answers"
                       />
@@ -3012,7 +3012,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                 {/* Explanation Section */}
                 <div className="pt-4 border-t border-stone-100 mt-4">
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Question Explanation (Optional)</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Question Explanation (Optional)</label>
                   <p className="text-[11px] text-stone-500 leading-normal mb-2">
                     Provide a brief explanation of why this answer is correct. This will be shown to students after they complete the quiz.
                   </p>
@@ -3020,7 +3020,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="text" 
                     value={currentQ.explanation || ''} 
                     onChange={(e) => handleEditExplanation(e.target.value)}
-                    className="w-full border border-stone-300 px-3 py-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none rounded-sm"
+                    className="w-full border border-stone-300 px-3 py-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none rounded-sm"
                     placeholder="e.g. Genesis 1:1 reveals that God created the heavens and the earth."
                   />
                 </div>
@@ -3034,7 +3034,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
         </div>
 
         {/* Bottom Save / Cancel Action Bar */}
-        <div className="bg-[#fcfaf7] border border-[#b87333]/15 p-4 rounded-sm shadow-xs flex justify-end gap-3 mt-6">
+        <div className="bg-[#fcfaf7] border border-[#059669]/15 p-4 rounded-sm shadow-xs flex justify-end gap-3 mt-6">
           <button 
             type="button"
             onClick={() => {
@@ -3049,7 +3049,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <button 
             type="button"
             onClick={handleSaveEditedQuiz}
-            className="flex items-center px-6 py-2.5 bg-[#b87333] text-white hover:bg-[#a6682e] text-xs font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm cursor-pointer"
+            className="flex items-center px-6 py-2.5 bg-[#059669] text-white hover:bg-[#a6682e] text-xs font-bold uppercase tracking-widest rounded-sm transition-colors shadow-sm cursor-pointer"
           >
             <Save className="w-4 h-4 mr-1.5" /> Save Changes
           </button>
@@ -3061,8 +3061,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
   // View: Add New Quiz (Admin)
   if (isAddingQuiz) {
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 font-sans">
-        <button onClick={() => setIsAddingQuiz(false)} className="text-[#b87333] mb-4 text-sm font-bold flex items-center hover:underline">
+      <div className="w-full px-0 py-2 sm:p-4 font-sans">
+        <button onClick={() => setIsAddingQuiz(false)} className="text-[#059669] mb-4 text-sm font-bold flex items-center hover:underline">
           <ChevronLeft className="w-4 h-4 mr-1" /> Back
         </button>
         <h2 className="text-2xl font-bold mb-4 font-serif italic text-stone-800">Add New Quiz via Text</h2>
@@ -3075,11 +3075,11 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             placeholder="Quiz Title" 
             value={newQuizTitle} 
             onChange={(e) => setNewQuizTitle(e.target.value)}
-            className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+            className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1 ${newQuizHasNoTimeLimit ? 'text-stone-400' : 'text-[#5a5a40]'}`}>
+              <label className={`block text-[10px] font-bold uppercase tracking-widest mb-1 ${newQuizHasNoTimeLimit ? 'text-stone-400' : 'text-[#1e4d38]'}`}>
                 Duration (Minutes)
               </label>
               <input 
@@ -3088,27 +3088,27 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 value={newQuizHasNoTimeLimit ? "" : newQuizDuration} 
                 onChange={(e) => setNewQuizDuration(e.target.value)}
                 disabled={newQuizHasNoTimeLimit}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none disabled:bg-stone-50 disabled:text-stone-400 font-bold"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none disabled:bg-stone-50 disabled:text-stone-400 font-bold"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">No. of Questions (Optional)</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">No. of Questions (Optional)</label>
               <input 
                 type="number" 
                 placeholder="Limit number of questions (e.g. 50)" 
                 value={newQuizNoOfQuestions} 
                 onChange={(e) => setNewQuizNoOfQuestions(e.target.value)}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Allowed Registration Numbers (Comma Separated, Optional)</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Allowed Registration Numbers (Comma Separated, Optional)</label>
               <input 
                 type="text" 
                 placeholder="E.g. 728537, 359093"
                 value={newQuizAllowedRegistrationNumbers} 
                 onChange={(e) => setNewQuizAllowedRegistrationNumbers(e.target.value)}
-                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                className="w-full border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none"
               />
             </div>
           </div>
@@ -3119,7 +3119,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={newQuizHasNoTimeLimit} 
                   onChange={(e) => setNewQuizHasNoTimeLimit(e.target.checked)}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
                 <span className="text-rose-700 font-bold">No Time Limit (Unlimited Time)</span>
               </label>
@@ -3130,7 +3130,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={newQuizShowTimer} 
                     onChange={(e) => setNewQuizShowTimer(e.target.checked)}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>Show Timer</span>
                 </label>
@@ -3141,21 +3141,21 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={newQuizShowDurationInPortal} 
                   onChange={(e) => setNewQuizShowDurationInPortal(e.target.checked)}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
                 <span>Show time duration in portal dashboard</span>
               </label>
             </div>
 
             {newQuizShowTimer && !newQuizHasNoTimeLimit && (
-              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#b87333]/20">
+              <div className="pl-6 pt-2 pb-2 flex flex-col sm:flex-row gap-6 border-l-2 border-[#059669]/20">
                 <span className="text-xs text-stone-500 uppercase tracking-widest font-bold self-center">Display format:</span>
                 <label className="flex items-center space-x-2 text-stone-600 text-sm cursor-pointer select-none">
                   <input 
                     type="checkbox" 
                     checked={newQuizShowTimerHrs} 
                     onChange={(e) => setNewQuizShowTimerHrs(e.target.checked)}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>hrs</span>
                 </label>
@@ -3164,7 +3164,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={newQuizShowTimerMins} 
                     onChange={(e) => setNewQuizShowTimerMins(e.target.checked)}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>minutes</span>
                 </label>
@@ -3173,7 +3173,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={newQuizShowTimerSecs} 
                     onChange={(e) => setNewQuizShowTimerSecs(e.target.checked)}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                   />
                   <span>seconds</span>
                 </label>
@@ -3186,9 +3186,9 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={newQuizIsOffline} 
                   onChange={(e) => setNewQuizIsOffline(e.target.checked)}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
-                <span className="text-[#b87333]">Offline Exam Only (No live test)</span>
+                <span className="text-[#059669]">Offline Exam Only (No live test)</span>
               </label>
 
               {newQuizIsOffline && (
@@ -3222,14 +3222,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   type="checkbox" 
                   checked={newQuizHasPreQuizSurvey} 
                   onChange={(e) => setNewQuizHasPreQuizSurvey(e.target.checked)}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]"
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]"
                 />
-                <span className="text-[#b87333]">Enable Pre-Quiz Survey</span>
+                <span className="text-[#059669]">Enable Pre-Quiz Survey</span>
               </label>
               {newQuizHasPreQuizSurvey && (
                 <textarea
                   placeholder={`Paste survey questions here...\nFormat:\n### 1. Survey Question Text?\n\nA) Option 1\nB) Option 2`}
-                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
+                  className="w-full h-32 border border-stone-300 p-2 font-mono text-xs focus:ring-1 focus:ring-[#059669] outline-none"
                   value={newQuizPreQuizSurveyRaw}
                   onChange={(e) => setNewQuizPreQuizSurveyRaw(e.target.value)}
                 />
@@ -3238,13 +3238,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           </div>
           <textarea
             placeholder="Paste raw questions here..."
-            className="w-full h-64 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
+            className="w-full h-64 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#059669] outline-none"
             value={newQuizRawText}
             onChange={(e) => setNewQuizRawText(e.target.value)}
           />
           <textarea
             placeholder="Paste answer key here. Format: 1-A: Optional explanation text (or 1-A - explanation)"
-            className="w-full h-32 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#b87333] outline-none"
+            className="w-full h-32 border border-stone-300 p-2 flex-col font-mono text-xs focus:ring-1 focus:ring-[#059669] outline-none"
             value={newQuizRawKeys}
             onChange={(e) => setNewQuizRawKeys(e.target.value)}
           />
@@ -3258,7 +3258,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </button>
             <button 
               onClick={parseQuizAdmin} 
-              className="bg-[#b87333] text-white px-5 py-2 font-bold uppercase tracking-wider text-xs hover:bg-[#a6682e] transition-colors rounded-sm cursor-pointer"
+              className="bg-[#059669] text-white px-5 py-2 font-bold uppercase tracking-wider text-xs hover:bg-[#a6682e] transition-colors rounded-sm cursor-pointer"
             >
               Parse & Save Quiz
             </button>
@@ -3288,12 +3288,12 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
   // View: Overview Dashboard
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 font-sans space-y-8">
+    <div className="w-full px-0 py-2 sm:p-4 font-sans space-y-8">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#1a1a1a]/10 pb-6 mb-6">
         <div>
           <h1 className="font-serif text-3xl font-black italic tracking-tight text-[#1a1a1a]">Exam Portal</h1>
-          <p className="text-[#5a5a40] text-sm mt-1">Select an examination module to begin.</p>
+          <p className="text-[#1e4d38] text-sm mt-1">Select an examination module to begin.</p>
         </div>
         {currentUser?.role === 'admin' && (
           <div className="mt-4 sm:mt-0 flex gap-2">
@@ -3305,7 +3305,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </button>
             <button 
               onClick={() => setIsAddingQuiz(true)}
-              className="flex items-center bg-[#1a1a1a] text-white px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors rounded-xs shadow-sm"
+              className="flex items-center bg-[#1a1a1a] text-white px-4 py-2 text-[10.5px] font-bold uppercase tracking-widest hover:bg-[#059669] transition-colors rounded-xs shadow-sm"
             >
               + Create New Quiz
             </button>
@@ -3316,7 +3316,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
 
       {isEditingBanner && currentUser?.role === 'admin' && (
-        <div className="bg-white border-2 border-[#b87333]/30 p-6 rounded-sm shadow-sm mb-6 space-y-5">
+        <div className="bg-white border-2 border-[#059669]/30 p-6 rounded-sm shadow-sm mb-6 space-y-5">
           <div className="flex justify-between items-center mb-1">
             <div>
               <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a]">Exam Portal Popup & Support Settings</h2>
@@ -3326,43 +3326,43 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           </div>
 
           {/* Banner configuration */}
-          <div className="space-y-3 bg-[#fcfaf7] p-4 border border-[#b87333]/15 rounded-sm">
-            <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Interactive On-Load Popup Settings</h3>
+          <div className="space-y-3 bg-[#fcfaf7] p-4 border border-[#059669]/15 rounded-sm">
+            <h3 className="text-xs uppercase font-bold tracking-widest text-[#059669]">Interactive On-Load Popup Settings</h3>
             <div className="flex flex-col md:flex-row gap-4 items-end">
               <label className="flex items-center space-x-2 text-stone-800 cursor-pointer shrink-0 pb-2">
                 <input 
                   type="checkbox" 
                   checked={bannerSettings.enabled}
                   onChange={(e) => setBannerSettings({...bannerSettings, enabled: e.target.checked})}
-                  className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]" 
+                  className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]" 
                 />
                 <span className="text-xs font-bold uppercase tracking-wider">Show On-Load Dialog</span>
               </label>
               <div className="w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Popup Title (English)</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Popup Title (English)</label>
                 <input
                   type="text"
                   value={bannerSettings.titleEn}
                   onChange={(e) => setBannerSettings({...bannerSettings, titleEn: e.target.value})}
-                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none"
                 />
               </div>
               <div className="w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Popup Title (Tamil)</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Popup Title (Tamil)</label>
                 <input
                   type="text"
                   value={bannerSettings.titleTa}
                   onChange={(e) => setBannerSettings({...bannerSettings, titleTa: e.target.value})}
-                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none"
+                  className="w-full bg-white border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Free WhatsApp Support Integration */}
-          <div className="space-y-4 bg-[#fcfaf7] p-4 border border-[#b87333]/15 rounded-sm">
+          <div className="space-y-4 bg-[#fcfaf7] p-4 border border-[#059669]/15 rounded-sm">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">Free WhatsApp Registration Helpline</h3>
+              <h3 className="text-xs uppercase font-bold tracking-widest text-[#059669]">Free WhatsApp Registration Helpline</h3>
               <span className="text-[10px] bg-emerald-100 text-emerald-800 font-mono px-2 py-0.5 font-bold uppercase rounded-sm">100% Free Support</span>
             </div>
             
@@ -3373,31 +3373,31 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     type="checkbox" 
                     checked={bannerSettings.whatsappEnabled ?? true}
                     onChange={(e) => setBannerSettings({...bannerSettings, whatsappEnabled: e.target.checked})}
-                    className="rounded border-stone-300 text-[#b87333] focus:ring-[#b87333]" 
+                    className="rounded border-stone-300 text-[#059669] focus:ring-[#059669]" 
                   />
                   <span className="text-xs font-bold uppercase tracking-widest">Enable WhatsApp Help</span>
                 </label>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Admin Phone Number</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Admin Phone Number</label>
                   <input
                     type="text"
                     placeholder="e.g. 861xxxxxxx (with Country Code)"
                     value={bannerSettings.whatsappNumber || ''}
                     onChange={(e) => setBannerSettings({...bannerSettings, whatsappNumber: e.target.value})}
-                    className="w-full bg-white border border-stone-300 p-2 text-xs font-mono placeholder:font-sans focus:ring-1 focus:ring-[#b87333] outline-none"
+                    className="w-full bg-white border border-stone-300 p-2 text-xs font-mono placeholder:font-sans focus:ring-1 focus:ring-[#059669] outline-none"
                   />
                   <span className="text-[9px] text-stone-400 mt-1 block">Include country code without + or spaces (e.g., 91 for India).</span>
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] mb-1">Pre-filled Chat Template Message</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] mb-1">Pre-filled Chat Template Message</label>
                 <textarea
                   placeholder="Template message content..."
                   value={bannerSettings.whatsappMessage || ''}
                   onChange={(e) => setBannerSettings({...bannerSettings, whatsappMessage: e.target.value})}
-                  className="w-full bg-white border border-stone-300 p-2 text-xs font-sans h-[90px] focus:ring-1 focus:ring-[#b87333]0 outline-none resize-none"
+                  className="w-full bg-white border border-stone-300 p-2 text-xs font-sans h-[90px] focus:ring-1 focus:ring-[#059669]0 outline-none resize-none"
                 />
               </div>
             </div>
@@ -3407,13 +3407,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
           <div className="space-y-4 bg-[#fbf9f4] p-4 border border-amber-200/50 rounded-sm">
             <div className="flex justify-between items-center border-b border-amber-200/20 pb-2">
               <div>
-                <h3 className="text-xs uppercase font-bold tracking-widest text-[#b87333]">🔐 Secure Student Registration Lookup Logs (Admin Audit Only)</h3>
+                <h3 className="text-xs uppercase font-bold tracking-widest text-[#059669]">🔐 Secure Student Registration Lookup Logs (Admin Audit Only)</h3>
                 <p className="text-[10px] text-stone-500 mt-0.5">Students cannot view these logs. Matches are recorded here for easy admin registry maintenance.</p>
               </div>
               <button 
                 onClick={loadHelplineLogs}
                 type="button" 
-                className="text-[10px] font-bold text-[#b87333] hover:underline flex items-center gap-1 bg-white border border-stone-200 px-2 py-1.5 rounded-sm shadow-xs cursor-pointer"
+                className="text-[10px] font-bold text-[#059669] hover:underline flex items-center gap-1 bg-white border border-stone-200 px-2 py-1.5 rounded-sm shadow-xs cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingHelpline ? 'animate-spin' : ''}`} /> Refresh Database Logs
               </button>
@@ -3470,7 +3470,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           {log.enteredPhone}
                         </td>
                         <td className="p-2">
-                          <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded-sm ${log.group === 'A' ? 'bg-indigo-55 text-indigo-700' : 'bg-semibold text-[#b87333]'}`}>
+                          <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded-sm ${log.group === 'A' ? 'bg-indigo-55 text-indigo-700' : 'bg-semibold text-[#059669]'}`}>
                             {log.group}
                           </span>
                         </td>
@@ -3521,7 +3521,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </button>
             <button 
               onClick={handleSaveBannerSettings}
-              className="bg-[#b87333] text-white px-8 py-2.5 font-bold uppercase tracking-wider text-[11px] hover:bg-[#a6682e] transition-colors rounded-sm shadow-sm cursor-pointer"
+              className="bg-[#059669] text-white px-8 py-2.5 font-bold uppercase tracking-wider text-[11px] hover:bg-[#a6682e] transition-colors rounded-sm shadow-sm cursor-pointer"
             >
               Save All Settings
             </button>
@@ -3537,16 +3537,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {quizzes.map(quiz => (
-            <div key={quiz.id} className="bg-white border hover:border-[#b87333]/50 shadow-sm hover:shadow-md transition-all rounded-sm flex flex-col p-6">
+            <div key={quiz.id} className="bg-white border hover:border-[#059669]/50 shadow-sm hover:shadow-md transition-all rounded-sm flex flex-col p-6">
               <h3 className="text-lg font-serif italic text-stone-800 mb-2 leading-tight pr-4">{quiz.title}</h3>
               <div className="flex items-center text-xs text-stone-500 font-mono mb-6 space-x-4 border-b border-stone-100 pb-3">
                 {quiz.showDurationInPortal && (
                   <span className="flex items-center">
-                    <Clock className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> 
+                    <Clock className="w-3.5 h-3.5 mr-1 text-[#059669]" /> 
                     {quiz.hasNoTimeLimit ? "No Time Limit" : `${quiz.durationMinutes} min`}
                   </span>
                 )}
-                <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1 text-[#b87333]" /> {quiz.questions.length} questions</span>
+                <span className="flex items-center"><Database className="w-3.5 h-3.5 mr-1 text-[#059669]" /> {quiz.questions.length} questions</span>
                 <span className={`flex items-center font-bold px-1.5 py-0.5 rounded-sm ${quiz.status === 'stopped' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`}>
                   {quiz.status === 'stopped' ? 'STOPPED' : 'ACTIVE'}
                 </span>
@@ -3558,18 +3558,18 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               </div>
               
               {currentUser?.role === 'admin' && (
-                <div className="flex items-center justify-end space-x-2 mb-4 bg-[#fcfaf7] p-2 border border-[#b87333]/15 rounded-sm">
+                <div className="flex items-center justify-end space-x-2 mb-4 bg-[#fcfaf7] p-2 border border-[#059669]/15 rounded-sm">
                   <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-wider mr-auto pl-1">Admin Panel</span>
                   <button 
                     onClick={() => loadQuizLogs(quiz)} 
-                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    className="flex items-center text-stone-700 hover:text-[#059669] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#059669]/30 rounded-sm shadow-xs"
                     title="View Exam Takers / Login Logs"
                   >
-                    <User className="w-3 h-3 mr-1 text-[#b87333]" /> View Logs
+                    <User className="w-3 h-3 mr-1 text-[#059669]" /> View Logs
                   </button>
                   <button 
                     onClick={() => handleTogglePauseQuiz(quiz)} 
-                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    className="flex items-center text-stone-700 hover:text-[#059669] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#059669]/30 rounded-sm shadow-xs"
                     title={quiz.isPaused ? "Resume Quiz access" : "Pause Quiz access"}
                   >
                     {quiz.isPaused ? (
@@ -3584,10 +3584,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   </button>
                   <button 
                     onClick={() => handleStartEditQuiz(quiz)} 
-                    className="flex items-center text-stone-700 hover:text-[#b87333] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#b87333]/30 rounded-sm shadow-xs"
+                    className="flex items-center text-stone-700 hover:text-[#059669] transition-colors text-[10px] uppercase tracking-widest font-bold px-2.5 py-1.5 bg-white border border-stone-200 hover:border-[#059669]/30 rounded-sm shadow-xs"
                     title="Edit Quiz details and questions"
                   >
-                    <Edit className="w-3 h-3 mr-1 text-[#b87333]" /> Edit
+                    <Edit className="w-3 h-3 mr-1 text-[#059669]" /> Edit
                   </button>
                   <button 
                     onClick={() => handleDeleteQuiz(quiz.id)} 
@@ -3603,7 +3603,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 {quiz.isOffline ? (
                   <div className="flex flex-col space-y-3 w-full p-3 bg-stone-50 border border-stone-200 rounded-sm">
                     <div className="text-center">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] mb-1 block">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#059669] mb-1 block">
                         <Globe className="w-3.5 h-3.5 inline mr-1" /> Offline Exam
                       </span>
                       {quiz.resultsReleased ? (
@@ -3622,7 +3622,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           <input 
                             type="text"
                             placeholder="Enter Reg Number"
-                            className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase text-center"
+                            className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none font-mono placeholder:font-sans uppercase text-center"
                             value={quizRegNums[quiz.id] || ''}
                             onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
                             onKeyDown={(e) => {
@@ -3648,7 +3648,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                        ) : (
                          <button 
                             onClick={() => setShowRegInputFor(quiz.id)}
-                            className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors mt-2"
+                            className="w-full bg-[#1a1a1a] hover:bg-[#059669] text-white py-2 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors mt-2"
                          >
                            Lookup Offline Score
                          </button>
@@ -3660,7 +3660,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     <input 
                       type="text"
                       placeholder="Enter Reg Number (e.g. XXXXXX)"
-                      className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#b87333] outline-none font-mono placeholder:font-sans uppercase"
+                      className="border border-stone-300 p-2 text-sm focus:ring-1 focus:ring-[#059669] outline-none font-mono placeholder:font-sans uppercase"
                       value={quizRegNums[quiz.id] || ''}
                       onChange={(e) => setQuizRegNums(prev => ({ ...prev, [quiz.id]: e.target.value }))}
                       onKeyDown={(e) => {
@@ -3679,7 +3679,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </button>
                       <button 
                         onClick={() => handleStartQuiz(quiz)}
-                        className="flex-1 bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                        className="flex-1 bg-[#1a1a1a] hover:bg-[#059669] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
                       >
                         <Play className="w-3.5 h-3.5 mr-1.5" /> Start Exam
                       </button>
@@ -3689,7 +3689,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <div className="flex flex-col space-y-2 w-full">
                     <button 
                       onClick={() => setShowRegInputFor(quiz.id)}
-                      className="w-full bg-[#1a1a1a] hover:bg-[#b87333] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
+                      className="w-full bg-[#1a1a1a] hover:bg-[#059669] text-white py-2.5 flex items-center justify-center text-[11px] font-bold uppercase tracking-widest rounded-sm transition-colors"
                     >
                       <Play className="w-3.5 h-3.5 mr-1.5" /> Start the quiz now
                     </button>
@@ -3707,8 +3707,8 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       {/* Admin Override Attempt Modal */}
       {adminEditingAttempt && (viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz) && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[70] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
-          <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
-            <div className="flex items-center justify-between border-b border-[#b87333]/20 pb-4 mb-4">
+          <div className="bg-[#fcfaf7] border border-[#059669]/30 text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
+            <div className="flex items-center justify-between border-b border-[#059669]/20 pb-4 mb-4">
               <h3 className="font-serif italic font-bold text-xl text-[#1a1a1a]">
                 Override Options for {adminEditingAttempt.studentName}
               </h3>
@@ -3718,7 +3718,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
             </div>
 
             {/* Direct Score Override (Quick Restore) */}
-            <div className="mb-5 p-4 bg-amber-50/70 border border-[#b87333]/30 rounded-sm">
+            <div className="mb-5 p-4 bg-amber-50/70 border border-[#059669]/30 rounded-sm">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="flex-1">
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8a5626] mb-1">
@@ -3741,7 +3741,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                         }
                       }}
                       placeholder="Auto"
-                      className="w-28 px-3 py-1.5 text-sm font-mono font-bold bg-white border border-stone-300 rounded-sm focus:outline-none focus:border-[#b87333]"
+                      className="w-28 px-3 py-1.5 text-sm font-mono font-bold bg-white border border-stone-300 rounded-sm focus:outline-none focus:border-[#059669]"
                     />
                     <span className="text-xs font-mono font-bold text-stone-500">
                       / {(viewingLogsForQuiz || adminLeaderboardQuiz || activeQuiz)?.questions?.length || 0}
@@ -3763,7 +3763,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                     checked={adminEditingManualScore.trim() !== '' ? true : adminEditingMarkCompleted}
                     disabled={adminEditingManualScore.trim() !== ''}
                     onChange={(e) => setAdminEditingMarkCompleted(e.target.checked)}
-                    className="accent-[#b87333]"
+                    className="accent-[#059669]"
                   />
                   <span>Mark Exam as Submitted</span>
                 </label>
@@ -3796,14 +3796,14 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       const optVal = q.options ? q.options[optKey] : undefined;
                       if (!optVal) return null;
                       return (
-                        <label key={optKey} className={`flex items-center space-x-2 p-2 border rounded-sm cursor-pointer transition-colors ${adminEditingAnswers[idx] === optKey ? 'bg-[#b87333]/10 border-[#b87333]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
+                        <label key={optKey} className={`flex items-center space-x-2 p-2 border rounded-sm cursor-pointer transition-colors ${adminEditingAnswers[idx] === optKey ? 'bg-[#059669]/10 border-[#059669]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}>
                           <input
                             type="radio"
                             name={`override-q-${idx}`}
                             value={optKey}
                             checked={adminEditingAnswers[idx] === optKey}
                             onChange={() => setAdminEditingAnswers({ ...adminEditingAnswers, [idx]: optKey })}
-                            className="text-[#b87333] focus:ring-[#b87333] accent-[#b87333]"
+                            className="text-[#059669] focus:ring-[#059669] accent-[#059669]"
                           />
                           <span className="font-bold text-stone-500 w-4">{optKey}.</span>
                           <span className="text-sm font-sans">{optVal}</span>
@@ -3826,7 +3826,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
               <button
                 onClick={handleSaveEditAttempt}
                 disabled={loadingQuizLogs}
-                className="px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#059669] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer disabled:opacity-50"
               >
                 {loadingQuizLogs ? 'Saving...' : 'Save Override'}
               </button>
@@ -3838,22 +3838,22 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       {/* Custom Quiz Paused Message Modal */}
       {pausedQuizMessage && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
-          <div className="bg-[#fcfaf7] border border-[#b87333]/30 text-left max-w-md w-full shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
-            <div className="flex items-center space-x-3 text-[#b87333] mb-4">
-              <div className="p-2 bg-[#b87333]/10 rounded-full">
+          <div className="bg-[#fcfaf7] border border-[#059669]/30 text-left max-w-md w-full shadow-2xl rounded-sm p-6 animate-[scaleIn_0.2s_ease_out]">
+            <div className="flex items-center space-x-3 text-[#059669] mb-4">
+              <div className="p-2 bg-[#059669]/10 rounded-full">
                 <Pause className="h-6 w-6 animate-pulse" />
               </div>
               <h3 className="font-serif italic font-bold text-lg text-[#1a1a1a]">Exam Paused / தேர்வு இடைநிறுத்தப்பட்டது</h3>
             </div>
             
-            <p className="text-sm text-stone-700 leading-relaxed bg-white border border-[#b87333]/10 p-4 rounded-xs font-serif italic text-center whitespace-pre-wrap">
+            <p className="text-sm text-stone-700 leading-relaxed bg-white border border-[#059669]/10 p-4 rounded-xs font-serif italic text-center whitespace-pre-wrap">
               {pausedQuizMessage}
             </p>
             
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setPausedQuizMessage(null)}
-                className="w-full sm:w-auto px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer text-center"
+                className="w-full sm:w-auto px-5 py-2.5 bg-[#1a1a1a] hover:bg-[#059669] text-white text-xs font-bold uppercase tracking-widest transition-colors duration-200 rounded-sm cursor-pointer text-center"
               >
                 Understood / சரி
               </button>
@@ -3866,10 +3866,10 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
       {viewingLogsForQuiz && (
         <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease_out]">
           <div className="bg-white border text-left max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-[scaleIn_0.2s_ease_out]">
-            <div className="sticky top-0 bg-[#fcfaf7] border-b border-[#b87333]/20 p-5 flex justify-between items-start z-10">
+            <div className="sticky top-0 bg-[#fcfaf7] border-b border-[#059669]/20 p-5 flex justify-between items-start z-10">
               <div>
                 <h2 className="font-serif italic font-bold text-xl text-[#1a1a1a] flex items-center gap-2">
-                  <User className="h-5 w-5 text-[#b87333]" />
+                  <User className="h-5 w-5 text-[#059669]" />
                   Exam Takers / Login Logs
                 </h2>
                 <p className="text-xs text-stone-500 mt-1 font-mono">Quiz: {viewingLogsForQuiz.title}</p>
@@ -3901,7 +3901,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                           console.error("Error downloading survey txt", err);
                         }
                       }}
-                      className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                      className="text-[10px] font-bold uppercase tracking-widest text-[#059669] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#059669]/20 px-3 py-1.5 bg-[#059669]/5 rounded-sm"
                     >
                       Download Survey (TXT)
                     </button>
@@ -3910,7 +3910,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                 <button
                   type="button"
                   onClick={() => setShowPendingStudents(!showPendingStudents)}
-                  className="text-[10px] font-bold uppercase tracking-widest text-[#b87333] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#b87333]/20 px-3 py-1.5 bg-[#b87333]/5 rounded-sm"
+                  className="text-[10px] font-bold uppercase tracking-widest text-[#059669] hover:text-[#8a5626] transition-colors cursor-pointer border border-[#059669]/20 px-3 py-1.5 bg-[#059669]/5 rounded-sm"
                 >
                   {showPendingStudents ? 'Hide Pending' : 'Show Pending'}
                 </button>
@@ -3940,13 +3940,13 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   return (
                     <div>
                       <h3 className="text-sm font-bold uppercase tracking-widest text-stone-800 mb-2 flex items-center gap-2">
-                        <Users className="w-4 h-4 text-[#b87333]" /> Pending Students ({pendingStudents.length})
+                        <Users className="w-4 h-4 text-[#059669]" /> Pending Students ({pendingStudents.length})
                       </h3>
                       <p className="text-xs text-stone-500 mb-6">The following students have not yet logged in or started this exam.</p>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-2 pb-8 custom-scrollbar">
                         {pendingStudents.map(student => (
-                          <div key={student.id} className="flex justify-between items-center p-3 border border-stone-200 rounded-sm bg-stone-50/50 hover:border-[#b87333]/30 transition-colors shadow-xs">
+                          <div key={student.id} className="flex justify-between items-center p-3 border border-stone-200 rounded-sm bg-stone-50/50 hover:border-[#059669]/30 transition-colors shadow-xs">
                             <div>
                               <div className="font-bold text-xs text-stone-800 uppercase">{student.name}</div>
                               <div className="text-[10px] text-stone-500 font-mono mt-1 tracking-widest">REG: {student.id} &bull; GRP {student.group}</div>
@@ -3979,7 +3979,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   }}
                   className={`py-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                     logsSubTab === 'view'
-                      ? 'border-[#b87333] text-[#b87333] border-[#b87333]'
+                      ? 'border-[#059669] text-[#059669] border-[#059669]'
                       : 'border-transparent text-stone-500 hover:text-stone-800'
                   }`}
                 >
@@ -3994,7 +3994,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   }}
                   className={`py-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
                     logsSubTab === 'upload_offline'
-                      ? 'border-[#b87333] text-[#b87333] border-[#b87333]'
+                      ? 'border-[#059669] text-[#059669] border-[#059669]'
                       : 'border-transparent text-stone-500 hover:text-stone-800'
                   }`}
                 >
@@ -4021,7 +4021,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       <div className="bg-stone-100 border border-stone-200 p-3 rounded-sm flex flex-col items-center justify-center gap-1.5">
                         <button 
                           onClick={() => loadQuizLogs(viewingLogsForQuiz)}
-                          className="flex items-center justify-center gap-1.5 text-stone-600 hover:text-[#b87333] transition-colors cursor-pointer"
+                          className="flex items-center justify-center gap-1.5 text-stone-600 hover:text-[#059669] transition-colors cursor-pointer"
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
                           <span className="text-[9px] uppercase font-bold tracking-wider">Refresh</span>
@@ -4031,7 +4031,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             type="button"
                             onClick={handleImportPocketBaseLogs}
                             disabled={checkingFirebaseLogs}
-                            className="text-[8.5px] uppercase font-bold tracking-wider text-[#b87333] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="text-[8.5px] uppercase font-bold tracking-wider text-[#059669] hover:underline disabled:opacity-50 cursor-pointer"
                           >
                             {checkingFirebaseLogs ? 'Importing...' : 'Import from PocketBase'}
                           </button>
@@ -4041,7 +4041,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   )}
 
                   {firebaseBackupNote && (
-                    <div className="mb-4 px-3 py-2 bg-[#fcfaf7] border border-[#b87333]/30 text-xs text-[#5a5a40] font-mono">
+                    <div className="mb-4 px-3 py-2 bg-[#fcfaf7] border border-[#059669]/30 text-xs text-[#1e4d38] font-mono">
                       {firebaseBackupNote}
                     </div>
                   )}
@@ -4061,7 +4061,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
 
                   {loadingQuizLogs ? (
                     <div className="text-center py-10 text-stone-500 text-sm">
-                      <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#b87333]" />
+                      <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#059669]" />
                       Loading logs from database...
                     </div>
                   ) : quizLogs.length === 0 ? (
@@ -4083,7 +4083,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             type="button"
                             onClick={handleImportPocketBaseLogs}
                             disabled={checkingFirebaseLogs}
-                            className="px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#b87333] border border-[#b87333]/40 text-[10px] font-bold uppercase tracking-widest rounded-sm cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1.5 bg-[#fcfaf7] hover:bg-[#059669]/10 text-[#059669] border border-[#059669]/40 text-[10px] font-bold uppercase tracking-widest rounded-sm cursor-pointer disabled:opacity-50"
                           >
                             {checkingFirebaseLogs ? 'Importing...' : 'Import from PocketBase'}
                           </button>
@@ -4123,7 +4123,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                   <div className="font-sans font-bold text-stone-800 text-sm">
                                     {displayName}
                                   </div>
-                                  <div className="font-mono text-xs text-[#b87333] mt-0.5 font-bold">
+                                  <div className="font-mono text-xs text-[#059669] mt-0.5 font-bold">
                                     Reg: {log.registrationNumber}
                                   </div>
                                 </td>
@@ -4143,7 +4143,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                                 </td>
                                 <td className="p-3">
                                   <div className="font-mono text-sm">
-                                    <span className="font-bold text-[#b87333]">
+                                    <span className="font-bold text-[#059669]">
                                       {correctCount}
                                     </span>
                                     <span className="text-stone-400 font-bold"> / {totalQuestions}</span>
@@ -4224,7 +4224,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <div className="mb-4">
-                        <label className="block text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                        <label className="block text-xs font-bold uppercase tracking-widest text-[#1e4d38] mb-2">
                           1. Select Student for Offline Answers
                         </label>
                         <select
@@ -4234,7 +4234,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             setOfflineSubmitSuccess('');
                             setOfflineSubmitError('');
                           }}
-                          className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#b87333] outline-none"
+                          className="w-full border border-stone-300 p-2 text-sm bg-white focus:ring-1 focus:ring-[#059669] outline-none"
                         >
                           <option value="">-- Choose student who wrote offline --</option>
                           {[
@@ -4252,7 +4252,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       </div>
 
                       <div className="mb-4">
-                        <label className="block text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2">
+                        <label className="block text-xs font-bold uppercase tracking-widest text-[#1e4d38] mb-2">
                           2. Enter Answers in Format "1-A"
                         </label>
                         <p className="text-[11px] text-stone-500 mb-2 font-sans">
@@ -4267,16 +4267,16 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                             setOfflineSubmitError('');
                           }}
                           placeholder="Example:&#10;1-A&#10;2-C&#10;3-N&#10;4-D"
-                          className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#b87333] bg-stone-50/50 outline-none rounded-sm min-h-[140px]"
+                          className="w-full border border-stone-300 p-3 text-sm font-mono focus:ring-1 focus:ring-[#059669] bg-stone-50/50 outline-none rounded-sm min-h-[140px]"
                         />
                       </div>
                     </div>
 
                     <div className="border border-stone-200 rounded-sm bg-stone-50/30 p-4 flex flex-col justify-between">
                       <div>
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-[#5a5a40] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-[#1e4d38] mb-2 flex items-center justify-between border-b pb-2 border-stone-200">
                           <span>Live Extraction Preview</span>
-                          <span className="text-[10px] bg-[#b87333]/15 text-[#b87333] px-2 py-0.5 font-bold font-mono">
+                          <span className="text-[10px] bg-[#059669]/15 text-[#059669] px-2 py-0.5 font-bold font-mono">
                             {Object.keys(getParsedOfflineAnswers()).length} parsed
                           </span>
                         </h4>
@@ -4326,7 +4326,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                       <div className="mt-4 border-t pt-3 border-stone-200 flex justify-between items-center bg-white p-3 border rounded-sm">
                         <div>
                           <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Calculated Marks</span>
-                          <span className="font-mono text-lg font-bold text-[#b87333]">
+                          <span className="font-mono text-lg font-bold text-[#059669]">
                             {(() => {
                               const parsed = getParsedOfflineAnswers();
                               let score = 0;
@@ -4396,7 +4396,7 @@ export default function QuizEngine({ currentUser }: { currentUser: SimulatedUser
                               setOfflineSubmitError(`Failed to save to database: ${e.message || e}`);
                             }
                           }}
-                          className="bg-[#5a5a40] hover:bg-stone-850 text-white font-bold uppercase tracking-widest text-[#e8e8e3] text-xs py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-10"
+                          className="bg-[#1e4d38] hover:bg-stone-850 text-white font-bold uppercase tracking-widest text-[#e8e8e3] text-xs py-2 px-4 transition-colors rounded-sm shadow-xs flex items-center gap-1.5 cursor-pointer h-10"
                         >
                           <Save className="h-4 w-4" /> Save Offline Attempt
                         </button>
