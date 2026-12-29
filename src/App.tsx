@@ -274,8 +274,8 @@ export default function App() {
       )}
 
       {/* 3. Primary Workspace Area — 3D Super Book Folio Shell */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-8 book-stage" id="app-workspace">
-        <div className="book-folio rounded-r-xl rounded-l-md p-1.5 sm:p-2.5 flex">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-2 sm:px-6 lg:px-8 py-3 sm:py-8 book-stage" id="app-workspace">
+        <div className="book-folio rounded-lg sm:rounded-r-xl sm:rounded-l-md p-0.5 sm:p-2.5 flex">
           {/* Embossed Leather & Copper Spine (visible on tablet/desktop) */}
           <aside className="hidden md:flex flex-col justify-between items-center w-10 shrink-0 book-spine rounded-l py-8 select-none" aria-hidden="true">
             <div className="w-full space-y-3">
@@ -292,7 +292,7 @@ export default function App() {
           </aside>
 
           {/* Open Parchment Deck with 3D Page-Turn Transitions */}
-          <div className="flex-1 min-w-0 parchment-deck rounded-r-lg rounded-l-sm md:rounded-l-none p-4 sm:p-6 lg:p-8 overflow-hidden">
+          <div className="flex-1 min-w-0 parchment-deck rounded-lg sm:rounded-r-lg sm:rounded-l-sm md:rounded-l-none p-3.5 sm:p-6 lg:p-8 overflow-hidden">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -310,7 +310,7 @@ export default function App() {
       </main>
 
       {/* 4. Academy Footer */}
-      <footer className="bg-[#071a12]/90 backdrop-blur-md border-t border-emerald-400/20 py-8 mt-12" id="app-footer">
+      <footer className="bg-[#071a12]/90 backdrop-blur-md border-t border-emerald-400/20 pt-8 pb-24 md:pb-8 mt-8 sm:mt-12" id="app-footer">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-emerald-100/80 gap-6">
           <div className="text-center sm:text-left">
             <p className="font-serif font-bold text-white text-sm">El-Bethel Bible Study</p>
