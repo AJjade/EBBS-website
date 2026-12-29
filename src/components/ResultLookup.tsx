@@ -438,18 +438,18 @@ const loadHistory = async (regNum: string) => {
     <div className="flex flex-col space-y-6 items-center max-w-5xl mx-auto w-full pb-16">
       <div className="text-center mb-6">
         <h1 className="font-serif italic text-3xl font-bold text-[#1a1a1a]">Official Examination Registry</h1>
-        <p className="text-xs font-serif text-[#5a5a40] max-w-xl mx-auto mt-2">
+        <p className="text-xs font-serif text-[#1e4d38] max-w-xl mx-auto mt-2">
           Verify transcript and score marks
         </p>
       </div>
 
       <div id="transcript-search-box" className="bg-transparent border border-[#1a1a1a]/10 p-6 sm:p-8 flex flex-col justify-center text-center max-w-2xl mx-auto w-full">
-        <div className="mx-auto bg-[#f5f5f0] border border-[#1a1a1a]/10 p-2.5 flex items-center justify-center text-[#b87333] w-12 h-12 mb-4">
+        <div className="mx-auto bg-[#f5f5f0] border border-[#1a1a1a]/10 p-2.5 flex items-center justify-center text-[#059669] w-12 h-12 mb-4">
           <GraduationCap className="h-6 w-6" />
         </div>
 
         <h2 className="font-serif italic text-xl font-bold text-[#1a1a1a]">Secure Transcript Search Desk</h2>
-        <p className="text-xs font-serif text-[#5a5a40] max-w-sm mx-auto mt-1 leading-relaxed">
+        <p className="text-xs font-serif text-[#1e4d38] max-w-sm mx-auto mt-1 leading-relaxed">
           Student records are confidential. Enter your Registration Number.
         </p>
 
@@ -461,13 +461,13 @@ const loadHistory = async (regNum: string) => {
               placeholder="Registration No (e.g. 691755)"
               value={lookupValue}
               onChange={(e) => { setLookupValue(e.target.value); setSearchTriggered(false); setHistoryRecords([]); }}
-              className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#b87333] font-mono font-bold text-center tracking-widest"
+              className="w-full px-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-sm text-[#1a1a1a] focus:outline-none focus:border-[#059669] font-mono font-bold text-center tracking-widest"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 bg-[#1a1a1a] text-[#fcfaf7] hover:bg-[#b87333] text-[10px] font-bold uppercase tracking-widest cursor-pointer transition flex items-center justify-center space-x-1.5 disabled:opacity-50"
+            className="px-5 py-2.5 bg-[#1a1a1a] text-[#fcfaf7] hover:bg-[#059669] text-[10px] font-bold uppercase tracking-widest cursor-pointer transition flex items-center justify-center space-x-1.5 disabled:opacity-50"
           >
             <Search className="h-3.5 w-3.5" />
             <span>{loading ? 'Loading...' : 'Retrieve'}</span>
@@ -480,7 +480,7 @@ const loadHistory = async (regNum: string) => {
               setViewingTeacherDashboard(true);
               setSearchTriggered(true);
             }}
-            className="mt-4 text-xs font-bold text-[#b87333] hover:text-[#1a1a1a] underline decoration-[#b87333]/30 underline-offset-4 uppercase tracking-widest transition-colors"
+            className="mt-4 text-xs font-bold text-[#059669] hover:text-[#1a1a1a] underline decoration-[#059669]/30 underline-offset-4 uppercase tracking-widest transition-colors"
           >
             Open Offline Tests Manager
           </button>
@@ -488,7 +488,7 @@ const loadHistory = async (regNum: string) => {
         {viewingTeacherDashboard && (
            <button 
              onClick={() => setViewingTeacherDashboard(false)}
-             className="mt-4 text-xs font-bold text-[#1a1a1a] hover:text-[#b87333] underline decoration-[#1a1a1a]/30 underline-offset-4 uppercase tracking-widest transition-colors"
+             className="mt-4 text-xs font-bold text-[#1a1a1a] hover:text-[#059669] underline decoration-[#1a1a1a]/30 underline-offset-4 uppercase tracking-widest transition-colors"
            >
              Close Manager
            </button>
@@ -502,7 +502,7 @@ const loadHistory = async (regNum: string) => {
           {viewingTeacherDashboard ? (
              <OfflineTestManager />
           ) : loadingHistory ? (
-            <div className="bg-white border border-[#1a1a1a]/10 p-8 text-center text-[#5a5a40]">
+            <div className="bg-white border border-[#1a1a1a]/10 p-8 text-center text-[#1e4d38]">
               <p className="text-xs font-mono uppercase tracking-widest font-bold">Loading student marks from registry...</p>
             </div>
           ) : (!student && historyRecords.length === 0) ? (
@@ -605,9 +605,9 @@ const loadHistory = async (regNum: string) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="bg-white border border-[#1a1a1a]/10 p-5">
                     <div className="flex justify-between items-center mb-4 border-b border-[#1a1a1a]/10 pb-2">
-                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40]">Internals Breakdown</h4>
+                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#1e4d38]">Internals Breakdown</h4>
                       {student.internals && Object.keys(student.internals).length > 1 && (
-                        <span className="text-[10px] font-mono font-bold text-[#b87333]">
+                        <span className="text-[10px] font-mono font-bold text-[#059669]">
                           {Object.keys(student.internals).length} Assessments
                         </span>
                       )}
@@ -615,42 +615,42 @@ const loadHistory = async (regNum: string) => {
                     <div className="space-y-2.5 font-mono text-sm">
                       {student.quiz1Mark !== undefined && (
                         <div className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
-                          <span className="text-[#5a5a40]">Quiz 1</span>
-                          <span className="font-bold text-[#1a1a1a]">{student.quiz1Mark} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ 50</span></span>
+                          <span className="text-[#1e4d38]">Quiz 1</span>
+                          <span className="font-bold text-[#1a1a1a]">{student.quiz1Mark} <span className="text-xs text-[#1e4d38] font-normal opacity-70">/ 50</span></span>
                         </div>
                       )}
                       {student.quiz2Mark !== undefined && (
                         <div className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
-                          <span className="text-[#5a5a40]">Quiz 2</span>
-                          <span className="font-bold text-[#1a1a1a]">{student.quiz2Mark} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ 50</span></span>
+                          <span className="text-[#1e4d38]">Quiz 2</span>
+                          <span className="font-bold text-[#1a1a1a]">{student.quiz2Mark} <span className="text-xs text-[#1e4d38] font-normal opacity-70">/ 50</span></span>
                         </div>
                       )}
                       {student.internals && Object.entries(student.internals).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => {
                         const maxVal = student.internalsMax?.[k] || 50;
                         return (
                           <div key={k} className="flex justify-between items-center border-b border-dashed border-[#1a1a1a]/5 pb-1.5">
-                            <span className="text-[#5a5a40]">{k}</span>
+                            <span className="text-[#1e4d38]">{k}</span>
                             <span className="font-bold text-[#1a1a1a]">
-                              {v as number} <span className="text-xs text-[#5a5a40] font-normal opacity-70">/ {maxVal}</span>
+                              {v as number} <span className="text-xs text-[#1e4d38] font-normal opacity-70">/ {maxVal}</span>
                             </span>
                           </div>
                         );
                       })}
                       {(!student.internals || Object.keys(student.internals).length === 0) && student.quiz1Mark === undefined && student.quiz2Mark === undefined && (
-                        <div className="text-xs text-[#5a5a40] italic py-2">No internal assessment marks recorded</div>
+                        <div className="text-xs text-[#1e4d38] italic py-2">No internal assessment marks recorded</div>
                       )}
                     </div>
                  </div>
 
                  <div className="bg-white border border-[#1a1a1a]/10 p-5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-4 border-b border-[#1a1a1a]/10 pb-2">Offline Exam Tally</h4>
+                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-4 border-b border-[#1a1a1a]/10 pb-2">Offline Exam Tally</h4>
                     <div className="flex items-baseline justify-center mt-6">
                       <span className="text-4xl font-serif font-bold text-[#1a1a1a]">{student.offlineScore || 0}</span>
                       {student.hasMainExam && student.offlineMaxScore > 0 && (
-                        <span className="text-lg text-[#5a5a40] ml-1.5 opacity-70 font-normal">/ {student.offlineMaxScore}</span>
+                        <span className="text-lg text-[#1e4d38] ml-1.5 opacity-70 font-normal">/ {student.offlineMaxScore}</span>
                       )}
                     </div>
-                    <div className="text-center text-xs font-mono text-[#5a5a40] mt-2 italic">
+                    <div className="text-center text-xs font-mono text-[#1e4d38] mt-2 italic">
                       {student.hasMainExam ? 'Calculated from final answers' : 'Not applicable for this test (internals only)'}
                     </div>
                  </div>
@@ -663,7 +663,7 @@ const loadHistory = async (regNum: string) => {
                     className="w-full py-4 px-6 bg-[#f5f5f0] hover:bg-[#fbf5ee] text-[#1a1a1a] text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors"
                   >
                     <span>View Offline Exam Questionnaire ({student.answers ? Object.keys(student.answers).length : (student.offlineAnswers ? Object.keys(student.offlineAnswers).length : 0)} Questions Evaluated)</span>
-                    <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#b87333]' : 'text-[#5a5a40]'}`} />
+                    <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#059669]' : 'text-[#1e4d38]'}`} />
                   </button>
 
                 {expandedSection && selectedQuiz && (
@@ -672,7 +672,7 @@ const loadHistory = async (regNum: string) => {
                       <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-white">
                         <button 
                           onClick={handleDownloadStudentTestCSV}
-                          className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#b87333] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                          className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#059669] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
                         >
                           <Download className="h-3.5 w-3.5" />
                           <span>Download Answers CSV</span>
@@ -681,7 +681,7 @@ const loadHistory = async (regNum: string) => {
                     )}
                     <table className="w-full border-collapse text-xs text-left">
                       <thead>
-                        <tr className="bg-white border-b-2 border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
+                        <tr className="bg-white border-b-2 border-[#1a1a1a]/10 text-[#1e4d38] text-[9px] uppercase tracking-widest">
                           <th className="py-3 px-4 font-bold w-12">No.</th>
                           <th className="py-3 px-4 font-bold">Your Answer</th>
                           <th className="py-3 px-4 font-bold">Key</th>
@@ -739,11 +739,11 @@ const loadHistory = async (regNum: string) => {
                             return (
                               <tr key={idx} className={`hover:bg-[#f5f5f0]/50 transition-colors ${!ok && !isBlank ? 'bg-[#fbf0f0]/30' : ''}`}>
                                 <td className="py-3 px-4 font-mono font-bold text-[#1a1a1a] align-top">Q{qNum}</td>
-                                <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isBlank ? 'text-[#5a5a40]' : (isUnclear ? 'text-amber-800' : 'text-[#8a2020]'))}`}>
+                                <td className={`py-3 px-4 font-medium align-top ${ok ? 'text-[#2d6b2a]' : (isBlank ? 'text-[#1e4d38]' : (isUnclear ? 'text-amber-800' : 'text-[#8a2020]'))}`}>
                                   <span className="font-bold">{marked}</span>
                                   {!(isWritten || isPreGraded) && q.options && q.options[marked as 'A'|'B'|'C'|'D'] ? <div className="text-[10px] mt-0.5 opacity-80">{q.options[marked as 'A'|'B'|'C'|'D']}</div> : null}
                                 </td>
-                                <td className="py-3 px-4 font-mono text-[#5a5a40] align-top">
+                                <td className="py-3 px-4 font-mono text-[#1e4d38] align-top">
                                   <span className="font-bold">{displayCorrectAnswer}</span>
                                   {!(isWritten || isPreGraded) && q.options && correctAnswers.length > 0 ? (
                                     <div className="text-[10px] mt-0.5 font-sans opacity-80">
@@ -755,7 +755,7 @@ const loadHistory = async (regNum: string) => {
                                   {ok ? (
                                     <Check className="h-4 w-4 text-[#2d6b2a] mx-auto" />
                                   ) : isBlank ? (
-                                    <span className="text-[#5a5a40] text-[10px] uppercase font-bold tracking-widest">—</span>
+                                    <span className="text-[#1e4d38] text-[10px] uppercase font-bold tracking-widest">—</span>
                                   ) : isUnclear ? (
                                     <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 text-[9px] font-bold rounded">Unclear</span>
                                   ) : (
@@ -765,7 +765,7 @@ const loadHistory = async (regNum: string) => {
                                 <td className="py-3 px-4 align-top">
                                   <div className="font-serif italic text-[#1a1a1a] font-medium mb-1">{q.text}</div>
                                   {!(isWritten || isPreGraded) && q.options && (
-                                    <div className="space-y-0.5 text-[10px] text-[#5a5a40] font-sans">
+                                    <div className="space-y-0.5 text-[10px] text-[#1e4d38] font-sans">
                                       <div className={isCorrectAnswer('A', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>A) {q.options.A}</div>
                                       <div className={isCorrectAnswer('B', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>B) {q.options.B}</div>
                                       <div className={isCorrectAnswer('C', q.correctAnswer) ? 'font-bold text-[#2d6b2a]' : ''}>C) {q.options.C}</div>
@@ -773,8 +773,8 @@ const loadHistory = async (regNum: string) => {
                                     </div>
                                   )}
                                   {q.explanation && (
-                                    <div className="mt-2 p-2 bg-[#fdfaf2] border border-[#b87333]/15 rounded-xs text-[#b87333] text-[11px] italic font-serif leading-relaxed">
-                                      <span className="font-bold font-sans text-[9px] uppercase tracking-wider not-italic block mb-0.5 text-[#5a5a40]">Why this is the answer:</span>
+                                    <div className="mt-2 p-2 bg-[#fdfaf2] border border-[#059669]/15 rounded-xs text-[#059669] text-[11px] italic font-serif leading-relaxed">
+                                      <span className="font-bold font-sans text-[9px] uppercase tracking-wider not-italic block mb-0.5 text-[#1e4d38]">Why this is the answer:</span>
                                       {q.explanation}
                                     </div>
                                   )}
@@ -802,7 +802,7 @@ const loadHistory = async (regNum: string) => {
                       setShowHistory(false);
                     }
                   }}
-                  className="w-full py-4 px-6 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors hover:bg-[#b87333]"
+                  className="w-full py-4 px-6 bg-[#1a1a1a] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors hover:bg-[#059669]"
                 >
                   <span>{showHistory ? 'Hide Exam History' : 'View Full Exam History'}</span>
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showHistory ? 'rotate-180' : ''}`} />
@@ -810,9 +810,9 @@ const loadHistory = async (regNum: string) => {
                 {showHistory && (
                   <div className="overflow-x-auto p-4 sm:p-6 bg-white">
                     {loadingHistory ? (
-                      <div className="text-center text-xs text-[#5a5a40] py-4">Loading history...</div>
+                      <div className="text-center text-xs text-[#1e4d38] py-4">Loading history...</div>
                     ) : historyRecords.length === 0 ? (
-                      <div className="text-center text-xs text-[#5a5a40] py-4 italic">No exam history found for this student.</div>
+                      <div className="text-center text-xs text-[#1e4d38] py-4 italic">No exam history found for this student.</div>
                     ) : (
                       <div className="space-y-4">
                         {currentUser?.role === 'admin' && (
@@ -828,7 +828,7 @@ const loadHistory = async (regNum: string) => {
                         )}
                         <table className="w-full border-collapse text-xs text-left">
                         <thead>
-                          <tr className="bg-stone-50 border-b border-[#1a1a1a]/10 text-[#5a5a40] text-[9px] uppercase tracking-widest">
+                          <tr className="bg-stone-50 border-b border-[#1a1a1a]/10 text-[#1e4d38] text-[9px] uppercase tracking-widest">
                             <th className="py-2 px-3 font-bold">Date</th>
                             <th className="py-2 px-3 font-bold">Exam Title</th>
                             
@@ -840,28 +840,28 @@ const loadHistory = async (regNum: string) => {
                           {historyRecords.map((rec, i) => (
                             
 <tr key={`${rec.type}-${rec.id}-${i}`} className="hover:bg-stone-50 transition-colors">
-  <td className="py-3 px-3 whitespace-nowrap text-[#5a5a40]">
+  <td className="py-3 px-3 whitespace-nowrap text-[#1e4d38]">
     {rec.date ? new Date(rec.date).toLocaleDateString('en-GB') : 'N/A'}
   </td>
   <td className="py-3 px-3 font-medium text-[#1a1a1a]">
     {rec.title}
     {rec.internals && Object.keys(rec.internals).length > 0 && (
-      <div className="text-[10px] text-[#b87333] mt-0.5 flex flex-col">
+      <div className="text-[10px] text-[#059669] mt-0.5 flex flex-col">
         <span>+ {Object.keys(rec.internals).length} internal(s)</span>
-        <span className="text-[#5a5a40] opacity-80 text-[9px] mt-0.5">
+        <span className="text-[#1e4d38] opacity-80 text-[9px] mt-0.5">
           ({rec.hasMainExam ? `Main: ${rec.offlineScore || 0}/${rec.offlineMaxScore || 0}, ` : ''}{Object.entries(rec.internals).map(([k, v]) => `${k}: ${v}/${rec.internalsMax?.[k] || 50}`).join(', ')})
         </span>
       </div>
     )}
   </td>
   <td className="py-3 px-3 font-mono font-bold">
-    {rec.score} <span className="text-[#5a5a40] font-normal text-[10px]">/ {rec.maxScore}</span>
+    {rec.score} <span className="text-[#1e4d38] font-normal text-[10px]">/ {rec.maxScore}</span>
   </td>
   {currentUser?.role === 'admin' && (
     <td className="py-3 px-3 text-right whitespace-nowrap">
       <button
         onClick={() => handleEditClick(rec)}
-        className="text-[#b87333] hover:bg-[#f5f5f0] p-1.5 rounded transition-colors inline-block mr-2"
+        className="text-[#059669] hover:bg-[#f5f5f0] p-1.5 rounded transition-colors inline-block mr-2"
         title="Edit Record"
       >
         <span className="text-xs font-bold uppercase tracking-wider">Edit</span>
@@ -895,15 +895,15 @@ const loadHistory = async (regNum: string) => {
       <h3 className="font-serif italic font-bold text-xl mb-4 text-[#1a1a1a]">Override Total Score</h3>
       <div className="space-y-4">
         <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Total Score</label>
-          <input type="number" value={overallForm.score} onChange={e => setOverallForm({...overallForm, score: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Total Score</label>
+          <input type="number" value={overallForm.score} onChange={e => setOverallForm({...overallForm, score: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium font-mono" />
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Max Score</label>
-          <input type="number" value={overallForm.maxScore} onChange={e => setOverallForm({...overallForm, maxScore: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Max Score</label>
+          <input type="number" value={overallForm.maxScore} onChange={e => setOverallForm({...overallForm, maxScore: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium font-mono" />
         </div>
         <div className="mt-6">
-          <button onClick={handleSaveOverall} disabled={savingEdit} className="w-full bg-[#1a1a1a] text-white font-bold uppercase tracking-widest text-[10px] py-3 hover:bg-[#b87333] transition-colors disabled:opacity-50">
+          <button onClick={handleSaveOverall} disabled={savingEdit} className="w-full bg-[#1a1a1a] text-white font-bold uppercase tracking-widest text-[10px] py-3 hover:bg-[#059669] transition-colors disabled:opacity-50">
             {savingEdit ? 'Saving...' : 'Save Override'}
           </button>
         </div>
@@ -921,25 +921,25 @@ const loadHistory = async (regNum: string) => {
                       <h3 className="font-serif italic font-bold text-xl mb-4">Edit Record</h3>
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Title</label>
-                          <input type="text" value={editForm.title} onChange={e => setEditForm({...editForm, title: e.target.value})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium" />
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Title</label>
+                          <input type="text" value={editForm.title} onChange={e => setEditForm({...editForm, title: e.target.value})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium" />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Date</label>
-                          <input type="date" value={editForm.date} onChange={e => setEditForm({...editForm, date: e.target.value})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium" />
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Date</label>
+                          <input type="date" value={editForm.date} onChange={e => setEditForm({...editForm, date: e.target.value})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium" />
                         </div>
                         <div className="flex gap-4">
                           <div className="flex-1">
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Score (Excl. Internals)</label>
-                            <input type="number" value={editForm.score} onChange={e => setEditForm({...editForm, score: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Score (Excl. Internals)</label>
+                            <input type="number" value={editForm.score} onChange={e => setEditForm({...editForm, score: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium font-mono" />
                           </div>
                           <div className="flex-1">
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] mb-1">Max Score</label>
-                            <input type="number" value={editForm.maxScore} onChange={e => setEditForm({...editForm, maxScore: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#b87333] outline-none text-sm font-medium font-mono" />
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] mb-1">Max Score</label>
+                            <input type="number" value={editForm.maxScore} onChange={e => setEditForm({...editForm, maxScore: Number(e.target.value)})} className="w-full px-3 py-2 border border-[#1a1a1a]/10 focus:border-[#059669] outline-none text-sm font-medium font-mono" />
                           </div>
                         </div>
                         <div className="mt-6">
-                          <button onClick={handleSaveEditHistoryRecord} disabled={savingEdit} className="w-full bg-[#1a1a1a] text-white font-bold uppercase tracking-widest text-[10px] py-3 hover:bg-[#b87333] transition-colors disabled:opacity-50">
+                          <button onClick={handleSaveEditHistoryRecord} disabled={savingEdit} className="w-full bg-[#1a1a1a] text-white font-bold uppercase tracking-widest text-[10px] py-3 hover:bg-[#059669] transition-colors disabled:opacity-50">
                             {savingEdit ? 'Saving...' : 'Save Changes'}
                           </button>
                         </div>
