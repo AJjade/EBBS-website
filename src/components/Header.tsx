@@ -453,26 +453,26 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
       {/* Layer 2: Secondary Navigation, Actions & System Status Toolbar */}
       <div className="sticky top-0 z-[49] bg-[#071a12]/90 backdrop-blur-xl border-b border-emerald-400/25 shadow-lg" id="app-nav-toolbar">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-14 sm:h-16 items-center">
+        <div className="max-w-[1600px] mx-auto px-2 sm:px-4 lg:px-6">
+          <div className="flex justify-between h-14 sm:h-16 items-center gap-2">
             
             {/* Mini Brand Indicator on Scroll / Sticky context */}
             <div 
-              className="flex items-center space-x-2 cursor-pointer group" 
+              className="flex items-center space-x-2 cursor-pointer group shrink-0" 
               onClick={() => setActiveTab('commentary')}
               id="mini-brand"
             >
-              <div className="w-8 h-8 bg-[#0f0f0f] text-[#b87333] flex items-center justify-center rounded-sm border border-[#b87333]/20 shadow-inner transition-transform duration-200 group-hover:scale-105">
+              <div className="w-8 h-8 bg-[#05150e] text-emerald-300 flex items-center justify-center rounded-sm border border-emerald-400/30 shadow-inner transition-transform duration-200 group-hover:scale-105">
                 <BookOpen className="h-4.5 w-4.5" />
               </div>
               <div className="flex flex-col">
                 <span className="font-serif text-sm font-bold tracking-tight text-white leading-none">EBBS</span>
-                <span className="text-[7.5px] uppercase tracking-wider text-[#b87333] font-bold font-sans mt-0.5">Exegesis Series</span>
+                <span className="text-[7.5px] uppercase tracking-wider text-emerald-300 font-bold font-sans mt-0.5">Exegesis Series</span>
               </div>
             </div>
 
             {/* Navigation Tabs — Animated Sliding Frosted Glass Pill Navbar */}
-            <nav className="hidden md:flex items-center space-x-1 glass-pill-nav rounded-full px-1.5 py-1" id="desktop-nav">
+            <nav className="hidden md:flex items-center space-x-0.5 lg:space-x-1 glass-pill-nav rounded-full px-1.5 py-1 shrink-0" id="desktop-nav">
               {[
                 { id: 'commentary', label: 'Commentary', num: '.01' },
                 { id: 'media', label: 'Library', num: '.02' },
@@ -486,9 +486,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                     key={tab.id}
                     id={`tab-btn-${tab.id}`}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`relative px-2.5 lg:px-3.5 py-1.5 rounded-full text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider lg:tracking-widest whitespace-nowrap transition-colors duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
                       isActive
-                        ? 'text-[#0f172a]'
+                        ? 'text-[#071a12]'
                         : 'text-white/80 hover:text-white'
                     }`}
                   >
@@ -516,7 +516,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   className={`flex items-center space-x-1.5 px-2.5 py-1 text-[8.5px] uppercase font-mono font-bold tracking-wider rounded-sm ${
                     simulated 
                       ? 'bg-[#121211]/80 text-[#9f9f8c] border border-white/10' 
-                      : 'bg-[#b87333]/15 text-[#b87333] border border-[#b87333]/30'
+                      : 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
                   }`}
                   title={simulated ? "Operating in local simulation mode" : "Connected to Live Cloud Database"}
                 >
@@ -527,7 +527,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                     </>
                   ) : (
                     <>
-                      <Cloud className="h-2.5 w-2.5 text-[#b87333] animate-pulse" />
+                      <Cloud className="h-2.5 w-2.5 text-[#10b981] animate-pulse" />
                       <span>Cloud Live</span>
                     </>
                   )}
@@ -545,7 +545,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                     setPbServerUrl(getActivePocketBaseUrl() || DEFAULT_POCKETBASE_URL);
                   }}
                   id="btn-migrate-data"
-                  className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#b87333]/15 border border-[#b87333]/30 text-[#b87333] hover:bg-[#b87333] hover:text-white hover:border-[#b87333]/40 text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer rounded-sm"
+                  className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#10b981]/15 border border-[#10b981]/30 text-[#10b981] hover:bg-[#10b981] hover:text-white hover:border-[#10b981]/40 text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer rounded-sm"
                   title="Export database or restore a backup file to migrate Firestore instances"
                 >
                   <Database className="h-3 w-3" />
@@ -559,10 +559,10 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 <button
                   onClick={toggleSimulatedRole}
                   id="toggle-sim-role"
-                  className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#121211] border border-[#b87333]/20 text-[#ded9cf] text-[9px] font-bold uppercase tracking-wider hover:bg-[#b87333] hover:text-white hover:border-[#b87333]/40 transition-all cursor-pointer rounded-sm"
+                  className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1.5 bg-[#121211] border border-[#10b981]/20 text-[#ded9cf] text-[9px] font-bold uppercase tracking-wider hover:bg-[#10b981] hover:text-white hover:border-[#10b981]/40 transition-all cursor-pointer rounded-sm"
                   title="Toggle between Student and Administrator view"
                 >
-                  <Shield className="h-3 w-3 text-[#b87333]" />
+                  <Shield className="h-3 w-3 text-[#10b981]" />
                   <span>View: {currentUser.role === 'admin' ? 'Admin' : 'Student'}</span>
                 </button>
               )}
@@ -597,7 +597,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
         <div className="fixed inset-0 bg-[#1a1a1a]/80 flex items-center justify-center z-[100] backdrop-blur-sm p-4">
           <div className="bg-[#fcfaf7] border border-[#1a1a1a]/10 max-w-lg w-full shadow-2xl relative overflow-hidden flex flex-col">
             {/* Top color border ornament */}
-            <div className="h-[4px] bg-gradient-to-r from-[#b87333]/30 via-[#b87333] to-[#b87333]/30"></div>
+            <div className="h-[4px] bg-gradient-to-r from-[#10b981]/30 via-[#10b981] to-[#10b981]/30"></div>
             
             <div className="p-6 overflow-y-auto max-h-[85vh]">
               <div className="flex justify-between items-start mb-4">
@@ -613,9 +613,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 </button>
               </div>
 
-              <div className="bg-white border border-[#b87333]/20 p-4 mb-6 rounded-xs">
+              <div className="bg-white border border-[#10b981]/20 p-4 mb-6 rounded-xs">
                 <p className="text-xs text-[#1a1a1a] leading-relaxed">
-                  This administration portal helps you migrate all data from <strong className="text-[#b87333]">El-Bethel Bible Study</strong> safely. 
+                  This administration portal helps you migrate all data from <strong className="text-[#10b981]">El-Bethel Bible Study</strong> safely. 
                   You can download your entire current database (commentaries, videos, bulletin boards, and quiz metrics) to a single portable JSON backup file, 
                   then upload it directly into your manually provisioned Firebase Firestore project config.
                 </p>
@@ -641,13 +641,13 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 
                 {/* Section 0: PocketBase Admin Connect & Exams / Student Grades Migration */}
                 {isPocketBaseEnabled() && (
-                  <div className="border border-[#b87333]/40 bg-white p-4">
+                  <div className="border border-[#10b981]/40 bg-white p-4">
                     <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
-                      <Cloud className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                      <Cloud className="h-3.5 w-3.5 text-[#10b981] mr-1.5" />
                       PocketBase Admin Session (Exams &amp; Student Grades)
                     </h4>
                     <p className="text-[11px] text-[#5a5a40] mb-3 leading-relaxed">
-                      Endpoint: <code className="font-mono text-[10px] text-[#b87333] break-all">{pbConnectedUrl}</code>
+                      Endpoint: <code className="font-mono text-[10px] text-[#10b981] break-all">{pbConnectedUrl}</code>
                     </p>
                     {pbConnectedEmail ? (
                       <div className="space-y-2.5">
@@ -671,15 +671,15 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           type="button"
                           onClick={handlePushExamsAndGradesToPocketBase}
                           disabled={isProcessing}
-                          className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#b87333] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
+                          className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#10b981] hover:bg-[#9c612a] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
                         >
                           <Upload className="h-4 w-4" />
                           <span>{syncAction === 'to_pb' ? 'Pushing Exams & Grades...' : 'Push Exams & Student Grades to PocketBase'}</span>
                         </button>
                         <label className="block w-full">
                           <span className="sr-only">Push Exams and Student Grades from JSON Backup File</span>
-                          <div className="w-full flex items-center justify-center space-x-2 py-2 border border-[#b87333]/50 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#1a1a1a] text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer">
-                            <Upload className="h-3.5 w-3.5 text-[#b87333]" />
+                          <div className="w-full flex items-center justify-center space-x-2 py-2 border border-[#10b981]/50 bg-[#fcfaf7] hover:bg-[#10b981]/10 text-[#1a1a1a] text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer">
+                            <Upload className="h-3.5 w-3.5 text-[#10b981]" />
                             <span>Push Exams &amp; Grades from Saved JSON File</span>
                           </div>
                           <input
@@ -697,7 +697,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                             type="button"
                             onClick={handleSyncPocketBaseToFirebaseBackup}
                             disabled={isProcessing}
-                            className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
+                            className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#10b981] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-200 disabled:opacity-45 cursor-pointer"
                           >
                             <RefreshCw className={`h-3.5 w-3.5 ${syncAction === 'to_fb' ? 'animate-spin' : ''}`} />
                             <span>{syncAction === 'to_fb' ? 'Syncing to Firebase Backup...' : 'Sync PocketBase → Firebase Backup'}</span>
@@ -769,7 +769,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                                           stats.status === 'done'
                                             ? 'bg-emerald-100 text-emerald-800'
                                             : stats.status === 'syncing'
-                                              ? 'bg-[#b87333]/20 text-[#b87333]'
+                                              ? 'bg-[#10b981]/20 text-[#10b981]'
                                               : stats.status === 'error'
                                                 ? 'bg-rose-100 text-rose-800'
                                                 : 'bg-stone-100 text-stone-500'
@@ -815,7 +815,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                             value={pbServerUrl}
                             onChange={(e) => setPbServerUrl(e.target.value)}
                             placeholder={DEFAULT_POCKETBASE_URL}
-                            className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                            className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#10b981]"
                           />
                         </div>
                         <input
@@ -824,7 +824,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           value={pbEmail}
                           onChange={(e) => setPbEmail(e.target.value)}
                           placeholder="PocketBase superuser email"
-                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#10b981]"
                         />
                         <input
                           type="password"
@@ -832,12 +832,12 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                           value={pbPassword}
                           onChange={(e) => setPbPassword(e.target.value)}
                           placeholder="PocketBase superuser password"
-                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#b87333]"
+                          className="w-full px-3 py-2 border border-stone-200 text-xs font-mono focus:outline-none focus:border-[#10b981]"
                         />
                         <button
                           type="submit"
                           disabled={isProcessing}
-                          className="w-full py-2 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-45 cursor-pointer"
+                          className="w-full py-2 bg-[#1a1a1a] hover:bg-[#10b981] text-white text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-45 cursor-pointer"
                         >
                           {isProcessing ? 'Authenticating...' : 'Connect PocketBase Superuser'}
                         </button>
@@ -849,7 +849,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 {/* Section 1: Export Data */}
                 <div className="border border-stone-200/65 bg-white p-4">
                   <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
-                    <Download className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    <Download className="h-3.5 w-3.5 text-[#10b981] mr-1.5" />
                     Step 1: Save Offsite Backup (Export JSON)
                   </h4>
                   <p className="text-[11px] text-[#5a5a40] mb-3.5 leading-relaxed">
@@ -858,7 +858,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   <button
                     onClick={handleExportBackup}
                     disabled={isProcessing}
-                    className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#b87333] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-300 disabled:opacity-45 cursor-pointer"
+                    className="w-full flex items-center justify-center space-x-2 py-2.5 bg-[#1a1a1a] hover:bg-[#10b981] text-white text-[10.5px] font-bold uppercase tracking-widest transition-colors duration-300 disabled:opacity-45 cursor-pointer"
                   >
                     <Download className="h-4 w-4" />
                     <span>{isProcessing ? "Processing Backup..." : "Export Full Database JSON"}</span>
@@ -868,7 +868,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 {/* Section 2: Import Data */}
                 <div className="border border-stone-200/65 bg-white p-4">
                   <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
-                    <Upload className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    <Upload className="h-3.5 w-3.5 text-[#10b981] mr-1.5" />
                     Step 2: Load / Restore Backup (Import JSON)
                   </h4>
                   <p className="text-[11px] text-[#5a5a40] mb-3.5 leading-relaxed">
@@ -877,8 +877,8 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   
                   <label className="block w-full">
                     <span className="sr-only">Choose backup file</span>
-                    <div className="border border-dashed border-stone-300 hover:border-[#b87333] transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-[#fcfaf7]">
-                      <Upload className="h-6 w-6 text-[#b87333]/70 mb-1.5 animate-pulse" />
+                    <div className="border border-dashed border-stone-300 hover:border-[#10b981] transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-[#fcfaf7]">
+                      <Upload className="h-6 w-6 text-[#10b981]/70 mb-1.5 animate-pulse" />
                       <span className="text-[11.5px] font-bold text-[#1a1a1a] uppercase tracking-wider">Select Backup File</span>
                       <span className="text-[9.5px] text-[#5a5a40] mt-0.5">Click to browse your computer</span>
                     </div>
@@ -893,13 +893,13 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 </div>
 
                 {/* Section 3: Target Environment Switch */}
-                <div className="border border-[#b87333]/30 bg-[#b87333]/5 p-4 rounded-xs">
+                <div className="border border-[#10b981]/30 bg-[#10b981]/5 p-4 rounded-xs">
                   <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#1a1a1a] mb-1.5 flex items-center">
-                    <Database className="h-3.5 w-3.5 text-[#b87333] mr-1.5" />
+                    <Database className="h-3.5 w-3.5 text-[#10b981] mr-1.5" />
                     Bypass Iframe & Target Storage Environment
                   </h4>
                   <p className="text-[11px] text-[#5a5a40] mb-3 leading-relaxed">
-                    Currently connected to: <strong className="text-[#b87333]">{simulated ? "Local Sandbox Simulator" : "Live Cloud Firestore"}</strong>
+                    Currently connected to: <strong className="text-[#10b981]">{simulated ? "Local Sandbox Simulator" : "Live Cloud Firestore"}</strong>
                   </p>
                   <button
                     onClick={() => {
@@ -911,7 +911,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                       }
                       window.location.reload();
                     }}
-                    className="w-full flex items-center justify-center space-x-2 py-2 border border-[#b87333]/40 bg-[#fcfaf7] hover:bg-[#b87333]/10 text-[#b87333] text-[9.5px] font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer"
+                    className="w-full flex items-center justify-center space-x-2 py-2 border border-[#10b981]/40 bg-[#fcfaf7] hover:bg-[#10b981]/10 text-[#10b981] text-[9.5px] font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer"
                   >
                     <span>{simulated ? "Switch to Live Cloud Firestore" : "Switch to Local Sandbox Simulator"}</span>
                   </button>
@@ -923,7 +923,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                   <ol className="text-[10px] text-stone-500 list-decimal pl-4 space-y-1 leading-relaxed">
                     <li>Log in as admin (Simulation Mode) and click <strong>"Export Full Database JSON"</strong> above to download your data file.</li>
                     <li>Create your brand new manual project in the Firebase Console.</li>
-                    <li>Add your manual Firebase Config variables on Vercel as environment variables (prefixed with <code className="font-mono text-[9px] text-[#b87333] font-bold">VITE_FIREBASE_</code>).</li>
+                    <li>Add your manual Firebase Config variables on Vercel as environment variables (prefixed with <code className="font-mono text-[9px] text-[#10b981] font-bold">VITE_FIREBASE_</code>).</li>
                     <li>Launch your app via Vercel, log in with your administrative account, open this Portal, and select your backup file to instantly populate your new manual live Firebase database!</li>
                   </ol>
                 </div>
