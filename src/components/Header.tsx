@@ -333,13 +333,12 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   return (
     <header className="w-full flex flex-col" id="app-header">
       
-      {/* Layer 1: Futuristic Slate-to-Cyan Motion-Graphics Hero Banner */}
-      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3348] to-[#0c4a6e] text-white border-b border-[#7cd2f4]/30 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl select-none">
-        {/* Subtle technical hairline grid & glowing cyan orb */}
-        <div className="pointer-events-none absolute inset-0 opacity-20 bg-[linear-gradient(to_right,rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:64px_64px]" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-24 -top-24 w-96 h-96 rounded-full bg-[#38bdf8]/25 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-y-0 w-40 bg-gradient-to-r from-transparent via-[#7cd2f4]/15 to-transparent skew-x-[-24deg] codex-scan-beam" aria-hidden="true" />
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#7cd2f4] to-transparent"></div>
+      {/* Layer 1: Lush Forest Emerald & Warm Sunlight Botanical Hero Banner */}
+      <div className="bg-gradient-to-br from-[#071d14] via-[#113826] to-[#1a4d34] text-white border-b border-emerald-300/25 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl select-none">
+        {/* Warm sunlit canopy glow */}
+        <div className="pointer-events-none absolute -right-20 -top-24 w-96 h-96 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute left-1/3 -bottom-24 w-80 h-80 rounded-full bg-amber-300/15 blur-3xl" aria-hidden="true" />
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent"></div>
         
         {/* Left Section: Radiant Academic Seal, Brand Title & Motto Statement */}
         <motion.div
@@ -350,9 +349,9 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
         >
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 mb-4">
             {/* Elegant Radiant Open Bible Holy Seal Icon */}
-            <div className="relative flex items-center justify-center w-20 h-20 text-[#7cd2f4] shrink-0 bg-[#0f172a]/70 rounded-full border border-[#7cd2f4]/30 shadow-[0_0_24px_rgba(56,189,248,0.25)]">
-              {/* Radiating Light Rays fanning upwards */}
-              <svg className="absolute -top-3 w-16 h-10 animate-pulse text-[#7cd2f4]/60" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div className="relative flex items-center justify-center w-20 h-20 text-emerald-300 shrink-0 bg-[#05150e]/75 rounded-full border border-emerald-300/30 shadow-[0_0_24px_rgba(16,185,129,0.25)]">
+              {/* Radiating Sunlight Rays */}
+              <svg className="absolute -top-3 w-16 h-10 animate-pulse text-amber-300/65" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <line x1="50" y1="48" x2="50" y2="4" />
                 <line x1="50" y1="48" x2="25" y2="8" />
                 <line x1="50" y1="48" x2="10" y2="22" />
@@ -365,7 +364,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 <circle cx="75" cy="8" r="1" fill="currentColor" />
               </svg>
               {/* Classic Book Vector Outline */}
-              <svg className="w-11 h-11 mt-2.5 text-[#7cd2f4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-11 h-11 mt-2.5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
               </svg>
@@ -373,64 +372,87 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
 
             {/* Typography brand layout */}
             <div className="flex flex-col">
-              <div className="flex items-center gap-2 justify-center sm:justify-start">
-                <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#e0f2fe] to-[#7cd2f4] leading-none">EBBS</h1>
-                <span className="hidden sm:inline-block px-2 py-0.5 text-[8px] font-mono uppercase tracking-[0.25em] bg-white/10 border border-[#7cd2f4]/30 text-[#7cd2f4] rounded-full">
-                  3D Codex
+              <div className="flex items-center gap-2.5 justify-center sm:justify-start">
+                <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#ecfdf5] to-[#6ee7b7] leading-none">EBBS</h1>
+                <span className="hidden sm:inline-block px-2.5 py-0.5 text-[8.5px] font-serif italic tracking-widest bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 rounded-full">
+                  Living Word
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.22em] text-[#7cd2f4]/90 mt-1.5 font-sans">
+              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.22em] text-emerald-200/90 mt-1.5 font-sans">
                 El-Bethel Bible Study
               </p>
             </div>
           </div>
 
           {/* Scripture motto text */}
-          <p className="text-sm sm:text-base italic font-serif text-[#e2e8f0] tracking-wide leading-relaxed max-w-lg mt-1 font-medium">
+          <p className="text-sm sm:text-base italic font-serif text-emerald-50/90 tracking-wide leading-relaxed max-w-lg mt-1 font-medium">
             "To grow in the Lord and spread the Truth"
           </p>
           
-          {/* Luminous cyan separator */}
-          <div className="w-28 h-[2px] bg-gradient-to-r from-[#7cd2f4] to-[#b87333] rounded-full mt-3"></div>
+          {/* Warm gold-to-emerald separator */}
+          <div className="w-28 h-[2px] bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full mt-3"></div>
         </motion.div>
 
-        {/* Right Section (Desktop): Live 3D Motion-Graphics Glass Codex Sculpture */}
-        <div className="hidden lg:flex relative z-10 items-center justify-center w-64 h-44 pr-4 [perspective:900px]" aria-hidden="true">
-          <div className="relative w-44 h-44 flex items-center justify-center codex-levitate">
-            {/* Orbiting Gyroscope Rings */}
-            <div className="absolute inset-0 rounded-full border border-[#7cd2f4]/40 codex-orbit" />
-            <div className="absolute inset-3 rounded-full border border-dashed border-white/30 codex-orbit-reverse" />
-            {/* Refractive Glass Pod */}
-            <div className="relative w-24 h-28 rounded-2xl glass-3d-core flex flex-col items-center justify-center p-3 chamfer-card">
-              <div className="w-8 h-8 rounded-full bg-[#38bdf8]/30 border border-white/50 flex items-center justify-center mb-2 shadow-[0_0_20px_rgba(56,189,248,0.6)]">
-                <BookOpen className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-mono text-[8px] tracking-[0.24em] uppercase text-white/90 font-bold">CODEX</span>
-              <span className="font-mono text-[7px] tracking-widest text-[#7cd2f4] mt-0.5">.01—.05</span>
-            </div>
+        {/* Right Section (Desktop): Swaying Natural Tree of Life & Leaves Illustration */}
+        <div className="hidden lg:flex relative z-10 items-center justify-center w-64 h-44 pr-4" aria-hidden="true">
+          <div className="relative w-48 h-44 flex items-center justify-center canopy-sway">
+            <svg viewBox="0 0 180 160" className="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.35)]">
+              <defs>
+                <radialGradient id="sunGlow" cx="50%" cy="35%" r="55%">
+                  <stop offset="0%" stopColor="#fde68a" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="canopyGrad1" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#34d399" />
+                  <stop offset="100%" stopColor="#047857" />
+                </linearGradient>
+                <linearGradient id="canopyGrad2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6ee7b7" />
+                  <stop offset="100%" stopColor="#059669" />
+                </linearGradient>
+              </defs>
+              {/* Warm sunlit halo behind tree */}
+              <circle cx="90" cy="65" r="62" fill="url(#sunGlow)" />
+              {/* Lush Grass Mound */}
+              <path d="M24 142 Q90 124 156 142 Z" fill="#065f46" opacity="0.85" />
+              {/* Tree Trunk & Branches */}
+              <path d="M84 138 Q86 108 82 82 Q70 72 56 64 M96 138 Q94 108 98 82 Q110 72 124 64 M90 138 L90 72" stroke="#92400e" strokeWidth="7" strokeLinecap="round" fill="none" />
+              {/* Layered Organic Tree Canopy */}
+              <circle cx="58" cy="70" r="24" fill="url(#canopyGrad1)" />
+              <circle cx="122" cy="70" r="24" fill="url(#canopyGrad1)" />
+              <circle cx="72" cy="48" r="26" fill="url(#canopyGrad2)" />
+              <circle cx="108" cy="48" r="26" fill="url(#canopyGrad2)" />
+              <circle cx="90" cy="36" r="28" fill="#34d399" opacity="0.92" />
+              {/* Floating Golden-Green Leaves */}
+              <ellipse cx="36" cy="42" rx="4" ry="2.2" fill="#a7f3d0" className="leaf-float" />
+              <ellipse cx="144" cy="44" rx="4" ry="2.2" fill="#fde68a" className="leaf-float" />
+              {/* Open Bible at the Roots */}
+              <path d="M72 132 L90 136 L108 132 L108 144 L90 148 L72 144 Z" fill="#fefce8" stroke="#ca8a04" strokeWidth="1.5" />
+              <line x1="90" y1="136" x2="90" y2="148" stroke="#10b981" strokeWidth="1.5" />
+            </svg>
           </div>
         </div>
 
-        {/* Background Scripture Volume blended into slate-cyan atmosphere */}
+        {/* Background Scripture Volume blended into forest emerald atmosphere */}
         <div 
           className="absolute inset-0 w-full pointer-events-none overflow-hidden z-0 select-none header-hero-mask"
         >
-          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] rounded-full bg-[#38bdf8]/20 blur-3xl z-10 pointer-events-none"></div>
+          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] rounded-full bg-emerald-400/20 blur-3xl z-10 pointer-events-none"></div>
           <img 
             src={ebbcHero2} 
             alt="Open Scripture Volume" 
-            className="w-full h-full object-cover object-center opacity-[0.28] md:opacity-[0.45] scale-105 md:scale-100 transition-all duration-700 mix-blend-luminosity"
+            className="w-full h-full object-cover object-center opacity-[0.28] md:opacity-[0.45] scale-105 md:scale-100 transition-all duration-700 mix-blend-lighten"
             referrerPolicy="no-referrer"
           />
-          <div className="hidden md:block absolute inset-y-0 left-0 bg-gradient-to-r from-[#0f172a] via-[#1e3348]/90 to-transparent w-[55%] z-20"></div>
-          <div className="md:hidden absolute inset-0 bg-gradient-to-r from-[#0f172a]/90 via-[#1e3348]/50 to-[#0c4a6e]/90 z-20"></div>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/85 via-transparent to-[#0f172a]/90 z-20"></div>
-          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#0c4a6e] via-[#0c4a6e]/75 to-transparent w-[22%] z-20"></div>
+          <div className="hidden md:block absolute inset-y-0 left-0 bg-gradient-to-r from-[#071d14] via-[#113826]/90 to-transparent w-[55%] z-20"></div>
+          <div className="md:hidden absolute inset-0 bg-gradient-to-r from-[#071d14]/90 via-[#113826]/50 to-[#1a4d34]/90 z-20"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#071d14]/85 via-transparent to-[#071d14]/90 z-20"></div>
+          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#1a4d34] via-[#1a4d34]/75 to-transparent w-[22%] z-20"></div>
         </div>
       </div>
 
       {/* Layer 2: Secondary Navigation, Actions & System Status Toolbar */}
-      <div className="sticky top-0 z-[49] bg-[#0f172a]/90 backdrop-blur-xl border-b border-[#7cd2f4]/25 shadow-lg" id="app-nav-toolbar">
+      <div className="sticky top-0 z-[49] bg-[#071a12]/90 backdrop-blur-xl border-b border-emerald-400/25 shadow-lg" id="app-nav-toolbar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-14 sm:h-16 items-center">
             
@@ -477,7 +499,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                         className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
                       />
                     )}
-                    <span className={`font-mono text-[8.5px] relative z-10 ${isActive ? 'text-[#0ea5e9]' : 'text-[#7cd2f4]/70'}`}>{tab.num}</span>
+                    <span className={`font-mono text-[8.5px] relative z-10 ${isActive ? 'text-[#059669]' : 'text-emerald-300/75'}`}>{tab.num}</span>
                     <span className="relative z-10">{tab.label}</span>
                   </button>
                 );
