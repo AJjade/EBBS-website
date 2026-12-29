@@ -8,8 +8,8 @@
 }
 
 body {
-  background-color: #fcfaf7;
-  color: #1a1a1a;
+  background-color: #060b16;
+  color: #0f172a;
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -22,7 +22,7 @@ body {
   margin-right: 0.5rem;
   line-height: 0.85;
   font-weight: 700;
-  color: #b87333;
+  color: #0284c7;
 }
 
 .editorial-dropcap-tamil::first-letter {
@@ -64,17 +64,17 @@ body {
 }
 
 .exegesis-rendered-content blockquote {
-  border-left: 4px solid #b87333;
+  border-left: 4px solid #0ea5e9;
   padding-left: 1.5rem;
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
   font-family: "Playfair Display", ui-serif, Georgia, serif;
   font-style: italic;
   font-size: 1.2rem;
-  color: #5a5a40;
+  color: #1e3a5f;
   margin-top: 2rem;
   margin-bottom: 2rem;
-  background-color: #f5f5f0;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.09) 0%, rgba(240, 249, 255, 0.4) 100%);
 }
 
 .exegesis-rendered-content ul {
@@ -127,15 +127,16 @@ body {
 }
 
 /* ==========================================================================
-   3D Super Book & Futuristic Glassmorphic Codex (CBDC-Inspired)
+   3D Super Book & Midnight-Cyan Glassmorphic Codex
    ========================================================================== */
 body {
-  background-color: #f3f7fb;
+  background-color: #060b16;
   background-image:
-    radial-gradient(circle at 50% 18%, rgba(95, 184, 232, 0.14) 0%, transparent 48%),
-    radial-gradient(circle at 50% 18%, transparent 24%, rgba(124, 135, 146, 0.06) 24.5%, transparent 25%),
-    radial-gradient(circle at 50% 18%, transparent 38%, rgba(124, 135, 146, 0.05) 38.5%, transparent 39%),
-    radial-gradient(circle at 50% 18%, transparent 52%, rgba(124, 135, 146, 0.04) 52.5%, transparent 53%);
+    radial-gradient(ellipse at 20% 10%, rgba(14, 165, 233, 0.24) 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 25%, rgba(99, 102, 241, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, transparent 24%, rgba(124, 210, 244, 0.06) 24.5%, transparent 25%),
+    radial-gradient(circle at 50% 50%, transparent 40%, rgba(124, 210, 244, 0.05) 40.5%, transparent 41%);
+  background-attachment: fixed;
 }
 
 .book-stage {
@@ -145,27 +146,27 @@ body {
 .book-folio {
   position: relative;
   transform-style: preserve-3d;
-  background: linear-gradient(135deg, #1e293b 0%, #334155 48%, #0f172a 100%);
-  border: 1px solid rgba(124, 210, 244, 0.45);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #0c4a6e 100%);
+  border: 1px solid rgba(56, 189, 248, 0.5);
   box-shadow:
-    0 32px 68px -18px rgba(15, 23, 42, 0.42),
-    0 12px 30px -10px rgba(14, 165, 233, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 36px 80px -16px rgba(0, 0, 0, 0.75),
+    0 0 48px -12px rgba(56, 189, 248, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .book-spine {
   background: linear-gradient(
     90deg,
-    #0b1120 0%,
-    #1e293b 28%,
-    #334155 52%,
-    #1e293b 82%,
-    #0b1120 100%
+    #020617 0%,
+    #0f172a 30%,
+    #1e293b 52%,
+    #0f172a 80%,
+    #020617 100%
   );
-  border-right: 1px solid rgba(124, 210, 244, 0.35);
+  border-right: 1px solid rgba(56, 189, 248, 0.45);
   box-shadow:
-    inset -6px 0 14px rgba(0, 0, 0, 0.5),
-    inset 2px 0 6px rgba(124, 210, 244, 0.14);
+    inset -6px 0 14px rgba(0, 0, 0, 0.6),
+    inset 2px 0 8px rgba(56, 189, 248, 0.2);
 }
 
 .book-spine-rib {
@@ -173,29 +174,30 @@ body {
   width: 100%;
   background: linear-gradient(
     180deg,
-    rgba(224, 242, 254, 0.35) 0%,
-    rgba(56, 189, 248, 0.65) 45%,
-    rgba(15, 23, 42, 0.8) 100%
+    rgba(224, 242, 254, 0.45) 0%,
+    rgba(14, 165, 233, 0.85) 45%,
+    rgba(2, 6, 23, 0.9) 100%
   );
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
 }
 
 .parchment-deck {
   position: relative;
-  background-color: #fcfaf7;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.97) 0%, rgba(240, 248, 255, 0.98) 55%, rgba(230, 243, 255, 0.96) 100%);
   background-image:
-    radial-gradient(rgba(14, 165, 233, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.08) 0%, rgba(252, 250, 247, 0) 4%);
-  background-size: 22px 22px, 100% 100%;
+    radial-gradient(rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.08) 0%, rgba(255, 255, 255, 0) 4%),
+    linear-gradient(145deg, #ffffff 0%, #f0f8ff 60%, #e6f2ff 100%);
+  background-size: 22px 22px, 100% 100%, 100% 100%;
   box-shadow:
-    4px 4px 0 -1px #f4f7fb,
-    5px 5px 0 -1px #cbd5e1,
-    8px 8px 0 -2px #eef4fa,
-    9px 9px 0 -2px #b6c6d8,
-    12px 12px 0 -3px #e6eff8,
-    13px 13px 0 -3px #94a3b8,
-    inset 20px 0 34px -18px rgba(15, 23, 42, 0.18);
+    4px 4px 0 -1px #e0f2fe,
+    5px 5px 0 -1px #7dd3fc,
+    8px 8px 0 -2px #bae6fd,
+    9px 9px 0 -2px #38bdf8,
+    12px 12px 0 -3px #7dd3fc,
+    13px 13px 0 -3px #0284c7,
+    inset 20px 0 36px -18px rgba(15, 23, 42, 0.2);
 }
 
 .parchment-page-3d {
@@ -209,10 +211,10 @@ body {
   top: -2px;
   right: 24px;
   width: 24px;
-  height: 52px;
-  background: linear-gradient(180deg, #0ea5e9 0%, #2563eb 55%, #b87333 100%);
+  height: 54px;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #4f46e5 100%);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-  box-shadow: 0 6px 14px rgba(14, 165, 233, 0.35);
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.45);
   pointer-events: none;
 }
 
