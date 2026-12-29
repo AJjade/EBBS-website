@@ -32,6 +32,12 @@ export default function App() {
   const [quizBanner, setQuizBanner] = useState<QuizBannerSettings | null>(null);
   const [showQuizBanner, setShowQuizBanner] = useState(true);
   const [authNodeClicks, setAuthNodeClicks] = useState(0);
+  const [showIntroCurtain, setShowIntroCurtain] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowIntroCurtain(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     async function loadBanner() {
@@ -133,7 +139,56 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fcfaf7] flex flex-col font-sans text-[#1a1a1a] antialiased" id="app-root-container">
+    <div className="min-h-screen flex flex-col font-sans text-[#1a1a1a] antialiased" id="app-root-container">
+      {/* 0. Kinetic Motion-Graphics Intro Curtain */}
+      <AnimatePresence>
+        {showIntroCurtain && (
+          <motion.div
+            key="intro-curtain"
+            className="fixed inset-0 z-[100] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0c4a6e] flex flex-col items-center justify-center text-white select-none pointer-events-none"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.04 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex items-center space-x-4 sm:space-x-6">
+              {[
+                { letter: 'E', tag: 'el-bethel' },
+                { letter: 'B', tag: 'bible' },
+                { letter: 'B', tag: 'study' },
+                { letter: 'S', tag: 'codex' },
+              ].map((item, idx) => (
+                <motion.div
+                  key={idx}
+                  className="relative"
+                  initial={{ y: 28, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: idx * 0.08, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span className="font-serif italic font-black text-5xl sm:text-7xl tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white to-[#7cd2f4]">
+                    {item.letter}
+                  </span>
+                  <span className="block font-mono text-[8px] uppercase tracking-[0.25em] text-[#7cd2f4]/80 text-center mt-1">
+                    {item.tag}
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+            <motion.div
+              className="mt-8 w-48 h-[2px] bg-white/15 overflow-hidden rounded-full"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <motion.div
+                className="h-full bg-gradient-to-r from-[#38bdf8] to-white"
+                initial={{ width: '0%' }}
+                animate={{ width: '100%' }}
+                transition={{ duration: 0.75, ease: 'easeInOut' }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 1. Header with brand and Authentication status */}
       <Header 
          currentUser={currentUser} 
@@ -222,10 +277,10 @@ export default function App() {
               <motion.div
                 key={activeTab}
                 className="parchment-page-3d"
-                initial={{ rotateY: -18, opacity: 0, x: -12 }}
-                animate={{ rotateY: 0, opacity: 1, x: 0 }}
-                exit={{ rotateY: 18, opacity: 0, x: 12 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ rotateY: -18, opacity: 0, scale: 0.985, x: -14 }}
+                animate={{ rotateY: 0, opacity: 1, scale: 1, x: 0 }}
+                exit={{ rotateY: 18, opacity: 0, scale: 0.985, x: 14 }}
+                transition={{ type: 'spring', stiffness: 220, damping: 26 }}
               >
                 {renderActiveTab()}
               </motion.div>
