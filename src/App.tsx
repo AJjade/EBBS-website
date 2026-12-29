@@ -134,8 +134,8 @@ export default function App() {
   if (!authReady) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-[#fcfaf7] font-sans" id="app-loading-screen">
-        <div className="animate-spin h-8 w-8 border-2 border-[#b87333] border-t-transparent mb-4" />
-        <p className="text-[10px] text-[#5a5a40] font-mono tracking-widest uppercase">Initializing El-Bethel Apostolic Ministries Exegesis Channels...</p>
+        <div className="animate-spin h-8 w-8 border-2 border-[#059669] border-t-transparent mb-4" />
+        <p className="text-[10px] text-[#1e4d38] font-mono tracking-widest uppercase">Initializing El-Bethel Apostolic Ministries Exegesis Channels...</p>
       </div>
     );
   }
@@ -273,8 +273,8 @@ export default function App() {
         </div>
       )}
 
-      {/* 3. Primary Workspace Area — 3D Super Book Folio Shell */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-2 sm:px-6 lg:px-8 py-3 sm:py-8 book-stage" id="app-workspace">
+      {/* 3. Primary Workspace Area — Full-Width 3D Super Book Folio Shell */}
+      <main className="flex-1 max-w-[1600px] mx-auto w-full px-1.5 sm:px-3 lg:px-5 py-2.5 sm:py-5 book-stage" id="app-workspace">
         <div className="book-folio rounded-lg sm:rounded-r-xl sm:rounded-l-md p-0.5 sm:p-2.5 flex">
           {/* Embossed Leather & Copper Spine (visible on tablet/desktop) */}
           <aside className="hidden md:flex flex-col justify-between items-center w-10 shrink-0 book-spine rounded-l py-8 select-none" aria-hidden="true">
@@ -311,7 +311,7 @@ export default function App() {
 
       {/* 4. Academy Footer */}
       <footer className="bg-[#071a12]/90 backdrop-blur-md border-t border-emerald-400/20 pt-8 pb-24 md:pb-8 mt-8 sm:mt-12" id="app-footer">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-emerald-100/80 gap-6">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-emerald-100/80 gap-6">
           <div className="text-center sm:text-left">
             <p className="font-serif font-bold text-white text-sm">El-Bethel Bible Study</p>
             <p className="mt-0.5 font-serif text-emerald-300 text-[11.5px] leading-relaxed italic">"To grow in the Lord and to spread the truth"</p>
@@ -333,7 +333,7 @@ export default function App() {
               <button
                 onClick={() => setShowLoginModal(true)}
                 id="footer-btn-login"
-                className="opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto flex items-center justify-center text-[10px] uppercase font-mono font-bold tracking-widest text-[#b87333] hover:text-white cursor-pointer bg-transparent hover:bg-[#b87333]/90 border border-[#b87333]/30 hover:border-[#b87333] px-3 py-1.5 rounded-sm"
+                className="opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto flex items-center justify-center text-[10px] uppercase font-mono font-bold tracking-widest text-[#059669] hover:text-white cursor-pointer bg-transparent hover:bg-[#059669]/90 border border-[#059669]/30 hover:border-[#059669] px-3 py-1.5 rounded-sm"
                 title="Sign in with your administrator account"
               >
                 <LogIn className="h-3.5 w-3.5 mr-1.5" />
@@ -359,7 +359,7 @@ export default function App() {
             onClick={() => setActiveTab(tab.id)}
             className={`flex flex-col items-center justify-center p-1.5 transition-all shrink-0 ${
               activeTab === tab.id
-                ? 'text-[#b87333] font-bold'
+                ? 'text-[#059669] font-bold'
                 : 'text-stone-400'
             }`}
           >
@@ -375,28 +375,28 @@ export default function App() {
           <div className="bg-[#fcfaf7] border border-[#1a1a1a]/10 max-w-sm w-full mx-4 shadow-2xl relative">
             <div className="p-6">
               <h3 className="font-serif text-2xl font-bold italic tracking-tighter text-[#1a1a1a] mb-1">Academy Login</h3>
-              <p className="text-[10px] font-mono tracking-wider text-[#5a5a40] uppercase font-bold mb-6">Restricted Administrator Access</p>
+              <p className="text-[10px] font-mono tracking-wider text-[#1e4d38] uppercase font-bold mb-6">Restricted Administrator Access</p>
               
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Email Identifier</label>
+                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Email Identifier</label>
                   <input
                     type="email"
                     required
                     value={loginEmail}
                     onChange={e => setLoginEmail(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#b87333] focus:outline-none placeholder-[#1a1a1a]/30"
+                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#059669] focus:outline-none placeholder-[#1a1a1a]/30"
                     placeholder="Enter email..."
                   />
                 </div>
                 <div>
-                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Passphrase</label>
+                  <label className="text-[9px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Passphrase</label>
                   <input
                     type="password"
                     required
                     value={loginPassword}
                     onChange={e => setLoginPassword(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#b87333] focus:outline-none placeholder-[#1a1a1a]/30"
+                    className="w-full px-3 py-2 bg-white border border-[#1a1a1a]/20 text-xs font-mono focus:border-[#059669] focus:outline-none placeholder-[#1a1a1a]/30"
                     placeholder="Enter password..."
                   />
                 </div>
@@ -417,7 +417,7 @@ export default function App() {
                         Sign in with Google
                       </button>
                     )}
-                    <button type="submit" className="bg-[#1a1a1a] text-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:bg-[#b87333] transition-colors">Authenticate</button>
+                    <button type="submit" className="bg-[#1a1a1a] text-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:bg-[#059669] transition-colors">Authenticate</button>
                   </div>
                 </div>
               </form>
