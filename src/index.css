@@ -189,19 +189,20 @@ body {
     linear-gradient(90deg, rgba(6, 78, 59, 0.08) 0%, rgba(255, 255, 255, 0) 4%),
     linear-gradient(145deg, #fdfcf8 0%, #f3faf5 58%, #e8f5ec 100%);
   background-size: 22px 22px, 100% 100%, 100% 100%;
-  box-shadow:
-    4px 4px 0 -1px #eef7f0,
-    5px 5px 0 -1px #a7f3d0,
-    8px 8px 0 -2px #dcfce7,
-    9px 9px 0 -2px #6ee7b7,
-    12px 12px 0 -3px #bbf7d0,
-    13px 13px 0 -3px #10b981,
-    inset 20px 0 36px -18px rgba(6, 78, 59, 0.18);
+}
+
+@media (min-width: 640px) {
+  .parchment-deck {
+    box-shadow:
+      4px 4px 0 -1px #eef7f0,
+      5px 5px 0 -1px #a7f3d0,
+      8px 8px 0 -2px #dcfce7,
+      9px 9px 0 -2px #6ee7b7,
+      inset 20px 0 36px -18px rgba(6, 78, 59, 0.14);
+  }
 }
 
 .parchment-page-3d {
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
   transform-origin: left center;
 }
 
