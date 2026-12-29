@@ -273,11 +273,11 @@ export default function App() {
         </div>
       )}
 
-      {/* 3. Primary Workspace Area — Full-Width 3D Super Book Folio Shell */}
-      <main className="flex-1 max-w-[1600px] mx-auto w-full px-1.5 sm:px-3 lg:px-5 py-2.5 sm:py-5 book-stage" id="app-workspace">
-        <div className="book-folio rounded-lg sm:rounded-r-xl sm:rounded-l-md p-0.5 sm:p-2.5 flex">
-          {/* Embossed Leather & Copper Spine (visible on tablet/desktop) */}
-          <aside className="hidden md:flex flex-col justify-between items-center w-10 shrink-0 book-spine rounded-l py-8 select-none" aria-hidden="true">
+      {/* 3. Primary Workspace Area — Full-Width Zero-Side-Gap Folio Shell */}
+      <main className="flex-1 w-full px-0 sm:px-2 lg:px-3 py-0 sm:py-3 book-stage" id="app-workspace">
+        <div className="book-folio sm:rounded-r-xl sm:rounded-l-md p-0 sm:p-1.5 flex">
+          {/* Embossed Leather & Gold Spine (visible on tablet/desktop) */}
+          <aside className="hidden md:flex flex-col justify-between items-center w-8 shrink-0 book-spine rounded-l py-8 select-none" aria-hidden="true">
             <div className="w-full space-y-3">
               <div className="book-spine-rib" />
               <div className="book-spine-rib" />
@@ -291,16 +291,15 @@ export default function App() {
             </div>
           </aside>
 
-          {/* Open Parchment Deck with 3D Page-Turn Transitions */}
-          <div className="flex-1 min-w-0 parchment-deck rounded-lg sm:rounded-r-lg sm:rounded-l-sm md:rounded-l-none p-3.5 sm:p-6 lg:p-8 overflow-hidden">
+          {/* Open Parchment Deck (no overflow-hidden or persistent 3D transform so fixed modals center properly) */}
+          <div className="flex-1 min-w-0 parchment-deck sm:rounded-r-lg sm:rounded-l-sm md:rounded-l-none p-2.5 sm:p-5 lg:p-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                className="parchment-page-3d"
-                initial={{ rotateY: -18, opacity: 0, scale: 0.985, x: -14 }}
-                animate={{ rotateY: 0, opacity: 1, scale: 1, x: 0 }}
-                exit={{ rotateY: 18, opacity: 0, scale: 0.985, x: 14 }}
-                transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: 'easeOut' }}
               >
                 {renderActiveTab()}
               </motion.div>
