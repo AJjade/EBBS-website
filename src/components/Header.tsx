@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { BookOpen, Shield, Cloud, CloudOff, LogIn, LogOut, UserCheck, Download, Upload, Database, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { loginWithGoogle, logoutUser, isSimulated, SimulatedUserState, setSimulatedUser, exportAllData, importAllData, BackupData, syncPocketBaseToFirestoreBackup } from '../firebase';
 import {
@@ -332,20 +333,26 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
   return (
     <header className="w-full flex flex-col" id="app-header">
       
-      {/* Layer 1: Futuristic Slate-to-Cyan Luminous Hero Banner */}
-      <div className="bg-gradient-to-br from-[#1e293b] via-[#263a4f] to-[#0c4a6e] text-white border-b border-[#7cd2f4]/30 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-lg select-none">
-        {/* Subtle technical hairline grid & glowing cyan accent */}
+      {/* Layer 1: Futuristic Slate-to-Cyan Motion-Graphics Hero Banner */}
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3348] to-[#0c4a6e] text-white border-b border-[#7cd2f4]/30 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl select-none">
+        {/* Subtle technical hairline grid & glowing cyan orb */}
         <div className="pointer-events-none absolute inset-0 opacity-20 bg-[linear-gradient(to_right,rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:64px_64px]" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#5fb8e8]/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -top-24 w-96 h-96 rounded-full bg-[#38bdf8]/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-y-0 w-40 bg-gradient-to-r from-transparent via-[#7cd2f4]/15 to-transparent skew-x-[-24deg] codex-scan-beam" aria-hidden="true" />
         <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#7cd2f4] to-transparent"></div>
         
         {/* Left Section: Radiant Academic Seal, Brand Title & Motto Statement */}
-        <div className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left max-w-xl">
+        <motion.div
+          className="relative z-10 flex flex-col items-center sm:items-start text-center sm:text-left max-w-xl"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 mb-4">
             {/* Elegant Radiant Open Bible Holy Seal Icon */}
-            <div className="relative flex items-center justify-center w-20 h-20 text-[#b87333] shrink-0 bg-[#0f0f0f]/60 rounded-full border border-[#b87333]/15 shadow-inner">
+            <div className="relative flex items-center justify-center w-20 h-20 text-[#7cd2f4] shrink-0 bg-[#0f172a]/70 rounded-full border border-[#7cd2f4]/30 shadow-[0_0_24px_rgba(56,189,248,0.25)]">
               {/* Radiating Light Rays fanning upwards */}
-              <svg className="absolute -top-3 w-16 h-10 animate-pulse text-[#b87333]/50" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <svg className="absolute -top-3 w-16 h-10 animate-pulse text-[#7cd2f4]/60" viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <line x1="50" y1="48" x2="50" y2="4" />
                 <line x1="50" y1="48" x2="25" y2="8" />
                 <line x1="50" y1="48" x2="10" y2="22" />
@@ -358,62 +365,72 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
                 <circle cx="75" cy="8" r="1" fill="currentColor" />
               </svg>
               {/* Classic Book Vector Outline */}
-              <svg className="w-11 h-11 mt-2.5 text-[#b87333]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-11 h-11 mt-2.5 text-[#7cd2f4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
               </svg>
             </div>
 
-            {/* Typography brand layout matching the requested style */}
+            {/* Typography brand layout */}
             <div className="flex flex-col">
-              <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#f7f5f0] to-[#ded9cf] leading-none">EBBS</h1>
-              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.2em] text-[#b87333]/90 mt-1 font-sans">
+              <div className="flex items-center gap-2 justify-center sm:justify-start">
+                <h1 className="font-serif text-5xl sm:text-6xl font-black italic tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#ffffff] via-[#e0f2fe] to-[#7cd2f4] leading-none">EBBS</h1>
+                <span className="hidden sm:inline-block px-2 py-0.5 text-[8px] font-mono uppercase tracking-[0.25em] bg-white/10 border border-[#7cd2f4]/30 text-[#7cd2f4] rounded-full">
+                  3D Codex
+                </span>
+              </div>
+              <p className="text-[10px] sm:text-[11.5px] font-bold uppercase tracking-[0.22em] text-[#7cd2f4]/90 mt-1.5 font-sans">
                 El-Bethel Bible Study
               </p>
             </div>
           </div>
 
-          {/* Golden/White elegant scripture motto text */}
-          <p className="text-sm sm:text-base italic font-serif text-[#ded9cf] tracking-wide leading-relaxed max-w-lg mt-1 font-medium">
+          {/* Scripture motto text */}
+          <p className="text-sm sm:text-base italic font-serif text-[#e2e8f0] tracking-wide leading-relaxed max-w-lg mt-1 font-medium">
             "To grow in the Lord and spread the Truth"
           </p>
           
-          {/* Custom golden separator element at the bottom */}
-          <div className="w-24 h-[1.5px] bg-[#b87333]/80 rounded-full mt-3"></div>
+          {/* Luminous cyan separator */}
+          <div className="w-28 h-[2px] bg-gradient-to-r from-[#7cd2f4] to-[#b87333] rounded-full mt-3"></div>
+        </motion.div>
+
+        {/* Right Section (Desktop): Live 3D Motion-Graphics Glass Codex Sculpture */}
+        <div className="hidden lg:flex relative z-10 items-center justify-center w-64 h-44 pr-4 [perspective:900px]" aria-hidden="true">
+          <div className="relative w-44 h-44 flex items-center justify-center codex-levitate">
+            {/* Orbiting Gyroscope Rings */}
+            <div className="absolute inset-0 rounded-full border border-[#7cd2f4]/40 codex-orbit" />
+            <div className="absolute inset-3 rounded-full border border-dashed border-white/30 codex-orbit-reverse" />
+            {/* Refractive Glass Pod */}
+            <div className="relative w-24 h-28 rounded-2xl glass-3d-core flex flex-col items-center justify-center p-3 chamfer-card">
+              <div className="w-8 h-8 rounded-full bg-[#38bdf8]/30 border border-white/50 flex items-center justify-center mb-2 shadow-[0_0_20px_rgba(56,189,248,0.6)]">
+                <BookOpen className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-mono text-[8px] tracking-[0.24em] uppercase text-white/90 font-bold">CODEX</span>
+              <span className="font-mono text-[7px] tracking-widest text-[#7cd2f4] mt-0.5">.01—.05</span>
+            </div>
+          </div>
         </div>
 
-        {/* Right Section: Artistic high-fidelity photorealistic rendering of open Scripture Volume with elegant Olive branch layers */}
+        {/* Background Scripture Volume blended into slate-cyan atmosphere */}
         <div 
           className="absolute inset-0 w-full pointer-events-none overflow-hidden z-0 select-none header-hero-mask"
         >
-          {/* Warm background radial spotlight glow (gorgeously centered) */}
-          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] rounded-full bg-[#b87333]/30 blur-3xl z-10 pointer-events-none"></div>
-
-          {/* Genuine, high-fidelity classic open Holy Scripture volume image (beautifully centered and blended) */}
+          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[350px] sm:w-[500px] h-[350px] sm:h-[500px] rounded-full bg-[#38bdf8]/20 blur-3xl z-10 pointer-events-none"></div>
           <img 
             src={ebbcHero2} 
             alt="Open Scripture Volume" 
-            className="w-full h-full object-cover object-center opacity-[0.38] md:opacity-[0.72] scale-105 md:scale-100 transition-all duration-700 mix-blend-lighten"
+            className="w-full h-full object-cover object-center opacity-[0.28] md:opacity-[0.45] scale-105 md:scale-100 transition-all duration-700 mix-blend-luminosity"
             referrerPolicy="no-referrer"
           />
-
-          {/* Elegant Leftward Ambient Shadow Gradient Cover to guarantee text legibility on all devices - DESKTOP ONLY */}
-          <div className="hidden md:block absolute inset-y-0 left-0 bg-gradient-to-r from-[#121211] via-[#121211]/95 via-[#1f1f1d]/75 to-transparent w-[50%] z-20"></div>
-
-          {/* Soft ambient center wash overlay on mobile to keep centered text ultra-legible */}
-          <div className="md:hidden absolute inset-0 bg-gradient-to-r from-[#121211]/90 via-[#121211]/45 to-[#121211]/90 z-20"></div>
-
-          {/* Top/Bottom ambient vignette frame overlays for seamless blending */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#121211] via-transparent to-[#0a0a0a] z-20"></div>
-
-          {/* Right edge smooth blend back to the background color - DESKTOP ONLY */}
-          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#0a0a0a] via-[#0a0a0a]/80 to-transparent w-[15%] z-20"></div>
-
+          <div className="hidden md:block absolute inset-y-0 left-0 bg-gradient-to-r from-[#0f172a] via-[#1e3348]/90 to-transparent w-[55%] z-20"></div>
+          <div className="md:hidden absolute inset-0 bg-gradient-to-r from-[#0f172a]/90 via-[#1e3348]/50 to-[#0c4a6e]/90 z-20"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/85 via-transparent to-[#0f172a]/90 z-20"></div>
+          <div className="hidden md:block absolute inset-y-0 right-0 bg-gradient-to-l from-[#0c4a6e] via-[#0c4a6e]/75 to-transparent w-[22%] z-20"></div>
         </div>
       </div>
 
       {/* Layer 2: Secondary Navigation, Actions & System Status Toolbar */}
-      <div className="sticky top-0 z-[49] bg-[#1a1a19]/95 backdrop-blur-md border-b border-[#b87333]/25 shadow-lg" id="app-nav-toolbar">
+      <div className="sticky top-0 z-[49] bg-[#0f172a]/90 backdrop-blur-xl border-b border-[#7cd2f4]/25 shadow-lg" id="app-nav-toolbar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-14 sm:h-16 items-center">
             
@@ -432,29 +449,39 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
               </div>
             </div>
 
-            {/* Navigation Tabs — Frosted Glass Pill Navbar */}
-            <nav className="hidden md:flex items-center space-x-1 glass-pill-nav rounded-full px-2 py-1" id="desktop-nav">
+            {/* Navigation Tabs — Animated Sliding Frosted Glass Pill Navbar */}
+            <nav className="hidden md:flex items-center space-x-1 glass-pill-nav rounded-full px-1.5 py-1" id="desktop-nav">
               {[
                 { id: 'commentary', label: 'Commentary', num: '.01' },
                 { id: 'media', label: 'Library', num: '.02' },
                 { id: 'results', label: 'Student evaluation', num: '.03' },
                 { id: 'quiz', label: 'Quiz', num: '.04' },
                 { id: 'announcements', label: 'Announcements', num: '.05' }
-              ].map(tab => (
-                <button
-                  key={tab.id}
-                  id={`tab-btn-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
-                    activeTab === tab.id
-                      ? 'bg-white text-[#0f172a] shadow-sm'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <span className={`font-mono text-[8.5px] ${activeTab === tab.id ? 'text-[#0ea5e9]' : 'text-[#7cd2f4]/70'}`}>{tab.num}</span>
-                  <span>{tab.label}</span>
-                </button>
-              ))}
+              ].map(tab => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`tab-btn-${tab.id}`}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
+                      isActive
+                        ? 'text-[#0f172a]'
+                        : 'text-white/80 hover:text-white'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="active-nav-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
+                      />
+                    )}
+                    <span className={`font-mono text-[8.5px] relative z-10 ${isActive ? 'text-[#0ea5e9]' : 'text-[#7cd2f4]/70'}`}>{tab.num}</span>
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
             {/* Right Side System Badges & Authorized Administrative Actions */}
