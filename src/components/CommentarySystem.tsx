@@ -464,10 +464,10 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   setIsEditing(false);
                   setMobileView('reader');
                 }}
-                className={`p-4 border text-left cursor-pointer folio-card-3d ${
+                className={`p-4 border text-left cursor-pointer folio-card-3d rounded-sm ${
                   selectedPost?.id === post.id && !isEditing
-                    ? 'bg-[#f5f5f0] border-l-4 border-l-[#b87333] border-t-[#1a1a1a]/15 border-b-[#1a1a1a]/15 border-r-[#1a1a1a]/15 shadow-sm'
-                    : 'bg-white/60 border-[#1a1a1a]/10 hover:bg-white/95 hover:border-[#b87333]/40'
+                    ? 'bg-gradient-to-r from-[#e0f2fe] to-[#f8fbff] border-l-4 border-l-[#0284c7] border-t-[#38bdf8]/40 border-b-[#38bdf8]/40 border-r-[#38bdf8]/40 shadow-sm'
+                    : 'bg-white/75 border-slate-200/80 hover:bg-white hover:border-[#38bdf8]/50'
                 }`}
               >
                 <div className="flex justify-between items-start">
@@ -812,19 +812,19 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
         ) : selectedPost ? (
           /* STANDARD TEXT OBSERVER & SCHOLARLY 3D BOOK VIEW */
           <AnimatePresence mode="wait">
-            <motion.div
-              key={selectedPost.id}
-              className="parchment-page-3d bg-[#fcfaf7]/90 border border-[#1a1a1a]/15 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(45,28,14,0.2)]"
-              id={`commentary-viewer-${selectedPost.id}`}
-              initial={{ rotateY: flipDirection > 0 ? 24 : -24, opacity: 0 }}
-              animate={{ rotateY: 0, opacity: 1 }}
-              exit={{ rotateY: flipDirection > 0 ? -24 : 24, opacity: 0 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {/* Silk Bookmark Ribbon & Copper Corner Ornaments */}
-              <div className="bookmark-ribbon" aria-hidden="true" />
-              <div className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#b87333]/50" aria-hidden="true" />
-              <div className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#b87333]/50" aria-hidden="true" />
+              <motion.div
+                key={selectedPost.id}
+                className="parchment-page-3d bg-white/85 backdrop-blur-sm border border-[#38bdf8]/25 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(15,23,42,0.16)] rounded-sm"
+                id={`commentary-viewer-${selectedPost.id}`}
+                initial={{ rotateY: flipDirection > 0 ? 24 : -24, opacity: 0 }}
+                animate={{ rotateY: 0, opacity: 1 }}
+                exit={{ rotateY: flipDirection > 0 ? -24 : 24, opacity: 0 }}
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {/* Silk Bookmark Ribbon & Cyan Corner Ornaments */}
+                <div className="bookmark-ribbon" aria-hidden="true" />
+                <div className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#0ea5e9]/60" aria-hidden="true" />
+                <div className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#0ea5e9]/60" aria-hidden="true" />
             {/* Mobile Navigation Back Button */}
             <div className="lg:hidden mb-6 pb-4 border-b border-[#1a1a1a]/10">
               <button
