@@ -446,7 +446,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
         </div>
 
         {/* Commentary List */}
-        <div className="flex-1 overflow-y-auto space-y-3 max-h-[450px] lg:max-h-[600px] pr-1" id="notes-card-list">
+        <div className="flex-1 overflow-y-auto space-y-3.5 max-h-[62vh] lg:max-h-[620px] pr-0.5 sm:pr-1" id="notes-card-list">
           {loading ? (
             <div className="text-center py-8 text-xs text-slate-500 font-mono">Examining scriptures...</div>
           ) : filteredPosts.length === 0 ? (
@@ -814,7 +814,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           <AnimatePresence mode="wait">
               <motion.div
                 key={selectedPost.id}
-                className="parchment-page-3d bg-white/88 backdrop-blur-sm border border-emerald-500/25 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(6,78,59,0.16)] rounded-sm"
+                className="parchment-page-3d bg-white/88 backdrop-blur-sm border border-emerald-500/25 p-4 sm:p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(6,78,59,0.16)] rounded-sm"
                 id={`commentary-viewer-${selectedPost.id}`}
                 initial={{ rotateY: flipDirection > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
@@ -968,7 +968,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
 
             {/* Exegesis content body */}
-            <article className={`flex-1 text-[#333] leading-relaxed font-serif text-base space-y-4 max-h-[500px] overflow-y-auto pr-3 view-${languageMode} channel-${audienceMode}`} id="scriptural-body-pane">
+            <article className={`flex-1 text-[#333] leading-relaxed font-serif text-base sm:text-[17px] space-y-4 max-h-none lg:max-h-[540px] lg:overflow-y-auto pr-0 lg:pr-3 view-${languageMode} channel-${audienceMode}`} id="scriptural-body-pane">
               {languageMode === 'dual' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* English Column */}
