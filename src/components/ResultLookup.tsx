@@ -520,7 +520,7 @@ const loadHistory = async (regNum: string) => {
                     initial={{ y: 8, opacity: 0, scale: 0.9 }}
                     animate={{ y: [0, -4, 0], opacity: 1, scale: 1 }}
                     transition={{ y: { duration: 3.5, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.4 }, scale: { duration: 0.4 } }}
-                    className="w-24 h-24 shrink-0 rounded-2xl bg-gradient-to-br from-[#071d14] to-[#11422c] border border-emerald-400/50 p-2 shadow-lg flex items-center justify-center relative"
+                    className="w-28 h-28 sm:w-24 sm:h-24 shrink-0 rounded-2xl bg-gradient-to-br from-[#071d14] to-[#11422c] border border-emerald-400/50 p-2 shadow-lg flex items-center justify-center relative"
                     aria-hidden="true"
                   >
                     <svg viewBox="0 0 96 96" className="w-full h-full">
