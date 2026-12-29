@@ -245,4 +245,57 @@ body {
     0 2px 8px rgba(15, 23, 42, 0.1);
 }
 
+/* Motion Graphics Keyframes for 3D Glass Codex Sculpture & Light Scan */
+@keyframes codexLevitate {
+  0%, 100% { transform: translateY(0px) rotateX(6deg) rotateY(-8deg); }
+  50% { transform: translateY(-10px) rotateX(-4deg) rotateY(8deg); }
+}
+
+@keyframes codexOrbit {
+  0% { transform: rotateX(68deg) rotateY(18deg) rotateZ(0deg); }
+  100% { transform: rotateX(68deg) rotateY(18deg) rotateZ(360deg); }
+}
+
+@keyframes codexOrbitReverse {
+  0% { transform: rotateX(72deg) rotateY(-24deg) rotateZ(360deg); }
+  100% { transform: rotateX(72deg) rotateY(-24deg) rotateZ(0deg); }
+}
+
+@keyframes codexScan {
+  0% { transform: translateX(-120%); opacity: 0; }
+  35% { opacity: 0.7; }
+  65% { opacity: 0.7; }
+  100% { transform: translateX(220%); opacity: 0; }
+}
+
+.codex-levitate {
+  animation: codexLevitate 6.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.codex-orbit {
+  animation: codexOrbit 14s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.codex-orbit-reverse {
+  animation: codexOrbitReverse 18s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.codex-scan-beam {
+  animation: codexScan 4.5s ease-in-out infinite;
+}
+
+.glass-3d-core {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(124, 210, 244, 0.14) 55%, rgba(14, 165, 233, 0.22) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 24px 48px -12px rgba(14, 165, 233, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -12px 24px rgba(14, 165, 233, 0.22);
+}
+
 
