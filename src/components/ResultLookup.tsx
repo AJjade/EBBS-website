@@ -549,8 +549,23 @@ const loadHistory = async (regNum: string) => {
                       <path d="M28 78 C28 63 68 63 68 78 Z" fill="url(#kidShirt)" />
                       <path d="M32 66 L48 70 L64 66 L64 82 L48 86 L32 82 Z" fill="#ffffff" stroke="#0284c7" strokeWidth="1.5" />
                       <line x1="48" y1="70" x2="48" y2="86" stroke="#38bdf8" strokeWidth="1.5" />
-                      {/* Star Award */}
-                      <polygon points="75,54 78,60 84,61 79,65 80,71 75,68 70,71 71,65 66,61 72,60" fill="#fbbf24" stroke="#ffffff" strokeWidth="1" />
+                      {/* 7-Branched Golden Menorah */}
+                      <g stroke="#fbbf24" strokeLinecap="round" fill="none">
+                        {/* Base & Center Stem */}
+                        <path d="M68 78 L84 78 M76 78 L76 56" strokeWidth="2" />
+                        {/* 3 Pairs of Curved Branches */}
+                        <path d="M65 56 C65 65 76 65 76 65 C76 65 87 65 87 56" strokeWidth="1.5" />
+                        <path d="M69 56 C69 62 76 62 76 62 C76 62 83 62 83 56" strokeWidth="1.5" />
+                        <path d="M72.5 56 C72.5 59.5 76 59.5 76 59.5 C76 59.5 79.5 59.5 79.5 56" strokeWidth="1.4" />
+                        {/* 7 Glowing Flames */}
+                        <circle cx="65" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                        <circle cx="69" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                        <circle cx="72.5" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                        <circle cx="76" cy="53" r="1.3" fill="#fef08a" stroke="none" />
+                        <circle cx="79.5" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                        <circle cx="83" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                        <circle cx="87" cy="53.5" r="1.1" fill="#fde047" stroke="none" />
+                      </g>
                     </svg>
                   </motion.div>
 
