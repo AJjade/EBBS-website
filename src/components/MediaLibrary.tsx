@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -16,6 +16,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<'all' | 'youtube' | 'image' | 'video' | 'document'>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [selectedMedia, setSelectedMedia] = useState<Resource | null>(null);
 
   // Creator interface states
@@ -36,9 +37,10 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
     setLoading(true);
     try {
       const list = await getResources();
+      const newestFirst = [...list].sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
       setResources(list);
-      if (list.length > 0 && !selectedMedia) {
-        setSelectedMedia(list[0]);
+      if (newestFirst.length > 0 && !selectedMedia) {
+        setSelectedMedia(newestFirst[0]);
       }
     } catch (e) {
       console.error(e);
@@ -156,14 +158,20 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
     }
   };
 
-  const filteredResources = resources.filter(res => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'youtube') return res.type === 'youtube';
-    if (activeFilter === 'image') return res.type === 'local_image';
-    if (activeFilter === 'video') return res.type === 'local_video';
-    if (activeFilter === 'document') return res.type === 'document';
-    return true;
-  });
+  const filteredResources = resources
+    .filter(res => {
+      if (activeFilter === 'all') return true;
+      if (activeFilter === 'youtube') return res.type === 'youtube';
+      if (activeFilter === 'image') return res.type === 'local_image';
+      if (activeFilter === 'video') return res.type === 'local_video';
+      if (activeFilter === 'document') return res.type === 'document';
+      return true;
+    })
+    .sort((a, b) => {
+      const ta = new Date(a.createdAt || 0).getTime() || 0;
+      const tb = new Date(b.createdAt || 0).getTime() || 0;
+      return sortOrder === 'newest' ? tb - ta : ta - tb;
+    });
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -208,7 +216,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
                 />
               ) : (
                 <div className="p-8 text-center flex flex-col items-center justify-center">
-                  <PlayCircle className="h-16 w-16 text-[#b87333]/80 animate-pulse mb-3" />
+                  <PlayCircle className="h-16 w-16 text-[#059669]/80 animate-pulse mb-3" />
                   <p className="text-[#f5f5f0] text-sm font-bold uppercase tracking-wider">Simulated Video Stream Interface</p>
                   <p className="text-stone-400 text-xs mt-1 font-mono">{selectedMedia.url}</p>
                 </div>
@@ -219,11 +227,11 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
             <div className="flex-1 flex flex-col justify-between" id="media-meta-card">
               <div>
                 <div className="flex items-center justify-between mb-3 border-b border-[#1a1a1a]/10 pb-2">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#b87333]">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#059669]">
                     {selectedMedia.type === 'youtube' ? 'Video Class' : selectedMedia.type === 'local_image' ? 'Diagram / Map' : 'Support Document'}
                   </span>
                   
-                  <span className="text-[9px] text-[#5a5a40]/90 font-mono font-bold uppercase flex items-center space-x-1">
+                  <span className="text-[9px] text-[#1e4d38]/90 font-mono font-bold uppercase flex items-center space-x-1">
                     <Calendar className="h-3 w-3" />
                     <span>Resource Catalogued: {new Date(selectedMedia.createdAt).toLocaleDateString()}</span>
                   </span>
@@ -256,9 +264,9 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
           </div>
         ) : (
           <div className="bg-transparent border border-[#1a1a1a]/10 p-16 text-center flex-1 flex flex-col justify-center items-center" id="media-library-instructions">
-            <Film className="h-10 w-10 text-[#b87333]/80 mb-3" />
+            <Film className="h-10 w-10 text-[#059669]/80 mb-3" />
             <h3 className="font-serif italic text-lg text-[#1a1a1a]">No Media Selected</h3>
-            <p className="text-xs font-serif text-[#5a5a40] max-w-sm mt-1">
+            <p className="text-xs font-serif text-[#1e4d38] max-w-sm mt-1">
               Select visual resource assets from the archive explorer sidebars to study maps, diagrams, tables, or select video lectures.
             </p>
           </div>
@@ -290,12 +298,12 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
           /* ADMIN MEDIA LOADER FORM */
           <form onSubmit={handleCreate} className="bg-[#f5f5f0] border border-[#1a1a1a]/15 p-4 space-y-4 mb-6" id="media-catalog-form">
             <h4 className="text-[10px] font-bold uppercase tracking-widest text-[#1a1a1a] border-b border-[#1a1a1a]/10 pb-1 flex items-center space-x-1.5">
-              <Shield className="h-3 w-3 text-[#b87333]" />
+              <Shield className="h-3 w-3 text-[#059669]" />
               <span>New Syllabus Asset</span>
             </h4>
 
             <div>
-              <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Asset Title</label>
+              <label className="text-[9px] font-bold uppercase tracking-wider text-[#1e4d38] block mb-1">Asset Title</label>
               <input
                 type="text"
                 required
@@ -308,7 +316,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Category Class</label>
+                <label className="text-[9px] font-bold uppercase tracking-wider text-[#1e4d38] block mb-1">Category Class</label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as any)}
@@ -321,7 +329,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
                 </select>
               </div>
               <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Media URL</label>
+                <label className="text-[9px] font-bold uppercase tracking-wider text-[#1e4d38] block mb-1">Media URL</label>
                 <input
                   type="text"
                   required
@@ -334,7 +342,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
             </div>
 
             <div>
-              <label className="text-[9px] font-bold uppercase tracking-wider text-[#5a5a40] block mb-1">Description</label>
+              <label className="text-[9px] font-bold uppercase tracking-wider text-[#1e4d38] block mb-1">Description</label>
               <textarea
                 placeholder="Theological annotations helping students navigate this visual slide or video segment..."
                 value={newDescription}
@@ -354,7 +362,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
               <button
                 type="submit"
                 id="submit-media-btn"
-                className="px-3.5 py-1.5 bg-[#1a1a1a] text-white hover:bg-[#b87333] transition-all text-[10px] font-bold uppercase tracking-widest cursor-pointer"
+                className="px-3.5 py-1.5 bg-[#1a1a1a] text-white hover:bg-[#059669] transition-all text-[10px] font-bold uppercase tracking-widest cursor-pointer"
               >
                 Add Asset
               </button>
@@ -362,26 +370,38 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
           </form>
         ) : null}
 
-        {/* Media Type Taxonomy Selector */}
-        <div className="flex flex-wrap gap-1.5 mb-6 pb-4 border-b border-[#1a1a1a]/10" id="syllabus-media-filters">
-          {[
-            { id: 'all', label: 'All Catalog' },
-            { id: 'youtube', label: 'Videos' },
-            { id: 'image', label: 'Slides' },
-            { id: 'document', label: 'Docs' },
-          ].map(filter => (
-            <button
-              key={filter.id}
-              onClick={() => setActiveFilter(filter.id as any)}
-              className={`px-3 py-1 text-[9px] font-bold uppercase tracking-wider transition cursor-pointer ${
-                activeFilter === filter.id
-                  ? 'bg-[#1a1a1a] text-[#fcfaf7]'
-                  : 'bg-[#f5f5f0] text-[#1a1a1a]/60 hover:bg-stone-200'
-              }`}
-            >
-              {filter.label}
-            </button>
-          ))}
+        {/* Media Type Taxonomy Selector & Sort Control */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6 pb-4 border-b border-[#1a1a1a]/10" id="syllabus-media-filters">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: 'All Catalog' },
+              { id: 'youtube', label: 'Videos' },
+              { id: 'image', label: 'Slides' },
+              { id: 'document', label: 'Docs' },
+            ].map(filter => (
+              <button
+                key={filter.id}
+                onClick={() => setActiveFilter(filter.id as any)}
+                className={`px-3 py-1 text-[9px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                  activeFilter === filter.id
+                    ? 'bg-[#059669] text-white'
+                    : 'bg-[#f5f5f0] text-[#1a1a1a]/60 hover:bg-emerald-50'
+                }`}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            aria-label="Sort media resources"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as 'newest' | 'oldest')}
+            className="px-2.5 py-1 bg-white border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider text-[#1e4d38] cursor-pointer focus:outline-none focus:border-[#059669]"
+          >
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
         </div>
 
         {/* Assets collection list */}
@@ -408,7 +428,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
                 }}
                 className={`p-3 border flex items-start justify-between cursor-pointer transition ${
                   selectedMedia?.id === res.id
-                    ? 'bg-[#f5f5f0] border-l-4 border-l-[#b87333] border-t-[#1a1a1a]/10 border-b-[#1a1a1a]/10 border-r-[#1a1a1a]/10'
+                    ? 'bg-[#f5f5f0] border-l-4 border-l-[#059669] border-t-[#1a1a1a]/10 border-b-[#1a1a1a]/10 border-r-[#1a1a1a]/10'
                     : 'bg-white/40 border-[#1a1a1a]/10 hover:bg-white/80'
                 }`}
               >
@@ -435,7 +455,7 @@ export default function MediaLibrary({ currentUser }: MediaLibraryProps) {
                     ) : (
                       <>
                         <h5 className="font-serif italic font-medium text-xs text-[#1a1a1a] line-clamp-1">{res.title}</h5>
-                        <p className="text-[8px] text-[#5a5a40] mt-1 font-bold uppercase tracking-wider">{res.type === 'youtube' ? 'Video Lesson' : res.type.replace('local_', '')}</p>
+                        <p className="text-[8px] text-[#1e4d38] mt-1 font-bold uppercase tracking-wider">{res.type === 'youtube' ? 'Video Lesson' : res.type.replace('local_', '')}</p>
                       </>
                     )}
                   </div>
