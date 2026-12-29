@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -116,6 +116,13 @@ function mirrorToFirestoreBestEffort(label: string, writer: () => Promise<void>)
   if (!canMirrorToFirestore()) return;
   void writer().catch((err) => {
     console.warn(`Background Firebase backup mirror skipped (${label}):`, err?.message || err);
+  });
+}
+
+function mirrorToPocketBaseBestEffort(label: string, writer: () => Promise<void>): void {
+  if (!isPocketBaseEnabled() || !isPocketBaseAdminAuthenticated() || isPocketBaseInOutageCooldown()) return;
+  void writer().catch((err) => {
+    console.warn(`Background PocketBase mirror skipped (${label}):`, err?.message || err);
   });
 }
 
@@ -633,6 +640,15 @@ export async function savePost(post: Post): Promise<void> {
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await savePocketBasePost(post);
+      mirrorToFirestoreBestEffort(`posts/${post.id}`, async () => {
+        const rightNow = new Date();
+        const createdAtDate = post.createdAt ? new Date(post.createdAt) : rightNow;
+        await setDoc(doc(db!, 'posts', post.id), {
+          ...post,
+          createdAt: Timestamp.fromDate(createdAtDate),
+          updatedAt: Timestamp.fromDate(rightNow),
+        });
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase savePost failed, falling back to existing backend:', pbError);
@@ -682,6 +698,9 @@ export async function removePost(id: string): Promise<void> {
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await deletePocketBasePost(id);
+      mirrorToFirestoreBestEffort(`delete posts/${id}`, async () => {
+        await deleteDoc(doc(db!, 'posts', id));
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase removePost failed, falling back to existing backend:', pbError);
@@ -769,6 +788,13 @@ export async function saveResource(resource: Resource): Promise<void> {
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await savePocketBaseResource(resource);
+      mirrorToFirestoreBestEffort(`resources/${resource.id}`, async () => {
+        const createdAtDate = resource.createdAt ? new Date(resource.createdAt) : new Date();
+        await setDoc(doc(db!, 'resources', resource.id), {
+          ...resource,
+          createdAt: Timestamp.fromDate(createdAtDate),
+        });
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase saveResource failed, falling back to existing backend:', pbError);
@@ -809,6 +835,9 @@ export async function removeResource(id: string): Promise<void> {
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await deletePocketBaseResource(id);
+      mirrorToFirestoreBestEffort(`delete resources/${id}`, async () => {
+        await deleteDoc(doc(db!, 'resources', id));
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase removeResource failed, falling back to existing backend:', pbError);
@@ -892,6 +921,14 @@ export async function saveAnnouncement(announcement: Announcement): Promise<void
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await savePocketBaseAnnouncement(announcement);
+      mirrorToFirestoreBestEffort(`announcements/${announcement.id}`, async () => {
+        const createdAtDate = announcement.createdAt ? new Date(announcement.createdAt) : new Date();
+        await setDoc(doc(db!, 'announcements', announcement.id), {
+          ...announcement,
+          createdAt: Timestamp.fromDate(createdAtDate),
+          eventDate: announcement.eventDate ? Timestamp.fromDate(new Date(announcement.eventDate)) : null,
+        });
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase saveAnnouncement failed, falling back to existing backend:', pbError);
@@ -936,6 +973,9 @@ export async function removeAnnouncement(id: string): Promise<void> {
   if (isPocketBaseEnabled() && isPocketBaseAdminAuthenticated()) {
     try {
       await deletePocketBaseAnnouncement(id);
+      mirrorToFirestoreBestEffort(`delete announcements/${id}`, async () => {
+        await deleteDoc(doc(db!, 'announcements', id));
+      });
       return;
     } catch (pbError) {
       console.warn('PocketBase removeAnnouncement failed, falling back to existing backend:', pbError);
@@ -2324,6 +2364,7 @@ export async function saveQuizBannerSettings(settings: QuizBannerSettings): Prom
   await ensureConnection();
   if (!useSimulation && db) {
     await setDoc(doc(db, 'exam_settings', 'quiz_banner'), settings);
+    mirrorToPocketBaseBestEffort('exam_settings/quiz_banner', () => savePocketBaseQuizBannerSettings(settings));
   } else {
     localStorage.setItem(STORAGE_PREFIX + 'quiz_banner', JSON.stringify(settings));
   }
@@ -2406,6 +2447,7 @@ export async function saveQuizDefinition(quiz: QuizDefinition): Promise<void> {
       const cleanQuiz = JSON.parse(JSON.stringify(quiz));
       const payload = { ...cleanQuiz, createdAt: Timestamp.fromDate(createdAtDate) };
       await setDoc(doc(db, 'quiz_definitions', quiz.id), payload);
+      mirrorToPocketBaseBestEffort(`quiz_definitions/${quiz.id}`, () => savePocketBaseQuizDefinition(quiz));
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
     }
@@ -2426,6 +2468,7 @@ export async function deleteQuizDefinition(id: string): Promise<void> {
     const path = `quiz_definitions/${id}`;
     try {
       await deleteDoc(doc(db, 'quiz_definitions', id));
+      mirrorToPocketBaseBestEffort(`delete quiz_definitions/${id}`, () => deletePocketBaseQuizDefinition(id));
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, path);
     }
@@ -2572,6 +2615,9 @@ export async function saveQuizAttempt(
       const cleanAttempt = JSON.parse(JSON.stringify(attemptWithoutTransient));
       const payload = { ...cleanAttempt, lastUpdatedAt: Timestamp.fromDate(lastUpdatedDate) };
       await setDoc(doc(db, 'quiz_attempts', attempt.id), payload);
+      mirrorToPocketBaseBestEffort(`quiz_attempts/${attempt.id}`, () =>
+        savePocketBaseAdminQuizAttempt(attempt, options).then(() => {})
+      );
       return attempt;
     } catch (e) {
       handleFirestoreError(e, OperationType.WRITE, path);
@@ -3175,6 +3221,7 @@ export async function updateQuizAttemptRecord(id: string, data: any): Promise<vo
   if (useSimulation || !db) return;
   const docRef = doc(db, 'quiz_attempts', id);
   await updateDoc(docRef, data);
+  mirrorToPocketBaseBestEffort(`update quiz_attempts/${id}`, () => updatePocketBaseAdminQuizAttempt(id, data));
 }
 
 /**
