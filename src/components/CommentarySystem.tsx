@@ -466,8 +466,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 }}
                 className={`p-4 border text-left cursor-pointer folio-card-3d rounded-sm ${
                   selectedPost?.id === post.id && !isEditing
-                    ? 'bg-gradient-to-r from-[#e0f2fe] to-[#f8fbff] border-l-4 border-l-[#0284c7] border-t-[#38bdf8]/40 border-b-[#38bdf8]/40 border-r-[#38bdf8]/40 shadow-sm'
-                    : 'bg-white/75 border-slate-200/80 hover:bg-white hover:border-[#38bdf8]/50'
+                    ? 'bg-gradient-to-r from-[#ecfdf5] to-[#f8fcf9] border-l-4 border-l-[#059669] border-t-emerald-300/60 border-b-emerald-300/60 border-r-emerald-300/60 shadow-sm'
+                    : 'bg-white/80 border-emerald-900/10 hover:bg-white hover:border-emerald-400/60'
                 }`}
               >
                 <div className="flex justify-between items-start">
@@ -814,17 +814,17 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           <AnimatePresence mode="wait">
               <motion.div
                 key={selectedPost.id}
-                className="parchment-page-3d bg-white/85 backdrop-blur-sm border border-[#38bdf8]/25 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(15,23,42,0.16)] rounded-sm"
+                className="parchment-page-3d bg-white/88 backdrop-blur-sm border border-emerald-500/25 p-8 md:p-10 flex-1 flex flex-col relative overflow-hidden shadow-[inset_12px_0_24px_-16px_rgba(6,78,59,0.16)] rounded-sm"
                 id={`commentary-viewer-${selectedPost.id}`}
                 initial={{ rotateY: flipDirection > 0 ? 24 : -24, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
                 exit={{ rotateY: flipDirection > 0 ? -24 : 24, opacity: 0 }}
                 transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               >
-                {/* Silk Bookmark Ribbon & Cyan Corner Ornaments */}
+                {/* Silk Bookmark Ribbon & Emerald Corner Ornaments */}
                 <div className="bookmark-ribbon" aria-hidden="true" />
-                <div className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#0ea5e9]/60" aria-hidden="true" />
-                <div className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#0ea5e9]/60" aria-hidden="true" />
+                <div className="pointer-events-none absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#059669]/60" aria-hidden="true" />
+                <div className="pointer-events-none absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#059669]/60" aria-hidden="true" />
             {/* Mobile Navigation Back Button */}
             <div className="lg:hidden mb-6 pb-4 border-b border-[#1a1a1a]/10">
               <button
