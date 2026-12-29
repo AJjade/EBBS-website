@@ -334,7 +334,7 @@ export default function Header({ currentUser, setCurrentUser, activeTab, setActi
     <header className="w-full flex flex-col" id="app-header">
       
       {/* Layer 1: Lush Forest Emerald & Warm Sunlight Botanical Hero Banner */}
-      <div className="bg-gradient-to-br from-[#071d14] via-[#113826] to-[#1a4d34] text-white border-b border-emerald-300/25 relative overflow-hidden py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-6 shadow-xl select-none">
+      <div className="bg-gradient-to-br from-[#071d14] via-[#113826] to-[#1a4d34] text-white border-b border-emerald-300/25 relative overflow-hidden py-7 sm:py-10 px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row justify-between items-center gap-5 sm:gap-6 shadow-xl select-none">
         {/* Warm sunlit canopy glow */}
         <div className="pointer-events-none absolute -right-20 -top-24 w-96 h-96 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
         <div className="pointer-events-none absolute left-1/3 -bottom-24 w-80 h-80 rounded-full bg-amber-300/15 blur-3xl" aria-hidden="true" />
