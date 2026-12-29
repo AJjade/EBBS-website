@@ -74,7 +74,7 @@ export const convertVisualToHtml = (text: string): string => {
     if (trimmed.startsWith('[QUOTE]') && trimmed.endsWith('[/QUOTE]')) {
       const interior = trimmed.substring(7, trimmed.length - 8).trim();
       const formated = parseInlineVisual(interior);
-      return `<blockquote class="border-l-4 border-[#b87333] pl-4 italic my-4 text-[#1a1a1a]/80 font-serif">\n  "${formated}"\n</blockquote>`;
+      return `<blockquote class="border-l-4 border-[#059669] pl-4 italic my-4 text-[#1a1a1a]/80 font-serif">\n  "${formated}"\n</blockquote>`;
     }
 
     // Heading [HEADING] ... [/HEADING]
@@ -86,7 +86,7 @@ export const convertVisualToHtml = (text: string): string => {
     // Subheading [SUBHEADING] ... [/SUBHEADING]
     if (trimmed.startsWith('[SUBHEADING]') && trimmed.endsWith('[/SUBHEADING]')) {
       const interior = trimmed.substring(12, trimmed.length - 13).trim();
-      return `<h3 class="font-serif text-lg font-bold text-[#b87333] mt-4 mb-2">${parseInlineVisual(interior)}</h3>`;
+      return `<h3 class="font-serif text-lg font-bold text-[#059669] mt-4 mb-2">${parseInlineVisual(interior)}</h3>`;
     }
 
     // Unordered Bullet List block (starts with - or *)
@@ -426,17 +426,17 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             placeholder="Search Indexing..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-xs placeholder-[#1a1a1a]/40 uppercase tracking-widest focus:outline-none focus:border-[#b87333]"
+            className="w-full pl-9 pr-4 py-2.5 bg-white border border-[#1a1a1a]/10 text-xs placeholder-[#1a1a1a]/40 uppercase tracking-widest focus:outline-none focus:border-[#059669]"
           />
         </div>
 
         {/* Book Select Filter (Dropdown) */}
         <div className="mb-6">
-          <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#5a5a40] block mb-2">Filter Archive Book</label>
+          <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1e4d38] block mb-2">Filter Archive Book</label>
           <select
             value={selectedBook}
             onChange={(e) => setSelectedBook(e.target.value)}
-            className="w-full px-3 py-2.5 bg-white border border-[#1a1a1a]/10 text-xs font-bold uppercase tracking-widest text-[#1a1a1a] cursor-pointer focus:outline-none focus:border-[#b87333]"
+            className="w-full px-3 py-2.5 bg-white border border-[#1a1a1a]/10 text-xs font-bold uppercase tracking-widest text-[#1a1a1a] cursor-pointer focus:outline-none focus:border-[#059669]"
           >
             <option value="All">All Books</option>
             {booksList.map(book => (
@@ -471,17 +471,17 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 }`}
               >
                 <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#b87333]">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#059669]">
                     {post.bibleBook} {post.bibleChapter}
                   </span>
-                  <span className="text-[9px] text-[#5a5a40] font-mono font-bold uppercase">
+                  <span className="text-[9px] text-[#1e4d38] font-mono font-bold uppercase">
                     {new Date(post.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
                 </div>
                 <h4 className="font-serif italic font-medium text-sm text-[#1a1a1a] mt-2 line-clamp-1">{post.title}</h4>
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                   {post.tags.slice(0, 3).map(tag => (
-                    <span key={tag} className="text-[9px] text-[#5a5a40]/90 tracking-widest flex items-center space-x-0.5 font-bold uppercase">
+                    <span key={tag} className="text-[9px] text-[#1e4d38]/90 tracking-widest flex items-center space-x-0.5 font-bold uppercase">
                       <Tag className="h-2.5 w-2.5 text-slate-400" />
                       <span>{tag}</span>
                     </span>
@@ -517,7 +517,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 <h3 className="font-serif text-lg font-bold italic text-[#1a1a1a]">
                   {editId ? 'Revise Scholarly Commentary' : 'Document New Exegesis'}
                 </h3>
-                <p className="text-xs text-[#5a5a40] mt-1 font-serif">Compose book-by-book commentaries on covenant theology</p>
+                <p className="text-xs text-[#1e4d38] mt-1 font-serif">Compose book-by-book commentaries on covenant theology</p>
               </div>
               <button
                 type="button"
@@ -532,7 +532,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mb-4">
               {/* Title */}
               <div className="md:col-span-6">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Commentary Title</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Commentary Title</label>
                 <input
                   type="text"
                   required
@@ -545,7 +545,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
               {/* Bible Book */}
               <div className="md:col-span-3">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Bible Book</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Bible Book</label>
                 <select
                   value={editBook}
                   onChange={(e) => setEditBook(e.target.value)}
@@ -559,7 +559,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
               {/* Chapter */}
               <div className="md:col-span-3">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Chapter</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Chapter</label>
                 <input
                   type="number"
                   min={1}
@@ -574,7 +574,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
             {/* Tags list */}
             <div className="mb-4">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-1">Category Tags (comma-separated)</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-1">Category Tags (comma-separated)</label>
               <input
                 type="text"
                 placeholder="Theology, Redemptive-History, Sacrificial System"
@@ -585,7 +585,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
 
             <div className="mb-4">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-2 border-b border-[#1a1a1a]/5 pb-1">Editing Target Field</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-2 border-b border-[#1a1a1a]/5 pb-1">Editing Target Field</label>
               <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10 max-w-fit">
                 {[
                   { id: 'en_full', label: 'English - Full Notes' },
@@ -610,7 +610,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
 
             <div className="flex items-center justify-between mb-4 border-b border-[#1a1a1a]/5 pb-3">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Writing Experience / தட்டச்சு முறை:</span>
+              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#1e4d38]">Writing Experience / தட்டச்சு முறை:</span>
               <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
                 <button
                   type="button"
@@ -653,10 +653,10 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             {editorPreview ? (
               /* Live Preview rendering */
               <div className="flex-1 min-h-[300px] p-5 border border-[#1a1a1a]/10 bg-[#fcfaf7] max-h-[450px] overflow-y-auto mb-4 text-left" id="split-markup-preview">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#5a5a40] block mb-3 border-b border-[#1a1a1a]/10 pb-1">Syllabus Article Preview</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#1e4d38] block mb-3 border-b border-[#1a1a1a]/10 pb-1">Syllabus Article Preview</span>
                 <article className="prose max-w-none text-slate-705">
                   <h1 className="font-serif text-2xl font-bold text-[#1a1a1a] border-b border-[#1a1a1a]/5 pb-2 mb-3">{editTitle || "Untitled Commentary"}</h1>
-                  <span className="inline-block text-[#b87333] tracking-widest text-[10px] font-mono mb-4 uppercase font-bold">{editBook} {editChapter}</span>
+                  <span className="inline-block text-[#059669] tracking-widest text-[10px] font-mono mb-4 uppercase font-bold">{editBook} {editChapter}</span>
                   <div dangerouslySetInnerHTML={{ __html: getCurrentActiveEditContent() || '<p class="text-stone-400 italic">No notes typed yet...</p>' }} className={`exegesis-rendered-content ${languageMode === 'ta' ? 'editorial-dropcap-tamil' : 'editorial-dropcap-english'} text-[#1a1a1a]`} />
                 </article>
               </div>
@@ -706,7 +706,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                       <List className="h-4 w-4" />
                     </button>
                   </div>
-                  <span className="text-[8px] font-mono tracking-wider text-[#b87333] uppercase font-bold">✍️ Visual Typing Active</span>
+                  <span className="text-[8px] font-mono tracking-wider text-[#059669] uppercase font-bold">✍️ Visual Typing Active</span>
                 </div>
                 <textarea
                   id="visual-editor"
@@ -723,7 +723,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   }}
                   className="w-full flex-1 p-4 border border-[#1a1a1a]/10 text-xs bg-[#fcfaf7] font-serif leading-relaxed text-[#1a1a1a] focus:bg-white focus:outline-none min-h-[250px] max-h-[450px]"
                 />
-                <div className="mt-1.5 text-left text-[9px] text-[#5a5a40] font-sans flex items-center space-x-1.5 opacity-80 bg-[#f5f5f0]/30 p-1.5 border border-[#1a1a1a]/5">
+                <div className="mt-1.5 text-left text-[9px] text-[#1e4d38] font-sans flex items-center space-x-1.5 opacity-80 bg-[#f5f5f0]/30 p-1.5 border border-[#1a1a1a]/5">
                   <span>💡</span>
                   <span><strong>Formatting:</strong> Hit <strong>Enter twice</strong> to make a paragraph. Wrap with <code>**bold**</code> for strong highlights or <code>*italic*</code> for emphasis.</span>
                 </div>
@@ -803,7 +803,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
               <button
                 type="submit"
                 id="publish-commentary-btn"
-                className="px-5 py-2 bg-[#1a1a1a] text-white text-[10px] uppercase tracking-widest font-bold hover:bg-[#b87333] transition"
+                className="px-5 py-2 bg-[#1a1a1a] text-white text-[10px] uppercase tracking-widest font-bold hover:bg-[#059669] transition"
               >
                 Publish Observations
               </button>
@@ -840,12 +840,12 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             <div className="flex flex-col md:flex-row justify-between items-start pb-6 border-b border-[#1a1a1a]/10 gap-4" id="lexicon-meta-card">
               <div className="flex-1">
                 <div className="flex items-center space-x-2 flex-wrap gap-y-2 mb-3">
-                  <span className="text-[#b87333] text-[10px] font-mono tracking-[0.2em] uppercase font-bold">
+                  <span className="text-[#059669] text-[10px] font-mono tracking-[0.2em] uppercase font-bold">
                     Commentary / {selectedPost.bibleBook} {selectedPost.bibleChapter}
                   </span>
                   
                   {selectedPost.tags.map(tag => (
-                    <span key={tag} className="inline-flex items-center space-x-1 text-[9px] text-[#5a5a40] bg-[#f5f5f0] border border-[#1a1a1a]/10 px-2 py-0.5 font-bold uppercase tracking-widest">
+                    <span key={tag} className="inline-flex items-center space-x-1 text-[9px] text-[#1e4d38] bg-[#f5f5f0] border border-[#1a1a1a]/10 px-2 py-0.5 font-bold uppercase tracking-widest">
                       <Tag className="h-2.5 w-2.5 text-slate-400" />
                       <span>{tag}</span>
                     </span>
@@ -882,9 +882,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
             </div>
 
             {/* Author Meta bar */}
-            <div className="flex items-center space-x-4 py-3 text-[10px] font-bold uppercase tracking-wider text-[#5a5a40] border-b border-[#1a1a1a]/10 mb-4 bg-[#f5f5f0]/50 px-3" id="scholarly-info-row">
+            <div className="flex items-center space-x-4 py-3 text-[10px] font-bold uppercase tracking-wider text-[#1e4d38] border-b border-[#1a1a1a]/10 mb-4 bg-[#f5f5f0]/50 px-3" id="scholarly-info-row">
               <div className="flex items-center space-x-1">
-                <User className="h-3.5 w-3.5 text-[#b87333]" />
+                <User className="h-3.5 w-3.5 text-[#059669]" />
                 <span>Analytical Exegesis Series</span>
               </div>
               <span className="opacity-40">•</span>
@@ -896,7 +896,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
             {/* Bilingual Language Selector */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#1a1a1a]/10" id="bilingual-language-view-switcher">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Language Mode / மொழி:</span>
+              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#1e4d38]">Language Mode / மொழி:</span>
               <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
                 <button
                   type="button"
@@ -936,7 +936,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
             {/* Academic Audience Selector */}
             <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#1a1a1a]/10" id="audience-channel-view-switcher">
-              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#5a5a40]">Commentary Level / பிரிவு:</span>
+              <span className="text-[10px] font-mono tracking-widest uppercase font-bold text-[#1e4d38]">Commentary Level / பிரிவு:</span>
               <div className="flex bg-[#f5f5f0] p-0.5 border border-[#1a1a1a]/10">
                 <button
                   type="button"
@@ -944,7 +944,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   onClick={() => setAudienceMode('kids')}
                   className={`px-3 py-1 text-[9px] uppercase tracking-wider font-bold transition-all cursor-pointer ${
                     audienceMode === 'kids'
-                      ? 'bg-[#b87333] text-white'
+                      ? 'bg-[#059669] text-white'
                       : 'text-[#1a1a1a] hover:bg-black/5'
                   }`}
                   title="Study outlines suitable for kids (K2)"
@@ -973,7 +973,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   {/* English Column */}
                   <div>
-                    <h3 className="font-bold text-[#b87333] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">English Exegesis</h3>
+                    <h3 className="font-bold text-[#059669] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">English Exegesis</h3>
                     <div 
                       dangerouslySetInnerHTML={{ 
                         __html: audienceMode === 'kids' 
@@ -985,7 +985,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                   </div>
                   {/* Tamil Column */}
                   <div>
-                    <h3 className="font-bold text-[#b87333] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">Tamil Exegesis (தமிழ்)</h3>
+                    <h3 className="font-bold text-[#059669] text-[9px] uppercase tracking-[0.2em] mb-4 border-b border-[#1a1a1a]/10 pb-2">Tamil Exegesis (தமிழ்)</h3>
                     <div 
                       dangerouslySetInnerHTML={{ 
                         __html: audienceMode === 'kids' 
@@ -1014,8 +1014,8 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
 
             {/* Dynamic Academic Footnote & 3D Page-Turn Controls */}
             <div className="mt-8 pt-4 border-t border-[#1a1a1a]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="exegesis-footnote">
-              <div className="text-[9px] uppercase tracking-widest text-[#5a5a40] font-sans font-bold flex items-center space-x-2">
-                <Landmark className="h-4 w-4 text-[#b87333]" />
+              <div className="text-[9px] uppercase tracking-widest text-[#1e4d38] font-sans font-bold flex items-center space-x-2">
+                <Landmark className="h-4 w-4 text-[#059669]" />
                 <span>El-Bethel Apostolic Ministries</span>
               </div>
 
@@ -1039,7 +1039,7 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
                       <ChevronLeft className="h-3.5 w-3.5" />
                       <span>Prev Page</span>
                     </button>
-                    <span className="px-2 text-[#5a5a40] font-bold">
+                    <span className="px-2 text-[#1e4d38] font-bold">
                       {currentIdx >= 0 ? `${currentIdx + 1} / ${filteredPosts.length}` : ''}
                     </span>
                     <button
@@ -1065,9 +1065,9 @@ export default function CommentarySystem({ currentUser }: CommentarySystemProps)
           </AnimatePresence>
         ) : (
           <div className="bg-transparent border border-[#1a1a1a]/10 p-16 text-center flex-1 flex flex-col justify-center items-center" id="empty-exegesis">
-            <BookOpen className="h-10 w-10 text-[#b87333]/80 mb-3" />
+            <BookOpen className="h-10 w-10 text-[#059669]/80 mb-3" />
             <h3 className="font-serif italic text-lg text-[#1a1a1a]">Explore the Exegesis Records</h3>
-            <p className="text-xs font-serif text-[#5a5a40] max-w-sm mt-1">
+            <p className="text-xs font-serif text-[#1e4d38] max-w-sm mt-1">
               Select any catalog entry in the sidebar to review detailed textual commentary, Greek/Hebrew references, and theological briefs.
             </p>
           </div>
