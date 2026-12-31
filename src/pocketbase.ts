@@ -1,4 +1,4 @@
-﻿/// <reference types="vite/client" />
+﻿﻿/// <reference types="vite/client" />
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -1868,5 +1868,60 @@ export async function exportExamsAndGradesFromPocketBase(): Promise<PocketBaseEx
     helpline_requests,
     readErrors,
   };
+}
+
+export interface StudentExamPaper {
+  id: string;
+  testSetId: string;
+  examTitle: string;
+  registrationNumber: string;
+  studentName: string;
+  folderName: string;
+  pageUrls: string[];
+}
+
+/**
+ * Fetches uploaded scanned exam papers for a given student registration number
+ * from the PocketBase `exam_papers` collection.
+ */
+export async function getPocketBaseStudentExamPapers(
+  registrationNumber: string
+): Promise<StudentExamPaper[]> {
+  const cleanReg = String(registrationNumber || '').trim();
+  if (!cleanReg || !isPocketBaseEnabled() || isPocketBaseInOutageCooldown()) {
+    return [];
+  }
+  const baseUrl = getActivePocketBaseUrl();
+  if (!baseUrl) return [];
+  const safeReg = cleanReg.replace(/'/g, "\\'");
+  const filter = encodeURIComponent(`registrationNumber='${safeReg}'`);
+  const url = `${baseUrl}/api/collections/exam_papers/records?filter=${filter}&perPage=100`;
+  try {
+    const res = await pocketBaseFetch(url, { method: 'GET' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const items = Array.isArray(data?.items) ? data.items : [];
+    return items.map((rec: any) => {
+      const files: string[] = Array.isArray(rec.pages)
+        ? rec.pages
+        : rec.pages
+        ? [String(rec.pages)]
+        : [];
+      const colId = rec.collectionId || 'exam_papers';
+      return {
+        id: String(rec.id || ''),
+        testSetId: String(rec.testSetId || ''),
+        examTitle: String(rec.examTitle || ''),
+        registrationNumber: String(rec.registrationNumber || cleanReg),
+        studentName: String(rec.studentName || ''),
+        folderName: String(rec.folderName || ''),
+        pageUrls: files.map(
+          (f) => `${baseUrl}/api/files/${encodeURIComponent(colId)}/${encodeURIComponent(rec.id)}/${encodeURIComponent(f)}`
+        ),
+      };
+    });
+  } catch {
+    return [];
+  }
 }
 
