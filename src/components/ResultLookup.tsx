@@ -1,9 +1,9 @@
-﻿import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
+﻿﻿import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
-import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download } from 'lucide-react';
+import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download, FileText, ExternalLink } from 'lucide-react';
 import { getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult, updateOfflineStudentResult, updateQuizAttemptRecord, saveOfflineStudentResult } from '../firebase';
-import { subscribePocketBaseAdminAuth } from '../pocketbase';
+import { subscribePocketBaseAdminAuth, getPocketBaseStudentExamPapers, StudentExamPaper } from '../pocketbase';
 import { motion } from 'motion/react';
 import ForgotRegistration from './ForgotRegistration';
 import OfflineTestManager from './OfflineTestManager';
@@ -28,6 +28,8 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 
   const [editingOverall, setEditingOverall] = useState(false);
   const [overallForm, setOverallForm] = useState({ score: 0, maxScore: 100 });
+  const [examPapers, setExamPapers] = useState<StudentExamPaper[]>([]);
+  const [viewingPaper, setViewingPaper] = useState<{ title: string; pageUrls: string[] } | null>(null);
 
 
   const [loading, setLoading] = useState(false);
@@ -46,7 +48,11 @@ export default function ResultLookup({ currentUser }: ResultLookupProps) {
 const loadHistory = async (regNum: string) => {
     setLoadingHistory(true);
     try {
-      const offlineResults = await getOfflineStudentResultsByStudent(regNum);
+      const [offlineResults, papers] = await Promise.all([
+        getOfflineStudentResultsByStudent(regNum),
+        getPocketBaseStudentExamPapers(regNum).catch(() => []),
+      ]);
+      setExamPapers(papers);
       
       const combined: any[] = [];
       
@@ -833,11 +839,16 @@ const loadHistory = async (regNum: string) => {
                             <th className="py-2 px-3 font-bold">Exam Title</th>
                             
                             <th className="py-2 px-3 font-bold">Score</th>
+                            <th className="py-2 px-3 font-bold text-right">Paper</th>
                             {currentUser?.role === 'admin' && <th className="py-2 px-3 font-bold text-right">Actions</th>}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100">
-                          {historyRecords.map((rec, i) => (
+                          {historyRecords.map((rec, i) => {
+                            const matchedPaper = examPapers.find(
+                              (p) => p.testSetId === rec.testSetId || (p.examTitle && rec.title && p.examTitle.toLowerCase() === rec.title.toLowerCase())
+                            );
+                            return (
                             
 <tr key={`${rec.type}-${rec.id}-${i}`} className="hover:bg-stone-50 transition-colors">
   <td className="py-3 px-3 whitespace-nowrap text-[#1e4d38]">
@@ -856,6 +867,20 @@ const loadHistory = async (regNum: string) => {
   </td>
   <td className="py-3 px-3 font-mono font-bold">
     {rec.score} <span className="text-[#1e4d38] font-normal text-[10px]">/ {rec.maxScore}</span>
+  </td>
+  <td className="py-3 px-3 text-right whitespace-nowrap">
+    {matchedPaper && matchedPaper.pageUrls.length > 0 ? (
+      <button
+        type="button"
+        onClick={() => setViewingPaper({ title: rec.title, pageUrls: matchedPaper.pageUrls })}
+        className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#059669]/10 hover:bg-[#059669] text-[#059669] hover:text-white border border-[#059669]/30 text-[10px] font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
+      >
+        <FileText className="h-3 w-3" />
+        <span>View My Paper</span>
+      </button>
+    ) : (
+      <span className="text-[10px] text-stone-400 italic">—</span>
+    )}
   </td>
   {currentUser?.role === 'admin' && (
     <td className="py-3 px-3 text-right whitespace-nowrap">
@@ -877,7 +902,8 @@ const loadHistory = async (regNum: string) => {
   )}
 </tr>
 
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                       </div>
@@ -886,6 +912,54 @@ const loadHistory = async (regNum: string) => {
                 )}
                 
                 
+{viewingPaper && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setViewingPaper(null)}>
+    <div className="bg-white border border-[#1a1a1a]/20 w-full max-w-4xl max-h-[90vh] flex flex-col rounded-sm shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#1a1a1a]/10 bg-[#f8fcf9]">
+        <div>
+          <h3 className="font-serif italic font-bold text-lg text-[#1a1a1a]">{viewingPaper.title}</h3>
+          <p className="text-[10px] font-mono uppercase tracking-wider text-[#1e4d38]">
+            {viewingPaper.pageUrls.length} {viewingPaper.pageUrls.length === 1 ? 'Page' : 'Pages'} · Student Answer Sheet
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setViewingPaper(null)}
+          className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-sm cursor-pointer"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-stone-100">
+        {viewingPaper.pageUrls.map((url, idx) => {
+          const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+          return (
+            <div key={url} className="bg-white border border-stone-200 shadow-sm p-2 rounded-sm">
+              <div className="flex items-center justify-between px-2 py-1.5 mb-2 border-b border-stone-100 text-[10px] font-mono uppercase tracking-wider text-stone-500">
+                <span>Page {idx + 1} of {viewingPaper.pageUrls.length}</span>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#059669] hover:underline font-bold"
+                >
+                  <span>Open Full Size</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              {isPdf ? (
+                <iframe src={url} title={`${viewingPaper.title} - Page ${idx + 1}`} className="w-full h-[70vh] border-0" />
+              ) : (
+                <img src={url} alt={`${viewingPaper.title} - Page ${idx + 1}`} className="w-full h-auto object-contain mx-auto" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+)}
+
 {editingOverall && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
     <div className="bg-white border border-[#1a1a1a]/10 w-full max-w-sm p-6 relative">
