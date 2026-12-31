@@ -1,6 +1,7 @@
 ﻿﻿import { ConsolidatedGrade, QuizDefinition, OfflineStudentResult, OfflineTestSet, isCorrectAnswer, isCorrectWrittenAnswer, QuizAttempt } from '../types';
 import { STUDENTS_A, STUDENTS_B } from '../data/quizData';
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { GraduationCap, Search, AlertCircle, ChevronDown, Check, X, Edit2, Download, FileText, ExternalLink } from 'lucide-react';
 import { getQuizDefinitions, getOfflineStudentResults, getOfflineTestSets, getQuizAttemptsByStudent, getOfflineStudentResultsByStudent, deleteQuizAttempt, removeOfflineStudentResult, updateOfflineStudentResult, updateQuizAttemptRecord, saveOfflineStudentResult } from '../firebase';
 import { subscribePocketBaseAdminAuth, getPocketBaseStudentExamPapers, StudentExamPaper } from '../pocketbase';
@@ -872,7 +873,10 @@ const loadHistory = async (regNum: string) => {
     {matchedPaper && matchedPaper.pageUrls.length > 0 ? (
       <button
         type="button"
-        onClick={() => setViewingPaper({ title: rec.title, pageUrls: matchedPaper.pageUrls })}
+        onClick={() => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setViewingPaper({ title: rec.title, pageUrls: matchedPaper.pageUrls });
+        }}
         className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#059669]/10 hover:bg-[#059669] text-[#059669] hover:text-white border border-[#059669]/30 text-[10px] font-bold uppercase tracking-wider rounded-sm transition-colors cursor-pointer"
       >
         <FileText className="h-3 w-3" />
@@ -912,8 +916,8 @@ const loadHistory = async (regNum: string) => {
                 )}
                 
                 
-{viewingPaper && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setViewingPaper(null)}>
+{viewingPaper && createPortal(
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" onClick={() => setViewingPaper(null)}>
     <div className="bg-white border border-[#1a1a1a]/20 w-full max-w-4xl max-h-[90vh] flex flex-col rounded-sm shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#1a1a1a]/10 bg-[#f8fcf9]">
         <div>
@@ -957,7 +961,8 @@ const loadHistory = async (regNum: string) => {
         })}
       </div>
     </div>
-  </div>
+  </div>,
+  document.body
 )}
 
 {editingOverall && (
