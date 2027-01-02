@@ -673,17 +673,38 @@ const loadHistory = async (regNum: string) => {
                     <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expandedSection ? 'rotate-180 text-[#059669]' : 'text-[#1e4d38]'}`} />
                   </button>
 
-                {expandedSection && selectedQuiz && (
+                {expandedSection && selectedQuiz && (() => {
+                  const selectedPaper = examPapers.find(
+                    (p) =>
+                      p.testSetId === selectedQuiz.id ||
+                      (p.examTitle && selectedQuiz.title && p.examTitle.toLowerCase() === selectedQuiz.title.toLowerCase())
+                  );
+                  return (
                   <div className="overflow-x-auto p-0">
-                    {currentUser?.role === 'admin' && (
-                      <div className="p-3 border-b border-[#1a1a1a]/10 flex justify-end bg-white">
-                        <button 
-                          onClick={handleDownloadStudentTestCSV}
-                          className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#059669] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Download Answers CSV</span>
-                        </button>
+                    {(currentUser?.role === 'admin' || (selectedPaper && selectedPaper.pageUrls.length > 0)) && (
+                      <div className="p-3 border-b border-[#1a1a1a]/10 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        {selectedPaper && selectedPaper.pageUrls.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              setViewingPaper({ title: selectedQuiz.title || 'Exam Paper', pageUrls: selectedPaper.pageUrls });
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#059669]/10 hover:bg-[#059669] text-[#059669] hover:text-white border border-[#059669]/30 text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>View My Paper</span>
+                          </button>
+                        ) : <span />}
+                        {currentUser?.role === 'admin' && (
+                          <button 
+                            onClick={handleDownloadStudentTestCSV}
+                            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#059669] hover:bg-[#a6682e] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm transition-colors cursor-pointer"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Download Answers CSV</span>
+                          </button>
+                        )}
                       </div>
                     )}
                     <table className="w-full border-collapse text-xs text-left">
@@ -793,7 +814,8 @@ const loadHistory = async (regNum: string) => {
                       </tbody>
                     </table>
                   </div>
-                )}
+                  );
+                })()}
                 {expandedSection && !selectedQuiz && (
                    <div className="p-4 text-center text-xs text-stone-500 italic">No Answer Key Definitions Found in Database.</div>
                 )}
